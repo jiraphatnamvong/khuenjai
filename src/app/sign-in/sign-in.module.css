@@ -1,0 +1,142 @@
+.page {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: var(--s5) var(--s4);
+}
+
+.panel {
+  width: 100%;
+  max-width: 420px;
+  display: grid;
+  gap: var(--s4);
+  padding: var(--s5);
+  background: var(--panel);
+  border-radius: var(--r-sign);
+  box-shadow: var(--shadow-panel);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin-bottom: var(--s2);
+}
+.wordmark {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.05;
+}
+.wordmark b {
+  font-size: var(--t-lg);
+  font-weight: 700;
+}
+.wordmark small {
+  font-size: var(--t-xs);
+  font-weight: 600;
+  color: var(--ink-3);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--t-xl);
+  font-weight: 700;
+}
+
+.lead {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+.note,
+.error {
+  margin: 0;
+  padding: var(--s3) var(--s4);
+  border-radius: var(--r-sign);
+  font-size: var(--t-sm);
+}
+.note {
+  background: var(--notice);
+  color: var(--notice-ink);
+}
+.error {
+  border: 1px solid var(--again);
+  color: var(--again);
+  font-weight: 600;
+}
+
+.primary,
+.secondary {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 var(--s4);
+  border-radius: var(--r-sign);
+  font-weight: 700;
+}
+.primary {
+  border: 0;
+  background: var(--line-kj);
+  color: var(--line-kj-ink);
+}
+.primary:hover {
+  filter: brightness(1.08);
+}
+.secondary {
+  border: 1px solid var(--rule-strong);
+  background: var(--panel);
+}
+.secondary:hover {
+  background: var(--panel-sunk);
+}
+
+.or {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  margin: 0;
+  font-size: var(--t-sm);
+  color: var(--ink-3);
+}
+.or::before,
+.or::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--rule);
+}
+
+.emailForm {
+  display: grid;
+  gap: var(--s3);
+}
+.field {
+  display: grid;
+  gap: var(--s1);
+  font-size: var(--t-sm);
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.field input {
+  min-height: 48px;
+  padding: 0 var(--s3);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-sign);
+  background: var(--panel-sunk);
+  font-size: var(--t-md);
+  font-weight: 400;
+  color: var(--ink);
+}
+.field input:focus {
+  outline: 2px solid var(--line-kj);
+  outline-offset: 0;
+  border-color: transparent;
+}
+
+.foot {
+  margin: var(--s2) 0 0;
+  font-size: var(--t-xs);
+  color: var(--ink-3);
+  text-align: center;
+}

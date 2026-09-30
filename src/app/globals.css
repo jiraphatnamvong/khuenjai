@@ -1,0 +1,83 @@
+@import "../styles/tokens.css";
+
+/* Anuphan comes from next/font (self-hosted at build) as --font-anuphan. */
+:root {
+  --font: var(--font-anuphan), "Noto Sans Thai", "Leelawadee UI", system-ui, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scrollbar-color: var(--ink-3) transparent;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: var(--t-md);
+  line-height: var(--lh-thai);
+  caret-color: var(--line-kj);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--line-kj) 28%, transparent);
+  color: inherit;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--line-kj);
+  outline-offset: 2px;
+  border-radius: var(--r-sign);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Stacked sign: the chosen language large, the other small underneath (DESIGN.md) */
+.sign {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: var(--lh-tight);
+}
+.sign-p {
+  font-weight: 600;
+}
+.sign-s {
+  font-size: 0.72em;
+  font-weight: 500;
+  color: var(--ink-3);
+  letter-spacing: 0.01em;
+}
