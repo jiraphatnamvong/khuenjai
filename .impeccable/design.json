@@ -1,0 +1,1201 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-09-30T23:00:00+07:00",
+  "title": "Design System: KhuenJai",
+  "extensions": {
+    "colorMeta": {
+      "line-kj": {
+        "role": "primary",
+        "displayName": "Forget-me-not Line",
+        "canonical": "#2f5fd6",
+        "oklch": "oklch(52.4% 0.191 264.2)",
+        "tonalRamp": [
+          "#000039",
+          "#021764",
+          "#123491",
+          "#2653c2",
+          "#4676e5",
+          "#6d9bfd",
+          "#9ec6ff",
+          "#cceeff"
+        ]
+      },
+      "line-kj-ink": {
+        "role": "primary",
+        "displayName": "Line Ink White",
+        "canonical": "#ffffff",
+        "oklch": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242424",
+          "#404040",
+          "#5d5d5d",
+          "#7d7d7d",
+          "#9e9e9e",
+          "#c7c7c7",
+          "#eeeeee"
+        ]
+      },
+      "line-green": {
+        "role": "secondary",
+        "displayName": "Green Line",
+        "canonical": "#357a14",
+        "oklch": "oklch(51.5% 0.149 138.1)",
+        "tonalRamp": [
+          "#001200",
+          "#002e00",
+          "#154e00",
+          "#2d6f0a",
+          "#51903a",
+          "#79b066",
+          "#a8d799",
+          "#d5fcc9"
+        ]
+      },
+      "line-darkgreen": {
+        "role": "secondary",
+        "displayName": "Dark Green Line",
+        "canonical": "#0b7454",
+        "oklch": "oklch(49.7% 0.101 165.3)",
+        "tonalRamp": [
+          "#001205",
+          "#002f1b",
+          "#004e34",
+          "#056f50",
+          "#418e70",
+          "#6eae93",
+          "#a1d5bd",
+          "#d0fae6"
+        ]
+      },
+      "line-purple": {
+        "role": "secondary",
+        "displayName": "Purple Line",
+        "canonical": "#6a3fa8",
+        "oklch": "oklch(47.3% 0.162 298.9)",
+        "tonalRamp": [
+          "#14002f",
+          "#2e0956",
+          "#4c257f",
+          "#6c41aa",
+          "#8a67c5",
+          "#a98ddf",
+          "#d0baff",
+          "#f5e4ff"
+        ]
+      },
+      "line-pink": {
+        "role": "secondary",
+        "displayName": "Pink Line",
+        "canonical": "#c02c63",
+        "oklch": "oklch(54.2% 0.187 3.9)",
+        "tonalRamp": [
+          "#280006",
+          "#4f001d",
+          "#790037",
+          "#a61d52",
+          "#cd4371",
+          "#eb7193",
+          "#ffa3be",
+          "#ffd2e7"
+        ]
+      },
+      "line-orange": {
+        "role": "secondary",
+        "displayName": "Orange Line",
+        "canonical": "#b8480f",
+        "oklch": "oklch(54.6% 0.157 42.1)",
+        "tonalRamp": [
+          "#250000",
+          "#4b0400",
+          "#731e00",
+          "#9d3800",
+          "#c4592a",
+          "#e1815a",
+          "#ffb08f",
+          "#ffdcc1"
+        ]
+      },
+      "led": {
+        "role": "tertiary",
+        "displayName": "Platform LED Amber",
+        "canonical": "#ffb21e",
+        "oklch": "oklch(81.7% 0.166 76.3)",
+        "tonalRamp": [
+          "#150800",
+          "#351f00",
+          "#593800",
+          "#7e5400",
+          "#a77100",
+          "#d1900d",
+          "#ffb72d",
+          "#ffe17a"
+        ]
+      },
+      "led-ghost": {
+        "role": "tertiary",
+        "displayName": "LED Unlit Dot",
+        "canonical": "rgba(255, 178, 30, 0.1)"
+      },
+      "board": {
+        "role": "tertiary",
+        "displayName": "Board Black",
+        "canonical": "#111418",
+        "oklch": "oklch(19.0% 0.009 255.6)",
+        "tonalRamp": [
+          "#090b0f",
+          "#212429",
+          "#3c4045",
+          "#5a5e63",
+          "#7a7e83",
+          "#9b9fa4",
+          "#c3c8cd",
+          "#eaeff5"
+        ]
+      },
+      "board-2": {
+        "role": "tertiary",
+        "displayName": "Board Raised",
+        "canonical": "#1c2128",
+        "oklch": "oklch(24.6% 0.015 256.8)",
+        "tonalRamp": [
+          "#070b12",
+          "#1f242b",
+          "#3b4048",
+          "#585e66",
+          "#787e87",
+          "#989fa8",
+          "#c1c8d1",
+          "#e8eff9"
+        ]
+      },
+      "board-rule": {
+        "role": "tertiary",
+        "displayName": "Board Rule",
+        "canonical": "#2c333c",
+        "oklch": "oklch(31.8% 0.019 254.8)",
+        "tonalRamp": [
+          "#060c13",
+          "#1e252d",
+          "#39404a",
+          "#575e68",
+          "#767e89",
+          "#979faa",
+          "#bfc8d4",
+          "#e6effb"
+        ]
+      },
+      "board-ink": {
+        "role": "tertiary",
+        "displayName": "Board Ink",
+        "canonical": "#eef1f4",
+        "oklch": "oklch(95.7% 0.005 247.9)",
+        "tonalRamp": [
+          "#090b0d",
+          "#222426",
+          "#3e4042",
+          "#5b5e60",
+          "#7b7e80",
+          "#9c9fa1",
+          "#c5c8ca",
+          "#eceff2"
+        ]
+      },
+      "board-ink-2": {
+        "role": "tertiary",
+        "displayName": "Board Ink Dim",
+        "canonical": "#a3adb8",
+        "oklch": "oklch(74.3% 0.019 250.6)",
+        "tonalRamp": [
+          "#060c13",
+          "#1d252d",
+          "#38414a",
+          "#565f68",
+          "#757e89",
+          "#96a0aa",
+          "#bec9d4",
+          "#e5f0fc"
+        ]
+      },
+      "board-good": {
+        "role": "tertiary",
+        "displayName": "Board Mark Accepted",
+        "canonical": "#5fcf86",
+        "oklch": "oklch(77.1% 0.147 152.8)",
+        "tonalRamp": [
+          "#001004",
+          "#012a12",
+          "#004a24",
+          "#016d38",
+          "#0b924d",
+          "#42b56e",
+          "#70df95",
+          "#c7ffd5"
+        ],
+        "note": "Board surface only: accepted Suggestion marks. Not a Rating."
+      },
+      "board-bad": {
+        "role": "tertiary",
+        "displayName": "Board Mark Rejected",
+        "canonical": "#ff8f85",
+        "oklch": "oklch(76.8% 0.137 26.1)",
+        "tonalRamp": [
+          "#1f0001",
+          "#470004",
+          "#750b10",
+          "#99332f",
+          "#be554e",
+          "#e4776e",
+          "#feaba2",
+          "#fee9e6"
+        ],
+        "note": "Board surface only: rejected Suggestion marks. Not a Rating."
+      },
+      "ground": {
+        "role": "neutral",
+        "displayName": "Enamel Ground",
+        "canonical": "#eef1f3",
+        "oklch": "oklch(95.6% 0.004 236.5)",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#222426",
+          "#3e4042",
+          "#5b5e60",
+          "#7b7e7f",
+          "#9c9fa1",
+          "#c5c8ca",
+          "#eceff1"
+        ]
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Sign Panel White",
+        "canonical": "#ffffff",
+        "oklch": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242424",
+          "#404040",
+          "#5d5d5d",
+          "#7d7d7d",
+          "#9e9e9e",
+          "#c7c7c7",
+          "#eeeeee"
+        ]
+      },
+      "panel-sunk": {
+        "role": "neutral",
+        "displayName": "Sunk Panel",
+        "canonical": "#f6f8f9",
+        "oklch": "oklch(97.8% 0.003 228.8)",
+        "tonalRamp": [
+          "#0a0b0c",
+          "#232425",
+          "#3e4041",
+          "#5c5e5f",
+          "#7c7d7e",
+          "#9d9fa0",
+          "#c6c7c8",
+          "#edeff0"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Sign Ink",
+        "canonical": "#14171c",
+        "oklch": "oklch(20.4% 0.011 260.7)",
+        "tonalRamp": [
+          "#090b10",
+          "#212429",
+          "#3c4046",
+          "#5a5e64",
+          "#797d84",
+          "#9a9fa5",
+          "#c3c7cf",
+          "#eaeff6"
+        ]
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Sign Ink Secondary",
+        "canonical": "#444c56",
+        "oklch": "oklch(41.3% 0.020 254.1)",
+        "tonalRamp": [
+          "#060c13",
+          "#1d252e",
+          "#39404a",
+          "#565e69",
+          "#757e89",
+          "#969fab",
+          "#bfc8d4",
+          "#e6f0fc"
+        ]
+      },
+      "ink-3": {
+        "role": "neutral",
+        "displayName": "Sign Ink Tertiary",
+        "canonical": "#626b76",
+        "oklch": "oklch(52.4% 0.021 253.5)",
+        "tonalRamp": [
+          "#080b10",
+          "#1f252b",
+          "#3a4049",
+          "#565e69",
+          "#767e89",
+          "#979fa9",
+          "#c1c8d0",
+          "#e9eff6"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Hairline Rule",
+        "canonical": "#d3d9de",
+        "oklch": "oklch(88.2% 0.009 242.9)",
+        "tonalRamp": [
+          "#080c0f",
+          "#202528",
+          "#3c4044",
+          "#595e63",
+          "#797e83",
+          "#9a9fa4",
+          "#c2c8cd",
+          "#e9eff4"
+        ]
+      },
+      "notice": {
+        "role": "neutral",
+        "displayName": "Notice Cream",
+        "canonical": "#fff1c2",
+        "oklch": "oklch(95.8% 0.062 93.4)",
+        "tonalRamp": [
+          "#0d0b05",
+          "#26241c",
+          "#444033",
+          "#635e4b",
+          "#857d64",
+          "#a89e7f",
+          "#d3c7a0",
+          "#fceec0"
+        ]
+      },
+      "notice-ink": {
+        "role": "neutral",
+        "displayName": "Notice Ink",
+        "canonical": "#3d2f00",
+        "oklch": "oklch(31.2% 0.064 90.8)",
+        "tonalRamp": [
+          "#130900",
+          "#2f2200",
+          "#4c3e16",
+          "#695d3b",
+          "#877d5f",
+          "#a79e85",
+          "#cec7b4",
+          "#f3eee0"
+        ]
+      },
+      "again": {
+        "role": "rating",
+        "displayName": "Again",
+        "canonical": "#cc3326",
+        "oklch": "oklch(55.8% 0.192 29.4)",
+        "tonalRamp": [
+          "#2a0000",
+          "#520000",
+          "#7d0000",
+          "#aa2016",
+          "#d54334",
+          "#f27261",
+          "#ffa494",
+          "#ffd3c4"
+        ]
+      },
+      "hard": {
+        "role": "rating",
+        "displayName": "Hard",
+        "canonical": "#9a5b00",
+        "oklch": "oklch(53.1% 0.119 65.1)",
+        "tonalRamp": [
+          "#1d0200",
+          "#3e1800",
+          "#623200",
+          "#884e00",
+          "#aa6e2b",
+          "#c8925b",
+          "#ecbd90",
+          "#ffe7c2"
+        ]
+      },
+      "good": {
+        "role": "rating",
+        "displayName": "Good",
+        "canonical": "#1f8445",
+        "oklch": "oklch(54.2% 0.132 151.1)",
+        "tonalRamp": [
+          "#001300",
+          "#002f09",
+          "#004f1f",
+          "#0e7037",
+          "#399255",
+          "#68b27b",
+          "#9cd9aa",
+          "#ccfdd6"
+        ]
+      },
+      "easy": {
+        "role": "rating",
+        "displayName": "Easy",
+        "canonical": "#2f5fd6",
+        "oklch": "oklch(52.4% 0.191 264.2)",
+        "tonalRamp": [
+          "#000039",
+          "#021764",
+          "#123491",
+          "#2653c2",
+          "#4676e5",
+          "#6d9bfd",
+          "#9ec6ff",
+          "#cceeff"
+        ]
+      },
+      "count-new": {
+        "role": "count",
+        "displayName": "New",
+        "canonical": "#2d5fd4",
+        "oklch": "oklch(52.2% 0.189 263.7)",
+        "tonalRamp": [
+          "#000039",
+          "#011863",
+          "#103591",
+          "#2553c1",
+          "#4576e3",
+          "#6d9bfc",
+          "#9dc6ff",
+          "#ccefff"
+        ]
+      },
+      "count-learn": {
+        "role": "count",
+        "displayName": "Learning",
+        "canonical": "#c3302a",
+        "oklch": "oklch(54.0% 0.185 27.7)",
+        "tonalRamp": [
+          "#2a0000",
+          "#520000",
+          "#7c0106",
+          "#aa211e",
+          "#d1483e",
+          "#ee7568",
+          "#ffa79a",
+          "#ffd5c9"
+        ]
+      },
+      "count-due": {
+        "role": "count",
+        "displayName": "Due",
+        "canonical": "#1c7d40",
+        "oklch": "oklch(52.1% 0.128 150.9)",
+        "tonalRamp": [
+          "#001300",
+          "#002f08",
+          "#004f1f",
+          "#117037",
+          "#3f9157",
+          "#6cb17d",
+          "#9fd7ab",
+          "#cffcd8"
+        ]
+      },
+      "ground-dark": {
+        "role": "neutral",
+        "displayName": "Enamel Ground (dark theme)",
+        "canonical": "#0d1013",
+        "oklch": "oklch(17.1% 0.008 248.3)",
+        "tonalRamp": [
+          "#090b0e",
+          "#212428",
+          "#3d4044",
+          "#5a5e62",
+          "#7a7e82",
+          "#9b9fa3",
+          "#c3c8cc",
+          "#eaeff4"
+        ]
+      },
+      "panel-dark": {
+        "role": "neutral",
+        "displayName": "Sign Panel White (dark theme)",
+        "canonical": "#171b20",
+        "oklch": "oklch(22.0% 0.012 254.1)",
+        "tonalRamp": [
+          "#080b10",
+          "#20242a",
+          "#3c4046",
+          "#595e64",
+          "#797e84",
+          "#9a9fa6",
+          "#c2c8cf",
+          "#e9eff6"
+        ]
+      },
+      "panel-sunk-dark": {
+        "role": "neutral",
+        "displayName": "Sunk Panel (dark theme)",
+        "canonical": "#13171b",
+        "oklch": "oklch(20.2% 0.010 248.3)",
+        "tonalRamp": [
+          "#080c0f",
+          "#202529",
+          "#3c4045",
+          "#595e63",
+          "#797e83",
+          "#9a9fa5",
+          "#c2c8ce",
+          "#e9eff5"
+        ]
+      },
+      "ink-dark": {
+        "role": "neutral",
+        "displayName": "Sign Ink (dark theme)",
+        "canonical": "#e9edf0",
+        "oklch": "oklch(94.4% 0.006 239.8)",
+        "tonalRamp": [
+          "#090c0d",
+          "#222427",
+          "#3d4043",
+          "#5b5e61",
+          "#7a7e80",
+          "#9b9fa2",
+          "#c4c8cb",
+          "#ebeff2"
+        ]
+      },
+      "ink-2-dark": {
+        "role": "neutral",
+        "displayName": "Sign Ink Secondary (dark theme)",
+        "canonical": "#b4bdc6",
+        "oklch": "oklch(79.4% 0.016 248.0)",
+        "tonalRamp": [
+          "#060c12",
+          "#1e252c",
+          "#394148",
+          "#575f67",
+          "#767e87",
+          "#97a0a8",
+          "#bfc8d2",
+          "#e6f0f9"
+        ]
+      },
+      "ink-3-dark": {
+        "role": "neutral",
+        "displayName": "Sign Ink Tertiary (dark theme)",
+        "canonical": "#8b95a0",
+        "oklch": "oklch(66.5% 0.020 250.7)",
+        "tonalRamp": [
+          "#090b0f",
+          "#202429",
+          "#3b4047",
+          "#575e67",
+          "#757e88",
+          "#96a0aa",
+          "#c0c8d2",
+          "#e8eff8"
+        ]
+      },
+      "rule-dark": {
+        "role": "neutral",
+        "displayName": "Hairline Rule (dark theme)",
+        "canonical": "#2a3139",
+        "oklch": "oklch(31.0% 0.017 251.9)",
+        "tonalRamp": [
+          "#060c12",
+          "#1e252c",
+          "#394149",
+          "#575e67",
+          "#767e88",
+          "#979fa9",
+          "#bfc8d3",
+          "#e6f0fa"
+        ]
+      },
+      "board-dark": {
+        "role": "tertiary",
+        "displayName": "Board Black (dark theme)",
+        "canonical": "#050607",
+        "oklch": "oklch(12.1% 0.004 245.5)",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#222426",
+          "#3e4042",
+          "#5c5e60",
+          "#7b7d7f",
+          "#9c9fa1",
+          "#c5c7ca",
+          "#eceff1"
+        ]
+      },
+      "board-2-dark": {
+        "role": "tertiary",
+        "displayName": "Board Raised (dark theme)",
+        "canonical": "#12161b",
+        "oklch": "oklch(19.8% 0.012 254.1)",
+        "tonalRamp": [
+          "#080b10",
+          "#20242a",
+          "#3c4046",
+          "#595e64",
+          "#797e84",
+          "#999fa6",
+          "#c2c8cf",
+          "#e9eff6"
+        ]
+      },
+      "board-edge-dark": {
+        "role": "tertiary",
+        "displayName": "Board Edge (dark theme)",
+        "canonical": "#2f3740",
+        "oklch": "oklch(33.3% 0.019 251.5)",
+        "tonalRamp": [
+          "#060c13",
+          "#1d252d",
+          "#38414a",
+          "#565f68",
+          "#757e89",
+          "#96a0aa",
+          "#bec8d4",
+          "#e5f0fb"
+        ]
+      },
+      "board-rule-dark": {
+        "role": "tertiary",
+        "displayName": "Board Rule (dark theme)",
+        "canonical": "#232a32",
+        "oklch": "oklch(28.2% 0.018 251.9)",
+        "tonalRamp": [
+          "#060c12",
+          "#1e252d",
+          "#394149",
+          "#575e68",
+          "#767e88",
+          "#979fa9",
+          "#bfc8d3",
+          "#e6f0fa"
+        ]
+      },
+      "notice-dark": {
+        "role": "neutral",
+        "displayName": "Notice Cream (dark theme)",
+        "canonical": "#3a3014",
+        "oklch": "oklch(31.3% 0.045 90.0)",
+        "tonalRamp": [
+          "#110a00",
+          "#2c2309",
+          "#483f25",
+          "#665d46",
+          "#847d68",
+          "#a59e8c",
+          "#ccc7b9",
+          "#f2eee4"
+        ]
+      },
+      "notice-ink-dark": {
+        "role": "neutral",
+        "displayName": "Notice Ink (dark theme)",
+        "canonical": "#ffe7a3",
+        "oklch": "oklch(93.2% 0.090 90.9)",
+        "tonalRamp": [
+          "#0f0b02",
+          "#282417",
+          "#463f2b",
+          "#675d40",
+          "#8a7c57",
+          "#ae9d6e",
+          "#dbc68b",
+          "#ffedaa"
+        ]
+      },
+      "again-dark": {
+        "role": "rating",
+        "displayName": "Again (dark theme)",
+        "canonical": "#e5574a",
+        "oklch": "oklch(64.2% 0.179 28.3)",
+        "tonalRamp": [
+          "#240000",
+          "#4a0202",
+          "#741a14",
+          "#a03229",
+          "#ce4b3f",
+          "#f56f60",
+          "#ffa292",
+          "#ffd0c2"
+        ]
+      },
+      "hard-dark": {
+        "role": "rating",
+        "displayName": "Hard (dark theme)",
+        "canonical": "#d98a1c",
+        "oklch": "oklch(69.9% 0.146 67.7)",
+        "tonalRamp": [
+          "#1a0500",
+          "#3b1a00",
+          "#5f3400",
+          "#864f00",
+          "#af6c03",
+          "#d98a1d",
+          "#fdb769",
+          "#ffe1a0"
+        ]
+      },
+      "good-dark": {
+        "role": "rating",
+        "displayName": "Good (dark theme)",
+        "canonical": "#3aa862",
+        "oklch": "oklch(65.2% 0.144 152.0)",
+        "tonalRamp": [
+          "#001200",
+          "#002e0e",
+          "#004e23",
+          "#16703b",
+          "#2d9354",
+          "#52b673",
+          "#8cdda2",
+          "#beffcf"
+        ]
+      },
+      "easy-dark": {
+        "role": "rating",
+        "displayName": "Easy (dark theme)",
+        "canonical": "#6f97f4",
+        "oklch": "oklch(68.9% 0.144 265.2)",
+        "tonalRamp": [
+          "#020823",
+          "#122148",
+          "#273d71",
+          "#3f5a9c",
+          "#587aca",
+          "#739bf7",
+          "#a1c6ff",
+          "#cdeeff"
+        ]
+      },
+      "count-new-dark": {
+        "role": "count",
+        "displayName": "New (dark theme)",
+        "canonical": "#6f97f4",
+        "oklch": "oklch(68.9% 0.144 265.2)",
+        "tonalRamp": [
+          "#020823",
+          "#122148",
+          "#273d71",
+          "#3f5a9c",
+          "#587aca",
+          "#739bf7",
+          "#a1c6ff",
+          "#cdeeff"
+        ]
+      },
+      "count-learn-dark": {
+        "role": "count",
+        "displayName": "Learning (dark theme)",
+        "canonical": "#ef6b5f",
+        "oklch": "oklch(68.6% 0.165 27.5)",
+        "tonalRamp": [
+          "#210000",
+          "#450b09",
+          "#6e231d",
+          "#993b33",
+          "#c6544a",
+          "#f37064",
+          "#ffa295",
+          "#ffd0c3"
+        ]
+      },
+      "count-due-dark": {
+        "role": "count",
+        "displayName": "Due (dark theme)",
+        "canonical": "#4cbc72",
+        "oklch": "oklch(71.2% 0.149 151.8)",
+        "tonalRamp": [
+          "#001101",
+          "#002e10",
+          "#084d25",
+          "#1e6f3d",
+          "#349255",
+          "#4ab86f",
+          "#83df9d",
+          "#b6ffca"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "board-count": {
+        "displayName": "Board Count",
+        "purpose": "Per-Deck amber counts in the departure list, Anuphan 700 tabular (1.75rem lead row, 1.25rem following rows)."
+      },
+      "card-front-cjk": {
+        "displayName": "Card Front (CJK)",
+        "purpose": "Japanese or Chinese Card fronts; stack chosen by the Card's lang (--font-ja / --font-zh)."
+      },
+      "card-front": {
+        "displayName": "Card Front (Latin / Thai)",
+        "purpose": "Latin and Thai Card fronts; Thai uses line-height 1.45."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "The answer meaning on the Card back."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Section signs (My Decks) and the end-of-line title."
+      },
+      "title-sm": {
+        "displayName": "Title Small",
+        "purpose": "Route names, lead departure, Study button label."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Running text; 1.6 line-height for Thai marks."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Buttons, language switch, notice text."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Tabs, ride meta, Subdeck paths, legend, sample-data label."
+      },
+      "sign-secondary": {
+        "displayName": "Sign Secondary",
+        "purpose": "The small other-language line beneath a stacked sign (ink-3)."
+      }
+    },
+    "fonts": [
+      {
+        "family": "Anuphan",
+        "source": "self-hosted woff2 (SIL OFL, Cadson Demak), weights 400-700, thai/latin/latin-ext/vietnamese subsets",
+        "nextApp": "next/font"
+      },
+      {
+        "family": "CJK system stacks",
+        "source": "--font-ja / --font-zh, selected by the Card's lang"
+      }
+    ],
+    "strokes": [
+      {
+        "name": "line-w",
+        "value": "6px",
+        "purpose": "Route lines, station strip lines, ride track, terminus line."
+      },
+      {
+        "name": "rule",
+        "value": "1px",
+        "purpose": "All dividers and outlines."
+      },
+      {
+        "name": "done-strike",
+        "value": "2px line-through",
+        "purpose": "Done Decks and Subdecks."
+      }
+    ],
+    "shadows": [
+      {
+        "name": "shadow-panel",
+        "value": "0 1px 2px rgba(20, 23, 28, 0.06), 0 6px 20px -8px rgba(20, 23, 28, 0.14)",
+        "purpose": "Board, route map, Card door, end-of-line panel (light)."
+      },
+      {
+        "name": "shadow-panel-dark",
+        "value": "0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px -10px rgba(0, 0, 0, 0.6)",
+        "purpose": "Same surfaces in the dark theme."
+      },
+      {
+        "name": "dock-float",
+        "value": "0 10px 28px -10px rgba(20, 23, 28, 0.55)",
+        "purpose": "The phone Study bar floating above the tab bar."
+      },
+      {
+        "name": "knockout-ring",
+        "value": "0 0 0 3px <surface colour>",
+        "purpose": "Separates badges and the train marker from the line beneath; not elevation."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Arrivals, unfolding Subdecks, progress and state transitions."
+      },
+      {
+        "name": "ease-in",
+        "value": "cubic-bezier(0.55, 0, 1, 0.45)",
+        "purpose": "The rated Card departing."
+      },
+      {
+        "name": "dur-fast",
+        "value": "160ms",
+        "purpose": "Hover, press and colour transitions."
+      },
+      {
+        "name": "dur",
+        "value": "320ms",
+        "purpose": "Card arrival, train move, Subdeck unfold, chevron."
+      },
+      {
+        "name": "card-depart",
+        "value": "translateX(-56px) + fade, 200ms ease-in",
+        "purpose": "Rated Card leaves along the line axis."
+      },
+      {
+        "name": "card-arrive",
+        "value": "from translateX(72px) + fade, 320ms ease-out",
+        "purpose": "Next Card arrives; no overshoot."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "120ms linear fades; transitions 1ms",
+        "purpose": "prefers-reduced-motion fallback."
+      },
+      {
+        "name": "row-arrive",
+        "value": "from translateY(-8px) + fade, 360ms ease-out, delay i x 40ms",
+        "purpose": "Suggestion rows arriving on the board, one after another; single axis, no overshoot; none under reduced motion."
+      },
+      {
+        "name": "accept-land",
+        "value": "140ms board-good fill on the check, then the printed mark",
+        "purpose": "Accepting a Suggestion; 0ms under reduced motion."
+      },
+      {
+        "name": "writing-loop",
+        "value": "24px segment along a 72px line, 1.2s ease-out infinite",
+        "purpose": "Assistant reply being written; static under reduced motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "laptop",
+        "value": "1024px",
+        "purpose": "Rail replaces top bar, tab bar and dock; the Assistant panel docks as a third column (248px / 1fr / 460px)."
+      },
+      {
+        "name": "home-two-column",
+        "value": "@container main (min-width: 900px)",
+        "purpose": "Home splits into board + route map only when its own column is 900px or wider; one column when the Assistant panel is docked or the laptop is narrow."
+      }
+    ],
+    "themes": {
+      "default": "light (enamel-white ground)",
+      "dark": "prefers-color-scheme: dark unless data-theme=light; forced with data-theme=dark; swaps the -dark colour tokens"
+    },
+    "keyboard": {
+      "Space": "Show answer, then rate Good",
+      "1-4": "Again / Hard / Good / Easy",
+      "E": "Edit the Note in place",
+      "Esc": "End the Study Session",
+      "visibility": "kbd labels only under (hover: hover) and (pointer: fine)",
+      "Suggestion board": "J/K move, A accept, R reject, E edit"
+    },
+    "emblem": "Forget-me-not: authored inline SVG, five blue (line-kj) petals, white ring, yellow (#ffc629) eye.",
+    "ledNumerals": {
+      "method": "inline SVG drawn in app.js (led() helper, DOTS map); no font",
+      "grid": "5x7 dots per digit, one unit per cell, one empty column between digits, circles r=0.4; zero is a plain rounded rectangle",
+      "lit": "var(--led)",
+      "unlit": "var(--led-ghost)",
+      "height": "--led-h, default var(--t-led) = clamp(5.5rem, 26vw, 8.5rem)",
+      "a11y": "role=img with aria-label",
+      "use": "Due count on the board and studied count on the end screen only"
+    },
+    "icons": {
+      "i-clip": "attach a Source (composer)",
+      "i-doc": "Source chip"
+    }
+  },
+  "components": [
+    {
+      "name": "Study Button",
+      "kind": "button",
+      "refersTo": "button-study",
+      "description": "The Home action: full-width forget-me-not line block with a stacked bilingual sign, count pill and arrow.",
+      "html": "<button class='ds-btn-study'><span class='ds-sign'><span class='ds-sign-p' lang='th'>ทบทวน Japanese</span><span class='ds-sign-s' lang='en'>Study Japanese</span></span><span class='ds-count'>20</span><svg viewBox='0 0 24 24' width='22' height='22' fill='none' stroke='currentColor' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'><path d='M5 12h14M13 6l6 6-6 6'/></svg></button>",
+      "css": ".ds-btn-study{display:flex;align-items:center;gap:12px;width:100%;max-width:380px;min-height:60px;padding:8px 16px;background:var(--line-kj,#2f5fd6);color:var(--line-kj-ink,#fff);border:0;border-radius:var(--r-sign,4px);font-family:var(--font, \"Anuphan\", \"Noto Sans Thai\", system-ui, sans-serif);text-align:left;cursor:pointer;transition:filter 160ms cubic-bezier(0.16,1,0.3,1),transform 160ms cubic-bezier(0.16,1,0.3,1)}.ds-btn-study:hover{filter:brightness(1.08)}.ds-btn-study:active{transform:translateY(1px);filter:brightness(0.94)}.ds-btn-study:focus-visible{outline:2px solid var(--led,#ffb21e);outline-offset:2px}.ds-sign{display:inline-flex;flex-direction:column;line-height:1.2;gap:2px}.ds-sign-p{font-weight:600;font-size:1.25rem}.ds-sign-s{font-size:0.72em;font-weight:500}.ds-count{margin-left:auto;font-weight:700;font-size:0.875rem;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,#000 22%,transparent)}"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Secondary actions (Import .apkg, Create Deck): thin ink outline at rest, filled ink when pressed.",
+      "html": "<button class='ds-btn-ghost'><svg viewBox='0 0 24 24' width='18' height='18' fill='none' stroke='currentColor' stroke-width='1.75' stroke-linecap='round'><path d='M12 5v14M5 12h14'/></svg>Create Deck</button>",
+      "css": ".ds-btn-ghost{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;background:transparent;color:var(--ink,#14171c);border:1px solid var(--rule-strong,#14171c);border-radius:var(--r-sign,4px);font-family:var(--font, \"Anuphan\", \"Noto Sans Thai\", system-ui, sans-serif);font-size:0.875rem;font-weight:600;cursor:pointer;transition:background 160ms cubic-bezier(0.16,1,0.3,1)}.ds-btn-ghost:hover{background:var(--panel,#fff)}.ds-btn-ghost:active{background:var(--ink,#14171c);color:var(--ground,#eef1f3)}.ds-btn-ghost:focus-visible{outline:2px solid var(--line-kj,#2f5fd6);outline-offset:2px}"
+    },
+    {
+      "name": "Show Answer Button",
+      "kind": "button",
+      "refersTo": "button-reveal",
+      "description": "Full-width ink block that reveals the answer; Space on keyboards.",
+      "html": "<button class='ds-btn-reveal'><span class='ds-sign'><span class='ds-sign-p' lang='th'>ดูคำตอบ</span><span class='ds-sign-s' lang='en'>Show answer</span></span><kbd class='ds-kbd'>Space</kbd></button>",
+      "css": ".ds-btn-reveal{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;max-width:420px;min-height:64px;background:var(--ink,#14171c);color:var(--ground,#eef1f3);border:0;border-radius:var(--r-sign,4px);font-family:var(--font, \"Anuphan\", \"Noto Sans Thai\", system-ui, sans-serif);cursor:pointer}.ds-btn-reveal:active{transform:translateY(1px)}.ds-btn-reveal:focus-visible{outline:2px solid var(--line-kj,#2f5fd6);outline-offset:2px}.ds-sign{display:inline-flex;flex-direction:column;line-height:1.2;gap:2px}.ds-sign-p{font-weight:600}.ds-sign-s{font-size:0.72em;font-weight:500;opacity:0.7}.ds-kbd{font-family:var(--font, \"Anuphan\", \"Noto Sans Thai\", system-ui, sans-serif);font-size:0.6875rem;font-weight:700;line-height:1;padding:3px 5px;border:1px solid currentColor;border-radius:3px;opacity:0.7}"
+    },
+    {
+      "name": "Rating Buttons",
+      "kind": "custom",
+      "refersTo": "rate",
+      "description": "Again / Hard / Good / Easy in Anki's colours: printed at rest, filled when pressed, with next interval and key label.",
+      "html": "<div class='ds-ratings'><button class='ds-rate' style='--c:var(--again,#cc3326)'><span class='ds-ivl'>10 นาที</span><span class='ds-rp' lang='th'>อีกครั้ง</span><span class='ds-rs' lang='en'>Again</span><kbd class='ds-kbd'>1</kbd></button><button class='ds-rate' style='--c:var(--hard,#9a5b00)'><span class='ds-ivl'>5 วัน</span><span class='ds-rp' lang='th'>ยาก</span><span class='ds-rs' lang='en'>Hard</span><kbd class='ds-kbd'>2</kbd></button><button class='ds-rate' style='--c:var(--good,#1f8445)'><span class='ds-ivl'>11 วัน</span><span class='ds-rp' lang='th'>ดี</span><span class='ds-rs' lang='en'>Good</span><kbd class='ds-kbd'>3</kbd></button><button class='ds-rate' style='--c:var(--easy,#2f5fd6)'><span class='ds-ivl'>16 วัน</span><span class='ds-rp' lang='th'>ง่าย</span><span class='ds-rs' lang='en'>Easy</span><kbd class='ds-kbd'>4</kbd></button></div>",
+      "css": ".ds-ratings{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:420px}.ds-rate{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:72px;padding:8px 4px;background:var(--panel,#fff);color:var(--ink,#14171c);border:1px solid var(--rule,#d3d9de);border-radius:var(--r-sign,4px);font-family:var(--font, \"Anuphan\", \"Noto Sans Thai\", system-ui, sans-serif);cursor:pointer;transition:background 160ms cubic-bezier(0.16,1,0.3,1),color 160ms cubic-bezier(0.16,1,0.3,1)}.ds-ivl{font-size:0.75rem;font-weight:600;color:var(--c);font-variant-numeric:tabular-nums}.ds-rp{font-weight:600;color:var(--c);line-height:1.2}.ds-rs{font-size:0.72em;font-weight:500;color:var(--ink-3,#626b76)}.ds-rate:hover{background:color-mix(in srgb,var(--c) 8%,var(--panel,#fff))}.ds-rate:active{background:var(--c);border-color:var(--c);color:#fff}.ds-rate:active .ds-rp{color:#fff}.ds-rate:active .ds-ivl,.ds-rate:active .ds-rs{color:color-mix(in srgb,#fff 82%,transparent)}.ds-rate:focus-visible{outline:2px solid var(--line-kj,#2f5fd6);outline-offset:2px}.ds-kbd{margin-top:4px;font-family:var(--font, \"Anuphan\", \"Noto Sans Thai\", system-ui, sans-serif);font-size:0.6875rem;font-weight:700;line-height:1;padding:3px 5px;border:1px solid currentColor;border-radius:3px;opacity:0.7}"
+    },
+    {
+      "name": "Language Switch",
+      "kind": "chip",
+      "refersTo": "lang-switch-on",
+      "description": "Segmented Thai / English switch; the chosen language is filled ink.",
+      "html": "<div class='ds-lang' role='group'><button aria-pressed='true' lang='th'>ไทย</button><button aria-pressed='false' lang='en'>EN</button></div>",
+      "css": ".ds-lang{display:inline-flex;border:1px solid var(--rule-strong,#14171c);border-radius:var(--r-sign,4px);overflow:hidden;font-family:var(--font, \"Anuphan\", \"Noto Sans Thai\", system-ui, sans-serif);font-size:0.875rem;font-weight:600}.ds-lang button{min-width:44px;min-height:34px;padding:0 8px;background:none;border:0;color:var(--ink,#14171c);font:inherit;cursor:pointer}.ds-lang button:hover{background:var(--panel-sunk,#f6f8f9)}.ds-lang button[aria-pressed='true']{background:var(--ink,#14171c);color:var(--ground,#eef1f3)}.ds-lang button:focus-visible{outline:2px solid var(--line-kj,#2f5fd6);outline-offset:-2px}"
+    },
+    {
+      "name": "Route With Stations",
+      "kind": "custom",
+      "refersTo": "route-panel",
+      "description": "A Deck as a line: round code badge, 6px strip line, Subdecks as hollow stops; a done station is filled and struck through.",
+      "html": "<ul class='ds-route' style='--line:var(--line-green,#357a14)'><li class='ds-head'><span class='ds-badge'>JP</span><span class='ds-name'>Japanese</span><span class='ds-n'>5</span><span class='ds-d'>15</span><button class='ds-go' aria-label='Study'><svg viewBox='0 0 24 24' width='18' height='18' fill='currentColor'><path d='M8 5.5v13l10.5-6.5z'/></svg></button></li><li class='ds-st'><i></i><span class='ds-sn'>N5<small>Japanese::N5</small></span><span class='ds-n'>3</span><span class='ds-d'>6</span></li><li class='ds-st' data-done><i></i><span class='ds-sn'>Verbs<small>Japanese::Verbs</small></span></li></ul>",
+      "css": ".ds-route{list-style:none;margin:0;padding:12px 12px 12px 16px;max-width:380px;background:var(--panel,#fff);color:var(--ink,#14171c);border-radius:var(--r-sign,4px);box-shadow:var(--shadow-panel,0 1px 2px rgba(20,23,28,.06),0 6px 20px -8px rgba(20,23,28,.14));font-family:var(--font, \"Anuphan\", \"Noto Sans Thai\", system-ui, sans-serif);position:relative}.ds-route::before{content:'';position:absolute;left:31px;top:40px;bottom:36px;width:6px;background:var(--line)}.ds-head,.ds-st{display:flex;align-items:center;gap:12px;position:relative}.ds-st{min-height:52px;padding-left:48px}.ds-badge{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:999px;background:var(--line);color:#fff;font-weight:700;font-size:0.8125rem;letter-spacing:0.02em;box-shadow:0 0 0 3px var(--panel,#fff);position:relative}.ds-name{flex:1;font-weight:700;font-size:1.25rem}.ds-sn{flex:1;font-weight:600;line-height:1.3}.ds-sn small{display:block;font-size:0.75rem;font-weight:500;color:var(--ink-3,#626b76)}.ds-n,.ds-d{font-weight:700;font-variant-numeric:tabular-nums}.ds-n{color:var(--count-new,#2d5fd4)}.ds-d{color:var(--count-due,#1c7d40)}.ds-st i{position:absolute;left:10px;width:16px;height:16px;border-radius:999px;background:var(--panel,#fff);border:3.5px solid var(--line);box-sizing:border-box}.ds-st[data-done] i{background:var(--line)}.ds-st[data-done] .ds-sn{color:var(--ink-3,#626b76);text-decoration:line-through;text-decoration-thickness:2px}.ds-st[data-done] .ds-sn small{text-decoration:none}.ds-go{display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:999px;background:var(--line);color:#fff;cursor:pointer;transition:filter 160ms,transform 160ms}.ds-go:hover{filter:brightness(1.1)}.ds-go:active{transform:scale(0.94);filter:brightness(0.9)}.ds-go:focus-visible{outline:2px solid var(--line-kj,#2f5fd6);outline-offset:2px}"
+    },
+    {
+      "name": "LED Platform Board",
+      "kind": "card",
+      "refersTo": "platform-board",
+      "description": "The one dark board on Home: a drawn 5×7 dot-matrix amber numeral over faint unlit dots, then a departure list per Deck with amber Anuphan-bold counts.",
+      "html": "<section class='ds-board'><div class='ds-bh'><span class='ds-sp' lang='th'>ต้องทบทวนวันนี้</span><span class='ds-ss' lang='en'>To study today</span></div><div class='ds-ledrow'><svg class='ds-led' viewBox='0 0 11 7' role='img' aria-label='34 cards'><circle class='on' cx='0.5' cy='0.5' r='0.4'/><circle class='on' cx='1.5' cy='0.5' r='0.4'/><circle class='on' cx='2.5' cy='0.5' r='0.4'/><circle class='on' cx='3.5' cy='0.5' r='0.4'/><circle class='on' cx='4.5' cy='0.5' r='0.4'/><circle class='off' cx='0.5' cy='1.5' r='0.4'/><circle class='off' cx='1.5' cy='1.5' r='0.4'/><circle class='off' cx='2.5' cy='1.5' r='0.4'/><circle class='on' cx='3.5' cy='1.5' r='0.4'/><circle class='off' cx='4.5' cy='1.5' r='0.4'/><circle class='off' cx='0.5' cy='2.5' r='0.4'/><circle class='off' cx='1.5' cy='2.5' r='0.4'/><circle class='on' cx='2.5' cy='2.5' r='0.4'/><circle class='off' cx='3.5' cy='2.5' r='0.4'/><circle class='off' cx='4.5' cy='2.5' r='0.4'/><circle class='off' cx='0.5' cy='3.5' r='0.4'/><circle class='off' cx='1.5' cy='3.5' r='0.4'/><circle class='off' cx='2.5' cy='3.5' r='0.4'/><circle class='on' cx='3.5' cy='3.5' r='0.4'/><circle class='off' cx='4.5' cy='3.5' r='0.4'/><circle class='off' cx='0.5' cy='4.5' r='0.4'/><circle class='off' cx='1.5' cy='4.5' r='0.4'/><circle class='off' cx='2.5' cy='4.5' r='0.4'/><circle class='off' cx='3.5' cy='4.5' r='0.4'/><circle class='on' cx='4.5' cy='4.5' r='0.4'/><circle class='on' cx='0.5' cy='5.5' r='0.4'/><circle class='off' cx='1.5' cy='5.5' r='0.4'/><circle class='off' cx='2.5' cy='5.5' r='0.4'/><circle class='off' cx='3.5' cy='5.5' r='0.4'/><circle class='on' cx='4.5' cy='5.5' r='0.4'/><circle class='off' cx='0.5' cy='6.5' r='0.4'/><circle class='on' cx='1.5' cy='6.5' r='0.4'/><circle class='on' cx='2.5' cy='6.5' r='0.4'/><circle class='on' cx='3.5' cy='6.5' r='0.4'/><circle class='off' cx='4.5' cy='6.5' r='0.4'/><circle class='off' cx='6.5' cy='0.5' r='0.4'/><circle class='off' cx='7.5' cy='0.5' r='0.4'/><circle class='off' cx='8.5' cy='0.5' r='0.4'/><circle class='on' cx='9.5' cy='0.5' r='0.4'/><circle class='off' cx='10.5' cy='0.5' r='0.4'/><circle class='off' cx='6.5' cy='1.5' r='0.4'/><circle class='off' cx='7.5' cy='1.5' r='0.4'/><circle class='on' cx='8.5' cy='1.5' r='0.4'/><circle class='on' cx='9.5' cy='1.5' r='0.4'/><circle class='off' cx='10.5' cy='1.5' r='0.4'/><circle class='off' cx='6.5' cy='2.5' r='0.4'/><circle class='on' cx='7.5' cy='2.5' r='0.4'/><circle class='off' cx='8.5' cy='2.5' r='0.4'/><circle class='on' cx='9.5' cy='2.5' r='0.4'/><circle class='off' cx='10.5' cy='2.5' r='0.4'/><circle class='on' cx='6.5' cy='3.5' r='0.4'/><circle class='off' cx='7.5' cy='3.5' r='0.4'/><circle class='off' cx='8.5' cy='3.5' r='0.4'/><circle class='on' cx='9.5' cy='3.5' r='0.4'/><circle class='off' cx='10.5' cy='3.5' r='0.4'/><circle class='on' cx='6.5' cy='4.5' r='0.4'/><circle class='on' cx='7.5' cy='4.5' r='0.4'/><circle class='on' cx='8.5' cy='4.5' r='0.4'/><circle class='on' cx='9.5' cy='4.5' r='0.4'/><circle class='on' cx='10.5' cy='4.5' r='0.4'/><circle class='off' cx='6.5' cy='5.5' r='0.4'/><circle class='off' cx='7.5' cy='5.5' r='0.4'/><circle class='off' cx='8.5' cy='5.5' r='0.4'/><circle class='on' cx='9.5' cy='5.5' r='0.4'/><circle class='off' cx='10.5' cy='5.5' r='0.4'/><circle class='off' cx='6.5' cy='6.5' r='0.4'/><circle class='off' cx='7.5' cy='6.5' r='0.4'/><circle class='off' cx='8.5' cy='6.5' r='0.4'/><circle class='on' cx='9.5' cy='6.5' r='0.4'/><circle class='off' cx='10.5' cy='6.5' r='0.4'/></svg><div class='ds-unit'><span class='ds-sp' lang='th'>ใบ</span><span class='ds-ss' lang='en'>cards</span></div></div><ul class='ds-dep'><li><span class='ds-badge' style='background:var(--line-green,#357a14)'>JP</span><b>Japanese</b><span class='ds-count'>20</span></li><li><span class='ds-badge' style='background:var(--line-pink,#c02c63)'>EN</span><b>English</b><span class='ds-count'>11</span></li></ul></section>",
+      "css": ".ds-board{max-width:380px;padding:16px;background:var(--board,#111418);color:var(--board-ink,#eef1f4);border-radius:var(--r-sign,4px);box-shadow:var(--shadow-panel,0 1px 2px rgba(20,23,28,.06),0 6px 20px -8px rgba(20,23,28,.14));font-family:var(--font, \"Anuphan\", \"Noto Sans Thai\", system-ui, sans-serif)}.ds-bh,.ds-unit{display:flex;flex-direction:column;line-height:1.2;gap:2px}.ds-sp{font-weight:600}.ds-ss{font-size:0.72em;font-weight:500;color:var(--board-ink-2,#a3adb8)}.ds-ledrow{display:flex;align-items:flex-end;gap:12px;margin:8px 0 4px}.ds-led{display:block;flex:none;height:var(--led-h,clamp(5.5rem,26vw,8.5rem));width:auto}.ds-led .on{fill:var(--led,#ffb21e)}.ds-led .off{fill:var(--led-ghost,rgba(255,178,30,.1))}.ds-unit{padding-bottom:8px;font-size:1.25rem}.ds-dep{list-style:none;margin:16px 0 0;padding:16px 0 0;border-top:1px solid var(--board-rule,#2c333c);display:grid;gap:8px}.ds-dep li{display:flex;align-items:center;gap:12px}.ds-dep b{flex:1;font-size:1.25rem}.ds-dep li+li b{font-weight:500;font-size:1rem;color:var(--board-ink-2,#a3adb8)}.ds-badge{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:999px;color:#fff;font-weight:700;font-size:0.8125rem;box-shadow:0 0 0 3px var(--board,#111418)}.ds-count{font-weight:700;font-size:1.75rem;line-height:1;color:var(--led,#ffb21e);font-variant-numeric:tabular-nums}.ds-dep li+li .ds-count{font-size:1.25rem}"
+    },
+    {
+      "name": "Card Door",
+      "kind": "card",
+      "refersTo": "card-door",
+      "description": "The Card as a platform-screen door: frame in the Deck's line colour, white sign strip, white window with question and answer.",
+      "html": "<article class='ds-card' lang='ja' style='--line:var(--line-green,#357a14)'><div class='ds-meta'><b>N5</b><span>Basic (and reversed card)</span><button class='ds-edit'>Edit <kbd class='ds-kbd'>E</kbd></button></div><div class='ds-window'><div class='ds-front'>本</div><div class='ds-back'><span class='ds-reading'>ほん</span><span class='ds-meaning' lang='th'>หนังสือ</span><span class='ds-m2' lang='en'>book</span></div></div></article>",
+      "css": ".ds-card{display:flex;flex-direction:column;max-width:380px;min-height:360px;padding:0 10px 10px;background:var(--line);border-radius:6px;box-shadow:var(--shadow-panel,0 1px 2px rgba(20,23,28,.06),0 6px 20px -8px rgba(20,23,28,.14));font-family:var(--font, \"Anuphan\", \"Noto Sans Thai\", system-ui, sans-serif)}.ds-meta{display:flex;align-items:center;gap:8px;min-height:44px;padding-left:8px;font-size:0.75rem;color:#fff}.ds-meta b{font-size:0.875rem}.ds-edit{margin-left:auto;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 8px;border:0;border-radius:var(--r-sign,4px);background:none;color:#fff;font-family:var(--font, \"Anuphan\", \"Noto Sans Thai\", system-ui, sans-serif);font-size:0.875rem;font-weight:600;cursor:pointer}.ds-edit:hover{background:color-mix(in srgb,#000 16%,transparent)}.ds-edit:focus-visible{outline:2px solid #fff;outline-offset:2px}.ds-window{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px 24px 32px;background:var(--panel,#fff);color:var(--ink,#14171c);border-radius:3px;text-align:center}.ds-front{font-family:var(--font-ja,'Hiragino Sans','Yu Gothic UI','Noto Sans JP',sans-serif);font-size:clamp(3rem,13vw,5.5rem);font-weight:600;line-height:1.15}.ds-back{display:grid;gap:8px;justify-items:center;width:100%;padding-top:16px;border-top:1px solid var(--rule,#d3d9de)}.ds-reading{font-family:var(--font-ja,'Hiragino Sans',sans-serif);font-size:1.25rem;color:var(--ink-2,#444c56)}.ds-meaning{font-size:2.5rem;font-weight:700;line-height:1.35}.ds-m2{font-size:1.25rem;color:var(--ink-2,#444c56)}.ds-kbd{font-family:var(--font, \"Anuphan\", \"Noto Sans Thai\", system-ui, sans-serif);font-size:0.6875rem;font-weight:700;line-height:1;padding:3px 5px;border:1px solid currentColor;border-radius:3px;opacity:0.7}"
+    },
+    {
+      "name": "Ride Progress",
+      "kind": "custom",
+      "description": "Study Session progress as a line with stops and a train marker that moves one station per Rating.",
+      "html": "<div class='ds-ride' style='--line:var(--line-green,#357a14)'><div class='ds-track'><div class='ds-fill'></div><div class='ds-stops'><i data-p></i><i data-p></i><i data-p></i><i></i><i></i><i></i><i></i></div><div class='ds-train'></div></div><div class='ds-rmeta'><span>Card 4 of 7</span><span>3 left</span></div></div>",
+      "css": ".ds-ride{max-width:380px;display:grid;gap:6px;font-family:var(--font, \"Anuphan\", \"Noto Sans Thai\", system-ui, sans-serif)}.ds-track{position:relative;height:18px}.ds-track::before,.ds-fill{content:'';position:absolute;left:0;right:0;top:6px;height:6px;border-radius:3px;background:var(--rule,#d3d9de)}.ds-fill{background:var(--line);right:50%;transition:right 320ms cubic-bezier(0.16,1,0.3,1)}.ds-stops{position:absolute;inset:0;display:flex;justify-content:space-between}.ds-stops i{width:10px;height:10px;margin-top:4px;border-radius:999px;background:var(--ground,#eef1f3);border:2px solid var(--rule,#d3d9de);box-sizing:border-box}.ds-stops i[data-p]{background:var(--line);border-color:var(--line)}.ds-train{position:absolute;top:0;left:50%;width:26px;height:18px;margin-left:-13px;border-radius:5px;background:var(--line);box-shadow:0 0 0 3px var(--ground,#eef1f3)}.ds-train::after{content:'';position:absolute;inset:5px 5px auto 5px;height:4px;border-radius:1px;background:color-mix(in srgb,#fff 70%,transparent)}.ds-rmeta{display:flex;justify-content:space-between;font-size:0.75rem;color:var(--ink-3,#626b76)}"
+    },
+    {
+      "name": "Rail Navigation",
+      "kind": "nav",
+      "refersTo": "rail-item-current",
+      "description": "Laptop rail of station-sign nav items with stacked bilingual labels; current is filled ink.",
+      "html": "<nav class='ds-rail'><a href='#' aria-current='page'><svg viewBox='0 0 24 24' width='22' height='22' fill='none' stroke='currentColor' stroke-width='1.75' stroke-linejoin='round'><path d='M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z'/></svg><span class='ds-sign'><span class='ds-sp' lang='th'>หน้าหลัก</span><span class='ds-ss' lang='en'>Home</span></span></a><a href='#'><svg viewBox='0 0 24 24' width='22' height='22' fill='none' stroke='currentColor' stroke-width='1.75' stroke-linecap='round'><path d='M4 7h9M17 7h3M4 17h3M11 17h9'/><circle cx='15' cy='7' r='2'/><circle cx='9' cy='17' r='2'/></svg><span class='ds-sign'><span class='ds-sp' lang='th'>ตั้งค่า</span><span class='ds-ss' lang='en'>Settings</span></span></a></nav>",
+      "css": ".ds-rail{display:grid;gap:4px;width:216px;padding:16px;background:var(--panel,#fff);border-right:1px solid var(--rule,#d3d9de);font-family:var(--font, \"Anuphan\", \"Noto Sans Thai\", system-ui, sans-serif)}.ds-rail a{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 12px;border-radius:var(--r-sign,4px);color:var(--ink-2,#444c56);text-decoration:none}.ds-rail a:hover{background:var(--panel-sunk,#f6f8f9)}.ds-rail a[aria-current='page']{background:var(--ink,#14171c);color:var(--ground,#eef1f3)}.ds-rail a:focus-visible{outline:2px solid var(--line-kj,#2f5fd6);outline-offset:2px}.ds-sign{display:inline-flex;flex-direction:column;line-height:1.2;gap:2px}.ds-sp{font-weight:600}.ds-ss{font-size:0.72em;font-weight:500;opacity:0.7}"
+    },
+    {
+      "name": "Suggestion Board",
+      "kind": "custom",
+      "refersTo": "suggestion-board",
+      "description": "The Assistant's reply as a departure board: amber waiting count, destination once, rows of kind tag, Deck badge + Front, Back, and outline ✕/✓ squares; handled rows print Accepted / Rejected in the board marks.",
+      "html": "<section class='ds-sboard'><header class='ds-sh'><span class='ds-sign'><span class='ds-sp' lang='th'>ข้อเสนอแนะ</span><span class='ds-ss' lang='en'>Suggestions</span></span><span class='ds-wait'><b>18</b>waiting</span></header><div class='ds-meta'><span>Into <b>Japanese::Verbs</b></span><span>1 accepted · 1 rejected</span></div><ol class='ds-rows'><li class='ds-row' data-done style='--i:0'><span class='ds-kind'>New</span><span class='ds-main'><span class='ds-front' lang='ja'><span class='ds-badge'>JP</span><span class='ds-word'>来る</span></span><span class='ds-back'>くる · to come · <span lang='th'>มา</span></span></span><span class='ds-mark ok'><svg viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='currentColor' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'><path d='M5 12.5l4.5 4.5L19 7.5'/></svg>Accepted</span></li><li class='ds-row' data-done data-rej style='--i:1'><span class='ds-kind'>New</span><span class='ds-main'><span class='ds-front' lang='ja'><span class='ds-badge'>JP</span><span class='ds-word'>見る</span></span><span class='ds-back'>みる · to see · <span lang='th'>ดู</span></span></span><span class='ds-mark'>Rejected</span></li><li class='ds-row' style='--i:2'><span class='ds-kind'>New</span><span class='ds-main'><span class='ds-front' lang='ja'><span class='ds-badge'>JP</span><span class='ds-word'>聞く</span></span><span class='ds-back'>きく · to listen, to ask · <span lang='th'>ฟัง, ถาม</span></span></span><span class='ds-act'><button class='ds-sbtn ds-rej' aria-label='Reject'><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='2.25' stroke-linecap='round'><path d='M6 6l12 12M18 6 6 18'/></svg></button><button class='ds-sbtn ds-acc' aria-label='Accept'><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'><path d='M5 12.5l4.5 4.5L19 7.5'/></svg></button></span></li><li class='ds-row' style='--i:3'><span class='ds-kind'>Edit</span><span class='ds-main'><span class='ds-front' lang='ja'><span class='ds-badge'>JP</span><span class='ds-word'>書く</span></span><span class='ds-back'><b>N4</b> · Add an example sentence</span></span><span class='ds-act'><button class='ds-sbtn ds-rej' aria-label='Reject'><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='2.25' stroke-linecap='round'><path d='M6 6l12 12M18 6 6 18'/></svg></button><button class='ds-sbtn ds-acc' aria-label='Accept'><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'><path d='M5 12.5l4.5 4.5L19 7.5'/></svg></button></span></li></ol></section>",
+      "css": ".ds-sboard{max-width:440px;background:var(--board,#111418);color:var(--board-ink,#eef1f4);border-radius:var(--r-sign,4px);box-shadow:var(--shadow-panel,0 1px 2px rgba(20,23,28,.06),0 6px 20px -8px rgba(20,23,28,.14));overflow:hidden;font-family:var(--font, \"Anuphan\", \"Noto Sans Thai\", system-ui, sans-serif)}.ds-sh{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px 4px}.ds-sign{display:inline-flex;flex-direction:column;line-height:1.2;gap:2px}.ds-sp{font-weight:600}.ds-ss{font-size:0.72em;font-weight:500;color:var(--board-ink-2,#a3adb8)}.ds-wait{display:inline-flex;align-items:baseline;gap:6px;font-size:0.875rem;color:var(--board-ink-2,#a3adb8)}.ds-wait b{font-size:1.75rem;line-height:1;color:var(--led,#ffb21e);font-variant-numeric:tabular-nums}.ds-meta{display:flex;flex-wrap:wrap;gap:4px 16px;padding:0 16px 12px;font-size:0.75rem;color:var(--board-ink-2,#a3adb8)}.ds-meta b{color:var(--board-ink,#eef1f4)}.ds-rows{list-style:none;margin:0;padding:0}.ds-row{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:0 8px;padding:8px 12px 8px 16px;border-top:1px solid var(--board-rule,#2c333c);animation:ds-in 360ms cubic-bezier(0.16,1,0.3,1) both;animation-delay:calc(var(--i,0)*40ms)}.ds-row:focus-within{background:var(--board-2,#1c2128)}@keyframes ds-in{from{opacity:0;transform:translateY(-8px)}}@media (prefers-reduced-motion:reduce){.ds-row{animation:none}}.ds-kind{justify-self:start;padding:1px 6px;border:1px solid var(--board-ink-2,#a3adb8);border-radius:var(--r-sign,4px);font-size:0.75rem;font-weight:700;line-height:1.4}.ds-main{display:grid;gap:2px;min-width:0}.ds-front{display:flex;align-items:center;gap:8px;font-family:var(--font-ja,'Hiragino Sans','Yu Gothic UI','Noto Sans JP',sans-serif);font-size:1.25rem;font-weight:600;line-height:1.3}.ds-badge{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:999px;background:var(--line-green,#357a14);color:#fff;font-family:var(--font, \"Anuphan\", sans-serif);font-size:0.75rem;font-weight:700;letter-spacing:-0.02em}.ds-back{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:0.875rem;line-height:1.45;color:var(--board-ink-2,#a3adb8)}.ds-act{display:flex;gap:8px}.ds-sbtn{display:grid;place-items:center;width:44px;height:44px;border-radius:var(--r-sign,4px);background:none;border:1px solid color-mix(in srgb,var(--board-ink-2,#a3adb8) 45%,transparent);cursor:pointer;transition:background 160ms cubic-bezier(0.16,1,0.3,1),transform 160ms cubic-bezier(0.16,1,0.3,1)}.ds-rej{color:var(--board-ink,#eef1f4)}.ds-acc{color:var(--board-good,#5fcf86)}.ds-sbtn:hover{background:var(--board-2,#1c2128)}.ds-acc:hover{border-color:var(--board-good,#5fcf86)}.ds-acc:active{background:var(--board-good,#5fcf86);border-color:var(--board-good,#5fcf86);color:var(--board,#111418)}.ds-sbtn:active{transform:scale(0.94)}.ds-sbtn:focus-visible{outline:2px solid var(--led,#ffb21e);outline-offset:2px}.ds-mark{display:inline-flex;align-items:center;gap:4px;font-size:0.875rem;font-weight:700;color:var(--board-bad,#ff8f85)}.ds-mark.ok{color:var(--board-good,#5fcf86)}.ds-row[data-done] .ds-front,.ds-row[data-done] .ds-kind{color:var(--board-ink-2,#a3adb8)}.ds-row[data-done] .ds-kind{border-color:var(--board-rule,#2c333c)}.ds-row[data-rej] .ds-word,.ds-row[data-rej] .ds-back{text-decoration:line-through;text-decoration-thickness:2px}"
+    },
+    {
+      "name": "Assistant Thread",
+      "kind": "custom",
+      "refersTo": "message-user",
+      "description": "Chat messages as signage rows (no bubbles): speaker label, the User's message on a sunk strip with its Source chip, the writing line.",
+      "html": "<div class='ds-thread'><article><div class='ds-who'>You</div><div class='ds-user'><p>Make vocabulary Cards from chapter 2, verbs only, into Japanese::Verbs</p><span class='ds-src'><svg viewBox='0 0 24 24' width='18' height='18' fill='none' stroke='currentColor' stroke-width='1.75' stroke-linejoin='round'><path d='M7 3.5h7l4.5 4.5v11.5a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1z'/><path d='M13.5 3.5V8.5h5M9 13h6M9 16.5h4'/></svg><span>minna-no-nihongo.pdf</span><small>14 pages</small></span></div></article><article><div class='ds-who'><svg viewBox='0 0 32 32' width='18' height='18' aria-hidden='true'><g fill='#2f5fd6'><circle cx='16' cy='8.2' r='6'/><circle cx='23.4' cy='13.6' r='6'/><circle cx='20.6' cy='22.3' r='6'/><circle cx='11.4' cy='22.3' r='6'/><circle cx='8.6' cy='13.6' r='6'/></g><path d='M16 11.2V5.4M20.6 14.6l5.3-1.8M18.8 20l3.3 4.6M13.2 20l-3.3 4.6M11.4 14.6l-5.3-1.8' fill='none' stroke='#eef1f3' stroke-width='1.1' stroke-linecap='round' opacity='0.55'/><circle cx='16' cy='16' r='4.2' fill='#fff'/><circle cx='16' cy='16' r='2.4' fill='#ffc629'/></svg>Assistant</div><p class='ds-writing'><span class='ds-wl'></span>Reading page 2…</p></article></div>",
+      "css": ".ds-thread{display:grid;gap:32px;max-width:440px;padding:16px;background:var(--panel,#fff);color:var(--ink,#14171c);font-family:var(--font, \"Anuphan\", \"Noto Sans Thai\", system-ui, sans-serif);line-height:1.6}.ds-thread p{margin:0}.ds-who{display:flex;align-items:center;gap:6px;margin-bottom:8px;font-size:0.75rem;font-weight:700;color:var(--ink-3,#626b76)}.ds-user{display:grid;gap:8px;justify-items:start;padding:12px 16px;background:var(--panel-sunk,#f6f8f9);border:1px solid var(--rule,#d3d9de);border-radius:var(--r-sign,4px)}.ds-src{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px 0 8px;border:1px solid var(--rule,#d3d9de);border-radius:var(--r-sign,4px);background:var(--panel,#fff);font-size:0.875rem;font-weight:600}.ds-src small{font-weight:500;color:var(--ink-3,#626b76)}.ds-writing{display:flex;align-items:center;gap:12px;color:var(--ink-2,#444c56);font-size:0.875rem}.ds-wl{position:relative;width:72px;height:6px;border-radius:3px;background:var(--rule,#d3d9de);overflow:hidden}.ds-wl::after{content:'';position:absolute;inset:0 auto 0 0;width:24px;border-radius:3px;background:var(--line-kj,#2f5fd6);animation:ds-ride 1.2s cubic-bezier(0.16,1,0.3,1) infinite}@keyframes ds-ride{from{transform:translateX(-24px)}to{transform:translateX(72px)}}@media (prefers-reduced-motion:reduce){.ds-wl::after{animation:none;transform:translateX(24px)}}"
+    },
+    {
+      "name": "Composer",
+      "kind": "input",
+      "refersTo": "button-send",
+      "description": "Reuse chip (dashed at rest, ink when pressed) above a 1px ink-outlined row: attach, autosizing textarea, 44px square send.",
+      "html": "<div class='ds-composer'><button class='ds-chip' aria-pressed='false'><svg viewBox='0 0 24 24' width='18' height='18' fill='none' stroke='currentColor' stroke-width='1.75' stroke-linejoin='round'><path d='M7 3.5h7l4.5 4.5v11.5a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1z'/><path d='M13.5 3.5V8.5h5M9 13h6M9 16.5h4'/></svg><span>minna-no-nihongo.pdf</span><small>use again</small></button><div class='ds-crow'><button class='ds-cbtn' aria-label='Attach'><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.75' stroke-linecap='round'><path d='M19 11.5 12.2 18.3a4.6 4.6 0 0 1-6.5-6.5l7.1-7.1a3.1 3.1 0 0 1 4.4 4.4l-7 7a1.5 1.5 0 0 1-2.2-2.2l6.4-6.4'/></svg></button><textarea rows='1' placeholder='Ask the Assistant…'></textarea><button class='ds-send' aria-label='Send'><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'><path d='M12 19V5M6 11l6-6 6 6'/></svg></button></div></div>",
+      "css": ".ds-composer{display:grid;gap:8px;max-width:440px;padding:8px 12px 12px;background:var(--panel,#fff);border-top:1px solid var(--rule,#d3d9de);font-family:var(--font, \"Anuphan\", \"Noto Sans Thai\", system-ui, sans-serif)}.ds-chip{justify-self:start;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px 0 8px;border:1px dashed var(--ink-3,#626b76);border-radius:var(--r-sign,4px);background:var(--panel,#fff);color:var(--ink,#14171c);font:inherit;font-size:0.875rem;font-weight:600;cursor:pointer}.ds-chip small{font-weight:500;color:var(--ink-3,#626b76)}.ds-chip:hover{background:var(--panel-sunk,#f6f8f9)}.ds-chip[aria-pressed='true']{border:1px solid var(--ink,#14171c);background:var(--ink,#14171c);color:var(--ground,#eef1f3)}.ds-chip:focus-visible{outline:2px solid var(--line-kj,#2f5fd6);outline-offset:2px}.ds-crow{display:flex;align-items:flex-end;gap:4px;padding:4px;border:1px solid var(--rule-strong,#14171c);border-radius:var(--r-sign,4px)}.ds-crow:focus-within{outline:2px solid var(--line-kj,#2f5fd6);outline-offset:1px}.ds-crow textarea{flex:1;min-width:0;min-height:40px;padding:8px 4px;border:0;resize:none;background:transparent;color:var(--ink,#14171c);font:inherit;line-height:1.5;outline:none}.ds-crow textarea::placeholder{color:var(--ink-3,#626b76)}.ds-cbtn,.ds-send{display:grid;place-items:center;flex:none;width:44px;height:44px;border:0;border-radius:var(--r-sign,4px);cursor:pointer}.ds-cbtn{background:none;color:var(--ink-2,#444c56)}.ds-cbtn:hover{background:var(--panel-sunk,#f6f8f9)}.ds-send{background:var(--line-kj,#2f5fd6);color:var(--line-kj-ink,#fff)}.ds-send:hover{filter:brightness(1.08)}.ds-cbtn:focus-visible,.ds-send:focus-visible{outline:2px solid var(--line-kj,#2f5fd6);outline-offset:2px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Platform Board",
+    "overview": "KhuenJai reads like the BTS and MRT signs its Users study under. Every Deck is a coloured line with a round code badge, every Subdeck is a station on a vertical strip line, a Study Session is a ride with a train marker moving station to station, and the Card is a platform-screen door: a frame in the Deck's line colour, a sign strip naming the station, a white window holding the question. Home is anchored by one dark LED platform board whose amber dot-matrix numeral gives the single number that matters today, followed by a departure list per Deck.\n\nThe rest of the system is enamel signage: cool enamel-white ground, white sign panels, near-black ink, 1px rules, square 4px corners on everything rectangular and full circles on everything that belongs to a line. Density is transit-sign density: few words, big numbers, generous targets (44px for go buttons, route toggles and tabs; 52–72px for Study, Show answer and Ratings), one strong accent per surface. Thai and English are stacked on key signs the way Bangkok signage stacks them, the chosen language large and the other small beneath.\n\nState is printed, not glowing: marks are thin at rest, filled solid when pressed, and struck through with a 2px line when done. Motion is one authored moment, the rated Card departing along the line axis while the next one arrives. The system rejects the category default of a white list of rounded deck cards with a green progress ring.",
+    "keyCharacteristics": [
+      "One dark LED platform board per screen at most (the Suggestion board is the single permitted second, beside Home); its big numeral drawn as amber 5×7 dot-matrix with dim unlit dots.",
+      "Decks as lines: round code badges, 6px route lines, hollow station stops that fill when done.",
+      "The Card as a platform-screen door in the Deck's line colour.",
+      "Bilingual stacked signs: chosen language large, the other small beneath.",
+      "Printed-mark states: thin at rest, filled when pressed, struck through when done.",
+      "Anki's colours for ratings and counts; nothing else borrows them.",
+      "Light enamel-white default with a full dark theme."
+    ],
+    "rules": [
+      {
+        "name": "The White-Text Line Rule",
+        "body": "Every line colour carries white text at 4.5:1 or better. A hue that cannot (a true BTS yellow) does not become a line; it is shifted until it can, which is why the warm line ships as orange.",
+        "section": "colors"
+      },
+      {
+        "name": "The Anki Colour Rule",
+        "body": "Again, Hard, Good, Easy and New, Learning, Due use Anki's colours and only those colours. They never decorate anything that is not a Rating or a count.",
+        "section": "colors"
+      },
+      {
+        "name": "The Amber Belongs To The Board Rule",
+        "body": "LED amber appears only on a board surface: its numerals and its focus ring. It is never a UI accent on the enamel ground.",
+        "section": "colors"
+      },
+      {
+        "name": "The Board Marks Are Not Ratings Rule",
+        "body": "board-good and board-bad mark accepted and rejected on a board surface and nothing else. They are not Ratings, never stand in for Again or Good, and never appear on the enamel ground.",
+        "section": "colors"
+      },
+      {
+        "name": "The Stacked Sign Rule",
+        "body": "On key signs the chosen language is set large (600) and the other language small beneath it (0.72em, 500, ink-3, 2px gap, line-height 1.2), each with its own `lang`. Switching language swaps which is large; both are always present.",
+        "section": "typography"
+      },
+      {
+        "name": "The Drawn LED Rule",
+        "body": "Dot-matrix is drawn, never set in a font: each digit is a 5×7 grid of circles (r 0.4 in a one-unit cell, one empty column between digits), lit dots in amber, unlit dots in the ghost, zero a plain rounded rectangle, with `role=\"img\"` and an aria-label. It is used only for the one or two big numerals on a board surface; below about 5rem dot-matrix is too fine to read, so smaller amber board numbers are set in Anuphan 700, tabular. Never for words, never on the enamel ground.",
+        "section": "typography"
+      },
+      {
+        "name": "The Card Speaks Its Language Rule",
+        "body": "Card text picks its face from the Card's `lang` (Japanese or Chinese stack); the interface around it stays Anuphan.",
+        "section": "typography"
+      },
+      {
+        "name": "The One Panel Shadow Rule",
+        "body": "A surface is either flat on the ground or lifted by the panel shadow; there is no ladder of elevations.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Circle Means Line Rule",
+        "body": "A circle says \"this belongs to a line\": badge, stop, go, count. Rectangular controls never go pill-shaped.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "**Do** give every Deck a line colour from the line tokens and pass it as `--line` to its badge, route, go button, ride progress and Card door.",
+      "**Do** stack Thai and English on key signs: chosen language large (600), the other at 0.72em, 500, ink-3 beneath, each with its own `lang`.",
+      "**Do** show state as printed marks: 1px outline or hollow stop at rest, solid fill when pressed, 2px line-through with ink-3 text and a filled stop when done.",
+      "**Do** keep Anki's colours for Ratings (Again, Hard, Good, Easy) and counts (New blue, Learning red, Due green).",
+      "**Do** use 4px corners on rectangles and full circles only for line things (badges, stops, go buttons, counts).",
+      "**Do** keep go buttons, route toggles and tabs at 44px or more, and Study, Show answer and Ratings at 52–72px.",
+      "**Do** move the Card along the line axis when it is rated (200ms out, 320ms in, no overshoot) and fall back to fades under reduced motion.",
+      "**Do** ship both themes: enamel-white by default, full dark via `prefers-color-scheme` and `data-theme`."
+    ],
+    "donts": [
+      "**Don't** add a line colour that cannot carry white text at 4.5:1.",
+      "**Don't** set dot-matrix numerals in a font, draw them below LED Display size, or use amber anywhere off a board surface.",
+      "**Don't** use Rating or count colours as decoration or for other meanings.",
+      "**Don't** introduce a second dark board-style surface on a screen that already has one. The one exception is the Suggestion board, allowed beside the Home platform board when the Assistant panel docks; it carries no drawn LED numeral (its waiting count is an amber Board Count). No other second board.",
+      "**Don't** use board-good or board-bad off a board surface, as Ratings, or in place of Anki's Again and Good colours.",
+      "**Don't** render Chat messages as bubbles; they are signage rows with a speaker label.",
+      "**Don't** add elevation levels beyond the single panel shadow.",
+      "**Don't** show keyboard labels on touch devices.",
+      "**Don't** use terms other than Anki's and FSRS's (CONTEXT.md) on any sign.",
+      "**Don't** fall back to the category default: a white list of rounded deck cards with a green progress ring."
+    ]
+  }
+}

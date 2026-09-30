@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "*",
+        "value": "*",
+        "files": [
+          "src/lib/core/sanitize.test.ts"
+        ],
+        "createdAt": "2026-09-30T12:57:08.823Z",
+        "reason": "Claude: unit-test fixture feeds deliberately unsafe <img> markup to the HTML sanitizer; not UI"
+      }
+    ]
+  }
+}

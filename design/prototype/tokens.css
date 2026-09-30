@@ -1,0 +1,145 @@
+/* KhuenJai design tokens: Bangkok transit signage.
+   Port as-is into the app's tokens.css (see docs/stack.md). */
+
+:root {
+  color-scheme: light;
+
+  /* Sign panels and ink */
+  --ground: #eef1f3;
+  --panel: #ffffff;
+  --panel-sunk: #f6f8f9;
+  --ink: #14171c;
+  --ink-2: #444c56;
+  --ink-3: #626b76;
+  --rule: #d3d9de;
+  --rule-strong: #14171c;
+  --notice: #fff1c2;
+  --notice-ink: #3d2f00;
+
+  /* Platform board (LED) */
+  --board: #111418;
+  --board-2: #1c2128;
+  --board-edge: transparent;
+  --board-rule: #2c333c;
+  --board-ink: #eef1f4;
+  --board-ink-2: #a3adb8;
+  --led: #ffb21e;
+  --led-ghost: rgba(255, 178, 30, 0.1);
+  --board-good: #5fcf86;
+  --board-bad: #ff8f85;
+
+  /* Lines. Forget-me-not blue is KhuenJai's own line.
+     Every line colour carries white text at 4.5:1 or better. */
+  --line-kj: #2f5fd6;
+  --line-kj-ink: #ffffff;
+  --line-green: #357a14;
+  --line-darkgreen: #0b7454;
+  --line-purple: #6a3fa8;
+  --line-pink: #c02c63;
+  --line-orange: #b8480f;
+
+  /* Ratings (Anki colours) */
+  --again: #cc3326;
+  --hard: #9a5b00;
+  --good: #1f8445;
+  --easy: #2f5fd6;
+
+  /* Card counts (Anki colours) */
+  --count-new: #2d5fd4;
+  --count-learn: #c3302a;
+  --count-due: #1c7d40;
+
+  /* Type. Card text picks a CJK stack by the Deck's language (lang attribute). */
+  --font: "Anuphan", "Noto Sans Thai", "Leelawadee UI", system-ui, sans-serif;
+  --font-ja: "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", "Noto Sans CJK JP", "Meiryo", var(--font);
+  --font-zh: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC", var(--font);
+
+  --t-xs: 0.75rem;
+  --t-sm: 0.875rem;
+  --t-md: 1rem;
+  --t-lg: 1.25rem;
+  --t-xl: 1.75rem;
+  --t-2xl: 2.5rem;
+  --t-card: clamp(3rem, 13vw, 5.5rem);
+  --t-led: clamp(5.5rem, 26vw, 8.5rem);
+
+  --lh-thai: 1.6;
+  --lh-tight: 1.2;
+
+  /* Space (4px base) */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+  --s8: 64px;
+
+  /* Shape */
+  --r-sign: 4px;
+  --r-round: 999px;
+  --line-w: 6px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.55, 0, 1, 0.45);
+  --dur-fast: 160ms;
+  --dur: 320ms;
+
+  --shadow-panel: 0 1px 2px rgba(20, 23, 28, 0.06), 0 6px 20px -8px rgba(20, 23, 28, 0.14);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #0d1013;
+    --panel: #171b20;
+    --panel-sunk: #13171b;
+    --ink: #e9edf0;
+    --ink-2: #b4bdc6;
+    --ink-3: #8b95a0;
+    --rule: #2a3139;
+    --rule-strong: #e9edf0;
+    --notice: #3a3014;
+    --notice-ink: #ffe7a3;
+    --board: #050607;
+    --board-2: #12161b;
+    --board-edge: #2f3740;
+    --board-rule: #232a32;
+    --again: #e5574a;
+    --hard: #d98a1c;
+    --good: #3aa862;
+    --easy: #6f97f4;
+    --count-new: #6f97f4;
+    --count-learn: #ef6b5f;
+    --count-due: #4cbc72;
+    --shadow-panel: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px -10px rgba(0, 0, 0, 0.6);
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #0d1013;
+  --panel: #171b20;
+  --panel-sunk: #13171b;
+  --ink: #e9edf0;
+  --ink-2: #b4bdc6;
+  --ink-3: #8b95a0;
+  --rule: #2a3139;
+  --rule-strong: #e9edf0;
+  --notice: #3a3014;
+  --notice-ink: #ffe7a3;
+  --board: #050607;
+  --board-2: #12161b;
+  --board-edge: #2f3740;
+  --board-rule: #232a32;
+  --again: #e5574a;
+  --hard: #d98a1c;
+  --good: #3aa862;
+  --easy: #6f97f4;
+  --count-new: #6f97f4;
+  --count-learn: #ef6b5f;
+  --count-due: #4cbc72;
+  --shadow-panel: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px -10px rgba(0, 0, 0, 0.6);
+}

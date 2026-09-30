@@ -1,0 +1,49 @@
+# KhuenJai (ขึ้นใจ): first-version requirements
+
+An Anki-style spaced-repetition flashcard web app with an AI **Assistant** that writes and organizes cards. Terms are defined in [CONTEXT.md](../CONTEXT.md). Key decisions are recorded in [docs/adr/](adr/).
+
+Decided in a requirements session on 2026-09-30.
+
+## Who it's for
+
+- A small group: the **Admin** and a few friends or classmates. Each **User** has a private account.
+- Sign-up is by **Invite Link** only, and only the **Admin** creates them. Each link works once.
+- Login is "Sign in with Google", with an email magic link as a backup. No passwords.
+
+## Content (the Anki model)
+
+- **Notes** generate **Cards** ([ADR 0001](adr/0001-notes-generate-cards.md)).
+- **Note Types**: "Basic" and "Basic (and reversed card)". Cloze comes later.
+- **Decks** with **Subdecks** (`A::B::C`) and **Tags** on **Notes**.
+- **Media**: images in **Note** fields. Audio and text-to-speech come later.
+
+## Studying
+
+- Spaced repetition using **FSRS**, with **Ratings** Again / Hard / Good / Easy.
+- A **Study Session** shows the **Due** **Cards** of a **Deck** and its **Subdecks**.
+- Per-**Deck** daily limits, using Anki's defaults (20 new, 200 reviews).
+- A **Review Log** is kept for every **Card**, and **Leeches** are detected.
+
+## The Assistant
+
+- A **Chat** panel beside the main screen. Follow-up replies refine the result.
+- It writes new **Notes** and reorganizes existing **Notes**, **Decks**, **Subdecks** and **Tags**.
+- **Sources**: a topic, pasted text, a PDF, or a photo. **Sources** are not stored afterwards. The browser tab keeps an attached file while the **Chat** is open, so a follow-up message can use it again with one tap ("use same PDF"). The server never keeps it, and closing the tab drops it.
+- It never changes anything directly. It offers **Suggestions** that the **User** accepts or rejects one by one, and a suggested **Note** can be edited before accepting it.
+- It can read the **User**'s own **Decks**, **Notes**, **Cards** and **Review Log**, for example to find and fix **Leeches**.
+- A daily **Usage Limit** per **User** resets at midnight, and the **Admin** can change it. Only **Assistant** requests count toward it.
+
+## Sharing, import and export
+
+- A **Share Link** gives another existing **User** an independent copy of a **Deck** (**Notes** only, no **Review Log**). The link can be turned off.
+- Import and export Anki **Deck Packages** (`.apkg`), keeping the **Review Log**. Import comes first, export second.
+- On import, **Notes** of other non-Cloze **Note Types** (for example a custom "Japanese vocab" type with Word / Reading / Meaning) come in as "Basic": the first field becomes the Front and all other fields go on the Back, so nothing is lost. Cloze **Notes** are skipped with a warning until Cloze is supported. Decided 2026-09-30.
+
+## Platform
+
+- A website that works well on phones and computers. Online only ([ADR 0002](adr/0002-online-only-first-version.md)).
+- Menus in Thai and English, switchable, and built so more languages can be added. The **Assistant** replies in the language the **User** writes in.
+
+## Later (not in the first version)
+
+Cloze Note Type · audio and text-to-speech · offline study / PWA · web-link and YouTube **Sources** · public sign-up · shared decks that several people edit together · a native mobile app.

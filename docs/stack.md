@@ -1,0 +1,134 @@
+# KhuenJai (ขึ้นใจ): technical stack
+
+The chosen tools for the first version, the rough data model, the biggest technical risks, and the order to build in. Terms are defined in [CONTEXT.md](../CONTEXT.md), and scope is in [requirements.md](requirements.md). Hard-to-reverse choices have their own ADRs: [0003](adr/0003-nextjs-on-vercel.md) (framework and hosting), [0004](adr/0004-supabase-postgres.md) (database), [0005](adr/0005-supabase-auth-with-invite-links.md) (auth).
+
+Decided on 2026-09-30.
+
+The rule behind every choice: one language (TypeScript), one app (a monolith), one backend vendor (Supabase), free tiers first, and existing libraries for anything hard (FSRS, HTML cleaning, SQLite reading).
+
+## The stack
+
+| Part | Choice | Why |
+|---|---|---|
+| Language | TypeScript everywhere | One language for browser, server, and shared logic such as scheduling and `.apkg` parsing. |
+| Framework | Next.js (App Router), one app | Pages, API routes and streaming in one project; the biggest hiring pool and the most examples online. |
+| Hosting | Vercel, functions in Singapore (`sin1`) | Push to deploy, preview links for every branch, free for a small private group. |
+| Database | Supabase Postgres, Singapore region | Plain Postgres (no lock-in), close to Thai users, and one vendor for database, auth and files. |
+| ORM and migrations | Drizzle ORM + drizzle-kit | Thin, SQL-like, typed; migrations are plain SQL files kept in git. |
+| Auth | Supabase Auth: Google + email magic link | No passwords to store; the **Invite Link** check is our own small step on first sign-in (ADR 0005). |
+| Email (magic links) | Resend, as Supabase's SMTP | Supabase's built-in email is for testing only; Resend's free plan is 3,000 emails a month. |
+| File storage (**Media**) | Supabase Storage, private bucket | Same vendor and same login; images are shown through short-lived signed URLs. |
+| Scheduling | `ts-fsrs` | The official TypeScript FSRS library from the same group that built FSRS for Anki. Never hand-rolled. |
+| AI provider | Claude via the Anthropic API | `claude-sonnet-5-5` for **Chat** replies, `claude-haiku-4-5-20251001` for cheap tasks (Chat titles, short summaries). `claude-opus-5-5` is not used by default. Model IDs live in one config file. |
+| AI integration | Vercel AI SDK (`ai` + `@ai-sdk/anthropic`), pinned version | Streaming replies and tool calls to the browser with little code; the chat UI stays our own markup. |
+| **Suggestions** | Claude tool use | Each `suggest_*` tool call is checked with a schema (zod) and saved as a pending **Suggestion**. These tools never change data. See "How the Assistant works" below. |
+| PDF **Source** | Sent to Claude as a PDF document | Claude reads the text and the page images, including scanned Thai pages, so there is no PDF parsing code. Page limit checked on the server with `pdf-lib`. |
+| Photo **Source** | Resized in the browser, sent to Claude as an image | Resizing (about 1568 px on the long side) keeps requests small and cheap. |
+| `.apkg` import / export | Parsed in the browser: `fflate` (zip) + `fzstd` (newer Anki compression) + `sql.js` (SQLite in WebAssembly) | Big **Deck Packages** never pass through a server function, so there are no size or time limits. The browser sends clean data to the server in batches. Export is built the same way. |
+| Note field editor | Tiptap | A headless rich-text editor (bold, italic, images) that takes our own design. |
+| HTML safety | `sanitize-html` on the server | Every **Note** field is cleaned with an allowlist before it is saved (imports, Assistant, Share Links). |
+| i18n | `next-intl`, no language in the URL | Thai and English message files; the language is saved in the **User**'s settings. More languages means adding one file. |
+| Styling | Design tokens as CSS variables in one `tokens.css`, component styles in CSS Modules | Takes the design work's tokens and markup as they are, with no extra build tool. If the design output uses Tailwind, Tailwind v4 reads the same CSS variables. |
+| UI building blocks | Radix Primitives (unstyled) | Accessible dialogs, menus and tabs that carry no look of their own. |
+| Validation | zod | One schema for forms, API input and the Assistant's tool input. |
+| Tests | Vitest (logic), Playwright (a few end-to-end checks) | Scheduling and import logic need real tests; the UI needs only a smoke test. |
+| CI | GitHub Actions: typecheck, lint, test | Runs on every push; Vercel deploys `main` to production. |
+| Errors | Sentry (free plan) | We hear about crashes before friends message us. |
+| Backups | Nightly `pg_dump` from GitHub Actions | The Supabase free plan has no backups. |
+
+### How the Assistant works
+
+1. The browser sends the **User**'s message (and any **Source**) to one API route, which streams the reply back.
+2. Before calling Claude, the route checks and adds 1 to the **User**'s **Usage Limit** count for today in one atomic database update. If the limit is reached, Claude is not called.
+3. Claude gets two kinds of tools:
+   - **Read tools** that run on the server, such as `get_deck_tree`, `search_notes`, `get_leeches` and `get_review_stats`. The **User** ID always comes from the login session, never from the model, so the **Assistant** can only read the **User**'s own data.
+   - **Suggestion tools** (`suggest_create_note`, `suggest_edit_note`, `suggest_move_note`, `suggest_tag_note`, `suggest_delete_note`, and the same for **Decks** and **Tags**). They do not run anything. The server checks the input and saves each item as one pending **Suggestion**, and the browser shows it as a card to accept or reject.
+4. Accepting a **Suggestion** calls the same normal server action as doing that change by hand. If the **Note** or **Deck** changed after the **Suggestion** was made, the **Suggestion** is marked out of date instead of being applied.
+5. Cost controls: at most 8 tool steps per request; prompt caching for the system prompt, the tools and any **Source** (so each tool step does not pay for the PDF again); older **Chat** messages are trimmed; the tokens of every request are saved so the **Admin** can see the spend.
+6. A **Source** is sent only with the message it is attached to. It is not saved in the database or in storage. PDFs bigger than Vercel's 4.5 MB request limit go to a private temporary bucket by signed upload URL, are read once, and are deleted right after the reply (a cron job removes anything older than one hour, just in case). In later messages of the same **Chat**, the **Assistant** sees the **Suggestions** it made, not the file itself. The browser keeps the `File` object in memory while the **Chat** is open and shows a "use same PDF" chip on the next message, and tapping it sends the file again (a large PDF goes through the temporary bucket again). Nothing is kept on the server, and closing the tab drops the file. Each reuse pays for reading the file again, so reuse is opt-in per message rather than automatic.
+
+## Cost estimate for about 10 Users
+
+| Item | Start (free tiers) | When friends depend on it |
+|---|---|---|
+| Vercel | $0 (Hobby) | $0, or $20/month (Pro) if it becomes a paid product |
+| Supabase | $0 (Free) | $25/month (Pro: daily backups, never paused) |
+| Resend | $0 | $0 |
+| Sentry | $0 | $0 |
+| Domain (optional) | about $1/month (.com) | about $1/month |
+| Claude API | about $15–60/month | about $15–60/month |
+| **Total** | **about $15–60/month** | **about $40–85/month** |
+
+How the Claude estimate was made. The prices are assumptions, so check them on anthropic.com/pricing before launch. Sonnet 5.5 is assumed to cost the same as Sonnet 4.x: $3 per million input tokens and $15 per million output tokens. Haiku 4.5 costs $1 and $5.
+
+- A normal **Chat** request (about 8,000 input tokens with caching and about 1,500 output tokens) costs about $0.05.
+- A request with a 20-page PDF costs about $0.15–0.25.
+- 10 **Users** × 2–3 requests a day on average is about 600–900 requests a month, which is about $30–60.
+- A heavy month (10 requests a day each) is about $150–200. Set a monthly spend limit in the Anthropic console (for example $75) as a hard stop, and start the default **Usage Limit** at 20 requests a day.
+
+The Claude API is the only cost that grows with use. Everything else stays free or fixed at this size.
+
+## Data model (rough)
+
+Postgres tables, named after CONTEXT.md terms. Every table that holds **User** data has a `user_id` column, and every query filters by it. All IDs are UUIDs, and all times are stored in UTC.
+
+| Table | CONTEXT.md term | Main columns |
+|---|---|---|
+| `users` | **User**, **Admin**, **Usage Limit** | `id` (same as the Supabase Auth user), `email`, `name`, `role` (`admin` / `user`), `ui_language` (`th` / `en`), `time_zone` (default `Asia/Bangkok`), `usage_limit` (per day) |
+| `invite_links` | **Invite Link** | `token_hash`, `created_by`, `used_by`, `used_at`, `expires_at` |
+| `decks` | **Deck**, **Subdeck** | `user_id`, `parent_id` (empty for a top-level **Deck**), `name` (one part only; the full `A::B::C` name is built from the parents), `new_per_day` (20), `reviews_per_day` (200). Unique on (`user_id`, `parent_id`, `name`). |
+| `notes` | **Note**, **Note Type** | `user_id`, `deck_id`, `note_type` (`basic` / `basic_reversed`; defined in code, not in a table), `fields` (JSON: `front`, `back`, as cleaned HTML), `anki_guid` (to match Anki on import and export), `updated_at` |
+| `cards` | **Card**, **Sibling**, **Due** | `note_id`, `user_id`, `ord` (0 = front→back, 1 = back→front), FSRS state from `ts-fsrs` v5: `state`, `due`, `stability`, `difficulty`, `elapsed_days`, `scheduled_days`, `learning_steps`, `reps`, `lapses`, `last_review`; `suspended`. Index on (`user_id`, `due`). The **Deck** comes from the **Note**, so **Siblings** always share a **Deck**. |
+| `review_logs` | **Review Log**, **Review**, **Rating** | `card_id`, `user_id`, `rating` (1–4 = Again, Hard, Good, Easy), `state`, `due`, `stability`, `difficulty`, `elapsed_days`, `last_elapsed_days`, `scheduled_days`, `learning_steps`, `duration_ms`, `reviewed_at`, `origin` (`app` / `anki_import`). As in `ts-fsrs`, the schedule columns hold the values from *before* the **Review**, so undo works. |
+| `tags`, `note_tags` | **Tag** | `tags`: `user_id`, `name` (unique per **User**). `note_tags`: `note_id`, `tag_id` |
+| `media`, `note_media` | **Media** | `media`: `user_id`, `sha256`, `file_name`, `mime_type`, `size`, `storage_path`. The same image is stored once per **User**. `note_media` links images to **Notes**. |
+| `share_links` | **Share Link** | `token`, `deck_id`, `user_id`, `enabled`, `created_at` |
+| `chats`, `chat_messages` | **Chat** | `chats`: `user_id`, `title` (written by Haiku). `chat_messages`: `chat_id`, `role`, `content` (JSON: text and tool calls), `model`, `input_tokens`, `output_tokens` |
+| `suggestions` | **Suggestion** | `chat_id`, `message_id`, `user_id`, `kind` (`create_note`, `edit_note`, `move_note`, `tag_note`, `delete_note`, and the same for **Decks** and **Tags**), `payload` (JSON), `target_updated_at` (to spot out-of-date **Suggestions**), `status` (`pending` / `accepted` / `rejected` / `out_of_date`) |
+| `assistant_usage` | **Usage Limit** (today's count) | Primary key (`user_id`, `day`), `requests`, `input_tokens`, `output_tokens` |
+| `deck_package_imports` | **Deck Package** | `user_id`, `file_name`, `status`, `counts` (JSON), `warnings` (JSON: skipped audio, skipped **Note Types**) |
+
+Rules the code applies:
+
+- **Leech**: after 8 lapses (Anki's default), and again every 4 lapses after that, the **Note** gets the `leech` **Tag**, as in Anki.
+- **Due**: a review **Card** is **Due** for the whole study day its due time falls in (the day starts at 4:00 local time); a learning **Card** is **Due** when its time has passed, with Anki's 20-minute learn-ahead. Only the studied **Deck**'s daily limits apply for now (Anki v3 also caps each **Subdeck**).
+- **Fuzz**: FSRS interval fuzz is on, as in Anki, so **Siblings** and same-day **Cards** don't all come back on the same day.
+- The pure logic for all of the above lives in `src/lib/core/`, with tests.
+- Studying a **Deck** loads the **Due** **Cards** of the **Deck** and all its **Subdecks** (one recursive query), and applies the daily new and review limits by counting today's `review_logs` rows.
+- Search inside **Notes** uses Postgres `pg_trgm`, because Thai has no spaces between words and normal full-text search cannot split it.
+- Row Level Security is turned on for every table with no policies. The browser never talks to the database directly (only our server does, through Drizzle), so the public Supabase key cannot read anything.
+
+## Top 5 technical risks
+
+1. **`.apkg` import is messy.** Anki has three collection formats (`collection.anki2`, `.anki21`, and `.anki21b`, which is zstd-compressed with a protobuf media list). Many shared decks also use **Note Types** other than "Basic", and older decks have no FSRS state.
+   *Mitigation:* Build a test set of real **Deck Packages** exported from current Anki, both normal and "support older Anki versions". Read FSRS state from the card's data when it exists, and otherwise replay the **Review Log** through `ts-fsrs`. Skip audio with a clear warning report. Import other non-Cloze **Note Types** as "Basic": the first field becomes `front`, and the remaining fields are joined into `back` with line breaks. Skip Cloze **Notes** with a warning (decided 2026-09-30). Such **Notes** export back to Anki as "Basic", not as their original type. Run a small import spike during milestone 1 to prove the data model against real data early.
+
+2. **AI cost gets out of control.** A **Usage Limit** counts requests, but a 50-page PDF costs about 10 times more than a short question, and tool loops can repeat.
+   *Mitigation:* A page limit on PDFs (for example 30 pages), at most 8 tool steps, prompt caching, Haiku for small tasks, a monthly spend limit in the Anthropic console, and saved token counts per request so the **Admin** sees the spend.
+
+3. **Unsafe content and data leaks between Users.** **Note** fields are HTML. They come from imports, the **Assistant** and **Share Links**, so one bad field could run scripts in a friend's browser. A PDF could also contain hidden instructions (prompt injection) that push the **Assistant** toward harmful **Suggestions**.
+   *Mitigation:* Clean all HTML on the server with an allowlist before saving. Read tools take the **User** ID only from the session. The **Assistant** can only make **Suggestions**, never direct changes, and delete **Suggestions** are shown clearly. Add tests that check one **User** cannot read another **User**'s **Decks**.
+
+4. **Date and time zone bugs.** "Today" drives three things: **Due** **Cards**, the daily new and review limits, and the **Usage Limit** reset at midnight. The server runs in UTC, while the **Users** are in Thailand.
+   *Mitigation:* Store the **User**'s time zone, and do all "which day is it" logic in one module tested with a fake clock. Leave FSRS maths to `ts-fsrs`. Follow Anki's rule that a new study day starts at 4:00 local time, and reset the **Usage Limit** at local midnight as the requirements say.
+
+5. **Free-tier limits.** The Supabase free plan has no backups and pauses a project after 7 days without use. Vercel limits a request body to 4.5 MB. Supabase's built-in email sends almost nothing.
+   *Mitigation:* A nightly `pg_dump` backup from GitHub Actions from day one. Move to Supabase Pro ($25/month) as soon as friends have real study history. Send big files straight to storage with signed upload URLs, and parse **Deck Packages** in the browser. Use Resend for email.
+
+## Build order: first milestone
+
+**Goal:** the **Admin** invites two friends, and all three study their own **Decks** every day for a week. No **Assistant** and no import yet. The loop "write **Notes** → study → come back tomorrow" has to feel solid first.
+
+Steps 1–4 do not need the finished design, so they can start now, alongside the design work.
+
+1. **Set up (day 1).** Git repo, Next.js + TypeScript, lint, Vitest, GitHub Actions, and Supabase and Vercel projects in Singapore. Environment variables, Sentry, and the nightly backup. Deploy an empty page to production on day 1.
+2. **Database schema.** Drizzle migrations for `users`, `invite_links`, `decks`, `notes`, `cards`, `review_logs`, `tags`, `note_tags` and `media`. Turn Row Level Security on.
+3. **Auth.** Google and magic link through Supabase Auth, the **Invite Link** check on first sign-in, and the first **Admin** set by an environment variable (email address).
+4. **Core logic, test-first, no UI.** **Note** → **Cards** for both **Note Types**; the **Deck** tree and `::` names; FSRS scheduling with `ts-fsrs`; daily limits; **Leech** rule; the "today" time module; HTML cleaning. Also the `.apkg` spike: read one real **Deck Package** into these tables in a test.
+5. **i18n skeleton.** `next-intl` with Thai and English files, so every screen uses message keys from the first screen onward.
+6. **Screens from the design.** Put in the design tokens, then build the **Deck** list with **Subdecks**, the **Note** editor (Tiptap) with **Media** upload, and **Tags**.
+7. **Study Session.** Show the **Due** **Cards**, reveal the answer, give a **Rating**, and save the **Review Log**.
+8. **Admin page.** Create **Invite Links**, list **Users**, and change **Usage Limits** (ready for milestone 2).
+9. **Ship to friends.** Invite two people, watch Sentry, and fix what they report.
+
+**After milestone 1:** Milestone 2 is the **Assistant** (**Chat**, read tools, **Suggestions**, **Usage Limit**, **Sources**). Milestone 3 is `.apkg` import. Milestone 4 is **Share Links** and `.apkg` export.
