@@ -12,7 +12,7 @@ The rule behind every choice: one language (TypeScript), one app (a monolith), o
 |---|---|---|
 | Language | TypeScript everywhere | One language for browser, server, and shared logic such as scheduling and `.apkg` parsing. |
 | Framework | Next.js (App Router), one app | Pages, API routes and streaming in one project; the biggest hiring pool and the most examples online. |
-| Hosting | Vercel, functions in Singapore (`sin1`) | Push to deploy, preview links for every branch, free for a small private group. |
+| Hosting | Vercel, functions in Singapore (`sin1`, pinned in `vercel.json`) | Push to deploy, preview links for every branch, free for a small private group. The functions must sit next to the database: measured 2026-10-02, one query from Bangkok to Supabase Singapore takes ~37 ms, and a page makes several in a row; from Vercel's default US region it would be ~200 ms each. |
 | Database | Supabase Postgres, Singapore region | Plain Postgres (no lock-in), close to Thai users, and one vendor for database, auth and files. |
 | ORM and migrations | Drizzle ORM + drizzle-kit | Thin, SQL-like, typed; migrations are plain SQL files kept in git. |
 | Auth | Supabase Auth: Google + email magic link | No passwords to store; the **Invite Link** check is our own small step on first sign-in (ADR 0005). |
