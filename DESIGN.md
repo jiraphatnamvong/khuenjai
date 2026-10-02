@@ -423,7 +423,7 @@ Board-black panel with the stacked-sign heading and date, the drawn LED Display 
 A 6px rule-coloured track with 10px stops, filled in the line colour as Cards are rated; passed stops fill solid. The train marker (26×18px in the line colour, 3px ground knockout, white window strip) moves one station per Rating (320ms ease-out). Caption meta beneath: Card n of total, and remaining.
 
 ### Card (platform-screen door, signature)
-Frame in the Deck's line colour (6px radius, 10px sides and bottom), a 44px sign strip in white text (Subdeck name, Note Type, Leech tag as a white chip with Again-red text, Edit with `E`), and a white window (3px radius) centring the front; the answer appears below a 1px rule as reading, meaning (headline) and second meaning. Pressing E edits the Note in place: fields get a 1px dashed outline, the focused field a 2px forget-me-not outline, and an edit bar with Save appears at the window's foot. (Built so far, 2026-10-02: E opens the Edit Note screen and returns to the Study Session; editing in place on the Card comes later, since Vocabulary Notes have nine fields.) A Vocabulary Card shows its meaning first and largest on the back, then Pronunciation, and the Example, Collocations and Mnemonic as a labelled list under a rule, the Mnemonic marked with the forget-me-not; a Production Card shows the blank as the hint letter on a 2px underline.
+Frame in the Deck's line colour (6px radius, 10px sides and bottom), a 44px sign strip in white text (Subdeck name, Note Type, Leech tag as a white chip with Again-red text, Edit with `E`), and a white window (3px radius) centring the front; the answer appears below a 1px rule as reading, meaning (headline) and second meaning. Pressing E (or Edit on the strip) opens the edit panel beside the Card (see "Edit in the Study Session"). A Vocabulary Card shows its meaning first and largest on the back, then Pronunciation, and the Example, Collocations and Mnemonic as a labelled list under a rule, the Mnemonic marked with the forget-me-not; a Production Card shows the blank as the hint letter on a 2px underline.
 
 ### Navigation
 - **Phone tab bar**: four entries (Home, Browse, Assistant, Settings) with 22px stroke icons and caption labels in ink-3; current is ink, 700, with a 3px ink bar on the top edge.
@@ -478,7 +478,13 @@ The right half of the Assistant: every Note the Chat made or changed, as the Car
 - **Empty:** three small empty platform doors and "Cards the Assistant makes or changes in this Chat appear here".
 
 ### Keyboard labels
-`kbd` chips (0.6875rem, 700, 1px currentColor outline, 3px radius, 70% opacity) are shown only on hover-capable fine-pointer devices. Keys: Space shows the answer and rates Good, 1–4 rate, Z (or Ctrl/Cmd+Z) undoes the last Rating, E edits the Note in place, Esc ends the Study Session.
+`kbd` chips (0.6875rem, 700, 1px currentColor outline, 3px radius, 70% opacity) are shown only on hover-capable fine-pointer devices. Keys: Space shows the answer and rates Good, 1–4 rate, Z (or Ctrl/Cmd+Z) undoes the last Rating, E opens the edit panel, Esc closes the panel or else ends the Study Session.
+
+### Edit in the Study Session
+Built 2026-10-02 (the user chose a panel over typing on the Card: it reaches every field, including those the Card doesn't show). E or Edit opens it; the session stays where it was.
+- **Laptop:** a 460px panel (at most 42% of the width) fixed on the right with the panel shadow, sliding in 24px (320ms ease-out); the Study Session makes room so the Card stays in view.
+- **Phone:** a sheet from the bottom (up to 88% of the height, 6px top corners) over a 32% ink backdrop that closes it.
+- **Inside:** "Edit Note" (700) with the Deck path under it and a close; every field of the Note in the Edit screen's order with the same field editors (the Vocabulary Image as its photo box); a quiet link to the full Edit screen for Deck, Tags and Production; Cancel and Save (ink) in a footer. Ctrl/Cmd+Enter saves, Esc closes. Save redraws the Card (and its Siblings in the queue) with the Note as saved.
 
 ### Undo a Rating
 Built 2026-10-02. Once a Card has been rated, an outlined "Undo" sign with the `Z` key label joins the Study bar before the counts (icon only below 420px). It brings the last rated Card straight back, question side up, and the ride steps back one station; the server restores its schedule exactly. Each press goes back one more Rating. The end-of-line screen offers "Undo the last Rating" as a quiet text button under Back to Home.
