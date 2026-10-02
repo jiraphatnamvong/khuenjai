@@ -24,7 +24,7 @@ The rule behind every choice: one language (TypeScript), one app (a monolith), o
 | Assistant changes | Claude tool use | Write tools change data directly and record each change for **Undo**; `suggest_delete_*` tools only save a pending **Suggestion**. Every tool input is checked with a schema (zod). See "How the Assistant works" below. |
 | PDF **Source** | Sent to Claude as a PDF document | Claude reads the text and the page images, including scanned Thai pages, so there is no PDF parsing code. Page limit checked on the server with `pdf-lib`. |
 | Photo **Source** | Resized in the browser, sent to Claude as an image | Resizing (about 1568 px on the long side) keeps requests small and cheap. |
-| `.apkg` import / export | Parsed in the browser: `fflate` (zip) + `fzstd` (newer Anki compression) + `sql.js` (SQLite in WebAssembly) | Big **Deck Packages** never pass through a server function, so there are no size or time limits. The browser sends clean data to the server in batches. Export is built the same way. |
+| `.apkg` import / export (cut from the first version 2026-10-02; the plan stays for later) | Parsed in the browser: `fflate` (zip) + `fzstd` (newer Anki compression) + `sql.js` (SQLite in WebAssembly) | Big **Deck Packages** never pass through a server function, so there are no size or time limits. The browser sends clean data to the server in batches. Export is built the same way. |
 | Note field editor | Tiptap | A headless rich-text editor (bold, italic, images) that takes our own design. |
 | HTML safety | `sanitize-html` on the server | Every **Note** field is cleaned with an allowlist before it is saved (imports, Assistant, Share Links). |
 | i18n | `next-intl`, no language in the URL | Thai and English message files; the language is saved in the **User**'s settings. More languages means adding one file. |
@@ -139,4 +139,4 @@ Steps 1–4 do not need the finished design, so they can start now, alongside th
 8. **Admin page.** Create **Invite Links**, list **Users**, and change **Usage Limits** (ready for milestone 2).
 9. **Ship to friends.** Invite two people, watch Sentry, and fix what they report.
 
-**After milestone 1:** Milestone 2 is the **Assistant** (**Chat**, read and write tools, **Undo**, delete **Suggestions**, **Usage Limit**, **Sources**). Milestone 3 is `.apkg` import. Milestone 4 is **Share Links** and `.apkg` export.
+**After milestone 1:** Milestone 2 is the **Assistant** (**Chat**, read and write tools, **Undo**, delete **Suggestions**, **Usage Limit**, **Sources**). Milestone 3 was `.apkg` import; it was cut from the first version on 2026-10-02 (docs/requirements.md), so next is going live, then **Share Links**.

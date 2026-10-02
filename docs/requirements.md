@@ -40,11 +40,10 @@ Decided in a requirements session on 2026-09-30.
 - It can read the **User**'s own **Decks**, **Notes**, **Cards** and **Review Log**, for example to find and fix **Leeches**.
 - A daily **Usage Limit** per **User** resets at midnight, and the **Admin** can change it. Only **Assistant** requests count toward it.
 
-## Sharing, import and export
+## Sharing
 
 - A **Share Link** gives another existing **User** an independent copy of a **Deck** (**Notes** only, no **Review Log**). The link can be turned off.
-- Import and export Anki **Deck Packages** (`.apkg`), keeping the **Review Log**. Import comes first, export second.
-- On import, **Notes** of other non-Cloze **Note Types** (for example a custom "Japanese vocab" type with Word / Reading / Meaning) come in as "Basic": the first field becomes the Front and all other fields go on the Back, so nothing is lost. Cloze **Notes** are skipped with a warning until Cloze is supported. Decided 2026-09-30.
+- **Deck Package** (`.apkg`) import and export are cut from the first version (decided 2026-10-02): few Users are expected to bring Anki study history, and going live comes first. To bring words over from Anki, a **User** exports them from Anki as plain text and pastes them into the **Assistant**, which writes **Vocabulary** **Notes** from them (no **Review Log**). If a friend needs a big Anki deck, a plain text-file import (no study history, about half a day of work) comes before a full `.apkg` import. The earlier import decisions (other **Note Types** become "Basic", Cloze skipped with a warning) stay in docs/stack.md for when it is built.
 
 ## Platform
 
@@ -53,4 +52,4 @@ Decided in a requirements session on 2026-09-30.
 
 ## Later (not in the first version)
 
-Cloze Note Type · audio and text-to-speech · offline study / PWA · web-link and YouTube **Sources** · public sign-up · shared decks that several people edit together · a native mobile app.
+`.apkg` import and export · Cloze Note Type · audio and text-to-speech · offline study / PWA · web-link and YouTube **Sources** · public sign-up · shared decks that several people edit together · a native mobile app.

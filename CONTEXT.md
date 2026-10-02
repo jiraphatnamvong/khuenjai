@@ -79,7 +79,7 @@ A link a **User** creates for one of their **Decks** that lets another **User** 
 _Avoid_: Deck invite
 
 **Deck Package**:
-An Anki `.apkg` file holding one or more **Decks** with their **Subdecks**, **Notes**, **Tags** and **Review Log**, used to import from and export to Anki.
+An Anki `.apkg` file holding one or more **Decks** with their **Subdecks**, **Notes**, **Tags** and **Review Log**, used to import from and export to Anki. Not in the first version (cut 2026-10-02); the relationships below describe it for when it is built.
 _Avoid_: Backup, archive, Anki file
 
 ### Studying (Anki / FSRS terms)

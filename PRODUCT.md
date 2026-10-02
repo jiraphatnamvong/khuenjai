@@ -22,13 +22,13 @@ KhuenJai (ขึ้นใจ, from จำขึ้นใจ, "to know by heart")
 
 ## Positioning
 
-Anki's proven study model (Notes → Cards, FSRS, Decks and Subdecks, `.apkg` compatibility) with an Assistant that turns a topic, pasted text, a PDF or a photo into Notes and reorganizes Decks like an agent: it makes the changes itself, lists every one, and one Undo reverses a whole request. Only deleting asks first.
+Anki's proven study model (Notes → Cards, FSRS, Decks and Subdecks, Anki's terms) with an Assistant that turns a topic, pasted text, a PDF or a photo into Notes and reorganizes Decks like an agent: it makes the changes itself, lists every one, and one Undo reverses a whole request. Only deleting asks first.
 
 ## Operating Context
 
 - Daily ritual: open the app, see what is Due, finish a Study Session, rate each Card Again / Hard / Good / Easy.
 - Creating and organizing: a Chat panel beside the main screen; the User gives a Source or a request, the Assistant makes the changes and lists them, and the User keeps them, presses Undo, or accepts or rejects any delete Suggestions.
-- Moving from Anki: import `.apkg` Deck Packages with their Review Log; export back to Anki.
+- Moving from Anki: export the words from Anki as plain text and paste them into the Assistant (`.apkg` import and export were cut from the first version on 2026-10-02).
 - Admin work: create one-time Invite Links, change Users' daily Usage Limits.
 
 ## Capabilities and Constraints
