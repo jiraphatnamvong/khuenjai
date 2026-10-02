@@ -90,7 +90,14 @@ async function ensureParts(
 }
 
 /** Another Deck already has this name under the same parent. */
-export class DeckConflictError extends Error {}
+export class DeckConflictError extends Error {
+  constructor(
+    readonly reason: "taken" | "into_itself",
+    message: string
+  ) {
+    super(message);
+  }
+}
 
 /**
  * Renames a Deck to a new full name, which may also move it under another
@@ -118,7 +125,7 @@ export async function renameDeck(
         (d) => d.parentId === parentId && d.name.toLocaleLowerCase() === part.toLocaleLowerCase()
       );
       if (!next) break;
-      if (inside.has(next.id)) throw new DeckConflictError("A Deck can't move into itself or its own Subdecks.");
+      if (inside.has(next.id)) throw new DeckConflictError("into_itself", "A Deck can't move into itself or its own Subdecks.");
       parentId = next.id;
     }
 
@@ -144,7 +151,7 @@ export async function renameDeck(
       )
       .limit(1);
     if (taken) {
-      throw new DeckConflictError(`A Deck named "${joinDeckName([...parentParts, name])}" already exists there.`);
+      throw new DeckConflictError("taken", `A Deck named "${joinDeckName([...parentParts, name])}" already exists there.`);
     }
 
     const [saved] = await tx

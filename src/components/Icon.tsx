@@ -59,6 +59,21 @@ const PATHS = {
       <path d="m20.5 16-5-5-8 8" />
     </>
   ),
+  search: (
+    <>
+      <circle cx="10.5" cy="10.5" r="6" />
+      <path d="m15 15 5 5" />
+    </>
+  ),
+  more: <path d="M6 12h.01M12 12h.01M18 12h.01" strokeWidth="2.8" />,
+  tag: (
+    <>
+      <path d="M4 4.5h7.2l8.3 8.3a1.5 1.5 0 0 1 0 2.1l-4.6 4.6a1.5 1.5 0 0 1-2.1 0L4.5 11.2V4.5z" />
+      <path d="M8.5 8.5h.01" strokeWidth="2.6" />
+    </>
+  ),
+  pause: <path d="M9 5.5v13M15 5.5v13" strokeWidth="2.2" />,
+  move: <path d="M4 7.5V18a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V9.5a1 1 0 0 0-1-1h-7L10 5.5H5a1 1 0 0 0-1 1M9 14h6M13 11.5l2.5 2.5-2.5 2.5" />,
 } as const;
 
 export type IconName = keyof typeof PATHS;

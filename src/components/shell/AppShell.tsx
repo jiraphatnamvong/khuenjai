@@ -10,10 +10,10 @@ import s from "./AppShell.module.css";
 
 type Section = "home" | "browse" | "assistant" | "settings";
 
-/** Browse comes later; until then it shows as a sign that is not open yet. */
+/** An entry without an href shows as a sign that is not open yet ("Coming soon"). */
 const NAV: { key: Section; icon: IconName; href?: string }[] = [
   { key: "home", icon: "home", href: "/" },
-  { key: "browse", icon: "browse" },
+  { key: "browse", icon: "browse", href: "/browse" },
   { key: "assistant", icon: "assistant", href: "/assistant" },
   { key: "settings", icon: "settings", href: "/settings" },
 ];

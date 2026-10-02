@@ -89,3 +89,17 @@ export {
 export { ALLOWED_FIELD_TAGS, isAllowedMediaSrc, sanitizeFieldHtml, sanitizeNoteFields } from "./sanitize";
 
 export { normalizeTagName, normalizeTagNames } from "./tags";
+
+export {
+  BROWSE_PAGE_SIZE,
+  BROWSE_SORTS,
+  IS_FILTERS,
+  MAX_BULK_NOTES,
+  formatTerm,
+  hasTerm,
+  parseBrowseSearch,
+  toggleTerm,
+  type BrowseSort,
+  type IsFilter,
+  type SearchTerm,
+} from "./browse-search";
