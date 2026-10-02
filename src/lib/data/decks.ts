@@ -233,3 +233,25 @@ export async function getDeckTree(
 
   return buildDeckTree(withCounts);
 }
+
+/** The most a daily limit can be (Anki allows up to 9999). */
+export const MAX_DAILY_LIMIT = 9999;
+
+/**
+ * Sets a Deck's daily limits: New Cards and Reviews per day. They apply when
+ * that Deck is studied (its Subdecks included), as in Anki. Not a content
+ * change, so the Deck's version stays (ADR 0006 compares content only).
+ */
+export async function setDeckLimits(
+  db: Db,
+  { userId, deckId, newPerDay, reviewsPerDay }: { userId: string; deckId: string; newPerDay: number; reviewsPerDay: number }
+): Promise<void> {
+  const ok = (n: number) => Number.isInteger(n) && n >= 0 && n <= MAX_DAILY_LIMIT;
+  if (!ok(newPerDay) || !ok(reviewsPerDay)) throw new RangeError("A daily limit is a whole number from 0 to 9999.");
+  const updated = await db
+    .update(decks)
+    .set({ newPerDay, reviewsPerDay })
+    .where(and(eq(decks.id, deckId), eq(decks.userId, userId)))
+    .returning({ id: decks.id });
+  if (updated.length === 0) throw new NotFoundError("Deck not found.");
+}

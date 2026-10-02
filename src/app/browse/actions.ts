@@ -6,7 +6,14 @@ import { getDb } from "@/db";
 import { getCurrentUser } from "@/lib/auth/session";
 import { DeckNameError, joinDeckName, parseDeckName } from "@/lib/core";
 import { MAX_BULK_NOTES, deleteNotes, moveNotesToDeck, setNotesSuspended, tagNotes } from "@/lib/data/browse";
-import { DeckConflictError, createDeckPath, deleteDeck, renameDeck } from "@/lib/data/decks";
+import {
+  DeckConflictError,
+  MAX_DAILY_LIMIT,
+  createDeckPath,
+  deleteDeck,
+  renameDeck,
+  setDeckLimits,
+} from "@/lib/data/decks";
 import { NotFoundError, listDeckNames } from "@/lib/data/notes";
 import { TagNameError, deleteTag, renameTag } from "@/lib/data/tags";
 
@@ -125,6 +132,19 @@ const tagInputId = z.object({ tagId: z.uuid() });
 export async function deleteTagAction(input: z.input<typeof tagInputId>) {
   return run(input, tagInputId, async (userId, data) => {
     await deleteTag(getDb(), { userId, tagId: data.tagId });
+    return {};
+  });
+}
+
+const limitsInput = z.object({
+  deckId: z.uuid(),
+  newPerDay: z.number().int().min(0).max(MAX_DAILY_LIMIT),
+  reviewsPerDay: z.number().int().min(0).max(MAX_DAILY_LIMIT),
+});
+/** Sets a Deck's New Cards and Reviews per day. */
+export async function setDeckLimitsAction(input: z.input<typeof limitsInput>) {
+  return run(input, limitsInput, async (userId, data) => {
+    await setDeckLimits(getDb(), { userId, ...data });
     return {};
   });
 }

@@ -401,6 +401,22 @@
   border-radius: var(--r-sign);
   font-size: var(--t-sm);
 }
+/* Daily limits: two short number fields side by side. */
+.limits {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s2);
+}
+.limit {
+  display: grid;
+  gap: 4px;
+  font-size: var(--t-xs);
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.limit .input {
+  text-align: right;
+}
 .confirmText {
   margin: 0;
   font-size: var(--t-sm);

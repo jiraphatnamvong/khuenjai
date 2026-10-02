@@ -4,7 +4,7 @@ import type { Db } from "@/db";
 import { cards, decks, notes, tags, users } from "@/db/schema";
 import { createTestDb } from "@/db/test-db";
 import { browseNotes, browseSidebar, deleteNotes, moveNotesToDeck, setNotesSuspended, tagNotes } from "./browse";
-import { createDeckPath } from "./decks";
+import { createDeckPath, setDeckLimits } from "./decks";
 import { createNote } from "./notes";
 
 const timeZone = "Asia/Bangkok";
@@ -147,5 +147,19 @@ describe("browseSidebar", () => {
       ["Japanese", 0, 0, false],
     ]);
     expect(tagList).toMatchObject([{ name: "verb", noteCount: 2 }]);
+  });
+});
+
+describe("setDeckLimits", () => {
+  it("sets a Deck's daily limits within 0 to 9999, only for its owner", async () => {
+    const english = await createDeckPath(db, ploy, "English");
+    await setDeckLimits(db, { userId: ploy, deckId: english.id, newPerDay: 5, reviewsPerDay: 0 });
+    expect((await browseSidebar(db, ploy)).decks[0]).toMatchObject({ newPerDay: 5, reviewsPerDay: 0 });
+    await expect(setDeckLimits(db, { userId: ploy, deckId: english.id, newPerDay: -1, reviewsPerDay: 9 })).rejects.toThrow(
+      RangeError
+    );
+    await expect(setDeckLimits(db, { userId: other, deckId: english.id, newPerDay: 1, reviewsPerDay: 1 })).rejects.toThrow(
+      "Deck not found."
+    );
   });
 });

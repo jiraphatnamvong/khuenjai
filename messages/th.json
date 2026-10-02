@@ -315,7 +315,11 @@
     "removeSource": "เอาไฟล์ออก",
     "useAgain": "ใช้อีกครั้ง",
     "pages": "{count, plural, other {# หน้า}}",
-    "readingSource": "กำลังอ่าน {name}…"
+    "readingSource": "กำลังอ่าน {name}…",
+    "chats": "แชทก่อนหน้า",
+    "untitled": "แชทไม่มีชื่อ",
+    "noChats": "ยังไม่มีแชท ข้อความแรกจะเริ่มแชทใหม่",
+    "openNow": "เปิดอยู่"
   },
   "browse": {
     "title": "เรียกดู",
@@ -390,7 +394,8 @@
       "deckRenamed": "เปลี่ยนเป็น {deck} แล้ว",
       "deckDeleted": "ลบสำรับ {deck} แล้ว",
       "tagRenamed": "เปลี่ยนชื่อแท็กเป็น {tag} แล้ว",
-      "tagDeleted": "เอาแท็ก {tag} ออกแล้ว"
+      "tagDeleted": "เอาแท็ก {tag} ออกแล้ว",
+      "limitsSaved": "บันทึกจำนวนต่อวันของ {deck} แล้ว"
     },
     "errors": {
       "signed-out": "ออกจากระบบไปแล้ว เข้าสู่ระบบอีกครั้งแล้วลองใหม่",
@@ -407,6 +412,10 @@
     "addNote": "เพิ่มโน้ต",
     "openAssistant": "เปิดผู้ช่วย",
     "noMatch": "ไม่พบโน้ตที่ตรงกับ “{q}”",
-    "edit": "แก้ไข {word}"
+    "edit": "แก้ไข {word}",
+    "dailyLimits": "จำนวนต่อวัน",
+    "newPerDay": "การ์ดใหม่ / วัน",
+    "reviewsPerDay": "ทบทวน / วัน",
+    "limitsHelp": "ใช้เมื่อทบทวน {name} (รวมสำรับย่อย) ค่าเริ่มต้นของ Anki คือ 20 และ 200"
   }
 }

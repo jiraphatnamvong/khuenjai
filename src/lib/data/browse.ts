@@ -233,6 +233,8 @@ export type BrowseDeck = {
   /** Notes in this Deck and all its Subdecks. */
   noteCount: number;
   hasChildren: boolean;
+  newPerDay: number;
+  reviewsPerDay: number;
 };
 export type BrowseTag = { id: string; name: string; noteCount: number };
 
@@ -240,7 +242,13 @@ export type BrowseTag = { id: string; name: string; noteCount: number };
 export async function browseSidebar(db: Db, userId: string): Promise<{ decks: BrowseDeck[]; tags: BrowseTag[] }> {
   const [deckRows, ownCounts, tagRows] = await Promise.all([
     db
-      .select({ id: decks.id, parentId: decks.parentId, name: decks.name })
+      .select({
+        id: decks.id,
+        parentId: decks.parentId,
+        name: decks.name,
+        newPerDay: decks.newPerDay,
+        reviewsPerDay: decks.reviewsPerDay,
+      })
       .from(decks)
       .where(eq(decks.userId, userId)),
     db
@@ -270,6 +278,8 @@ export async function browseSidebar(db: Db, userId: string): Promise<{ decks: Br
         depth: node.depth,
         noteCount: 0,
         hasChildren: node.children.length > 0,
+        newPerDay: node.deck.newPerDay,
+        reviewsPerDay: node.deck.reviewsPerDay,
       });
       const total = (own.get(node.deck.id) ?? 0) + walk(node.children);
       result[index].noteCount = total;

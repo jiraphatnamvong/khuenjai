@@ -13,6 +13,7 @@ import {
   deleteTagAction,
   renameDeckAction,
   renameTagAction,
+  setDeckLimitsAction,
   type BrowseError,
 } from "./actions";
 import { OptionsMenu } from "./OptionsMenu";
@@ -28,7 +29,7 @@ const inside = (fullName: string, of: string) =>
   lower(fullName) === lower(of) || lower(fullName).startsWith(lower(of) + DECK_NAME_SEPARATOR);
 
 type Editing =
-  | { kind: "deck"; id: string; mode: "rename" | "move" | "delete" }
+  | { kind: "deck"; id: string; mode: "rename" | "move" | "limits" | "delete" }
   | { kind: "tag"; id: string; mode: "rename" | "delete" }
   | null;
 
@@ -55,6 +56,8 @@ export function DeckPanel({
   const id = useId();
   const [creating, setCreating] = useState(false);
   const [draft, setDraft] = useState("");
+  // The second number of the Daily limits editor (Reviews per day; draft holds New per day).
+  const [draft2, setDraft2] = useState("");
   const [editing, setEditing] = useState<Editing>(null);
   const [error, setError] = useState<{ at: string; error: BrowseError } | null>(null);
   const [pending, startTransition] = useTransition();
@@ -204,6 +207,14 @@ export function DeckPanel({
                       onSelect: () => open({ kind: "deck", id: deck.id, mode: "move" }, parentPath(deck.fullName)),
                     },
                     {
+                      label: t("dailyLimits"),
+                      icon: "settings",
+                      onSelect: () => {
+                        open({ kind: "deck", id: deck.id, mode: "limits" }, String(deck.newPerDay));
+                        setDraft2(String(deck.reviewsPerDay));
+                      },
+                    },
+                    {
                       label: t("delete"),
                       icon: "trash",
                       danger: true,
@@ -289,6 +300,73 @@ export function DeckPanel({
                     {cancel}
                     <button type="submit" className={s.primary} disabled={pending || draft === parentPath(deck.fullName)}>
                       {t("move")}
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              {isEditing === "limits" && (
+                <form
+                  className={s.inline}
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    change(
+                      rowKey,
+                      () =>
+                        setDeckLimitsAction({ deckId: deck.id, newPerDay: Number(draft), reviewsPerDay: Number(draft2) }),
+                      () => t("done.limitsSaved", { deck: deck.fullName })
+                    );
+                  }}
+                >
+                  <span className={s.inlineLabel}>{t("dailyLimits")}</span>
+                  <div className={s.limits}>
+                    <label className={s.limit}>
+                      <span>{t("newPerDay")}</span>
+                      <input
+                        className={`${s.input} num`}
+                        type="number"
+                        inputMode="numeric"
+                        min={0}
+                        max={9999}
+                        step={1}
+                        required
+                        value={draft}
+                        autoFocus
+                        onChange={(e) => setDraft(e.target.value)}
+                        onKeyDown={(e) => e.key === "Escape" && open(null)}
+                      />
+                    </label>
+                    <label className={s.limit}>
+                      <span>{t("reviewsPerDay")}</span>
+                      <input
+                        className={`${s.input} num`}
+                        type="number"
+                        inputMode="numeric"
+                        min={0}
+                        max={9999}
+                        step={1}
+                        required
+                        value={draft2}
+                        onChange={(e) => setDraft2(e.target.value)}
+                        onKeyDown={(e) => e.key === "Escape" && open(null)}
+                      />
+                    </label>
+                  </div>
+                  <span className={s.caption}>{t("limitsHelp", { name: deck.name })}</span>
+                  {errorAt(rowKey)}
+                  <div className={s.inlineActions}>
+                    {cancel}
+                    <button
+                      type="submit"
+                      className={s.primary}
+                      disabled={
+                        pending ||
+                        (Number(draft) === deck.newPerDay && Number(draft2) === deck.reviewsPerDay) ||
+                        draft.trim() === "" ||
+                        draft2.trim() === ""
+                      }
+                    >
+                      {t("save")}
                     </button>
                   </div>
                 </form>

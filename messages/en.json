@@ -315,7 +315,11 @@
     "removeSource": "Remove the file",
     "useAgain": "Use again",
     "pages": "{count, plural, one {# page} other {# pages}}",
-    "readingSource": "Reading {name}…"
+    "readingSource": "Reading {name}…",
+    "chats": "Earlier Chats",
+    "untitled": "Untitled Chat",
+    "noChats": "No Chats yet. Your first message starts one.",
+    "openNow": "Open now"
   },
   "browse": {
     "title": "Browse",
@@ -390,7 +394,8 @@
       "deckRenamed": "Renamed to {deck}.",
       "deckDeleted": "Deleted {deck}.",
       "tagRenamed": "Renamed the Tag to {tag}.",
-      "tagDeleted": "Removed the Tag {tag}."
+      "tagDeleted": "Removed the Tag {tag}.",
+      "limitsSaved": "Saved the daily limits of {deck}."
     },
     "errors": {
       "signed-out": "You've been signed out. Sign in again, then try once more.",
@@ -407,6 +412,10 @@
     "addNote": "Add a Note",
     "openAssistant": "Open the Assistant",
     "noMatch": "No Notes match “{q}”.",
-    "edit": "Edit {word}"
+    "edit": "Edit {word}",
+    "dailyLimits": "Daily limits",
+    "newPerDay": "New Cards / day",
+    "reviewsPerDay": "Reviews / day",
+    "limitsHelp": "Used when you study {name} (its Subdecks included). Anki's defaults are 20 and 200."
   }
 }
