@@ -1,0 +1,1 @@
+ALTER TABLE "review_logs" ADD COLUMN "added_leech_tag" boolean DEFAULT false NOT NULL;

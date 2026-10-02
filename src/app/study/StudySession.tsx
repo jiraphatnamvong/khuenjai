@@ -13,7 +13,7 @@ import { CardState, DECK_NAME_SEPARATOR, Rating, type FieldName, type NoteType }
 import { deckLine } from "@/lib/deck-lines";
 import type { StudyCard } from "@/lib/data/study";
 import { StudyButton } from "../home/StudyButton";
-import { arriveAction, queueAction, reviewAction, type ArriveInfo, type QueueResult } from "./actions";
+import { arriveAction, queueAction, reviewAction, undoReviewAction, type ArriveInfo, type QueueResult } from "./actions";
 import s from "./study.module.css";
 
 type SignLabel = { primary: string; secondary: string; otherLocale: string };
@@ -78,7 +78,7 @@ export function StudySession({
   const [pressed, setPressed] = useState<Rating | null>(null);
   const [progress, setProgress] = useState({ passed: 0, total: initialQueue.length, again: 0, studied: 0 });
   const [syncing, setSyncing] = useState(false);
-  const [error, setError] = useState<"signed-out" | "failed" | null>(null);
+  const [error, setError] = useState<"signed-out" | "failed" | "cannot-undo" | null>(null);
   const [arrive, setArrive] = useState<{ info: ArriveInfo; minutes: number } | null>(null);
   const [startedAt] = useState(() => Date.now());
 
@@ -86,6 +86,9 @@ export function StudySession({
   const shownAt = useRef(0);
   const pending = useRef(0);
   const chain = useRef<Promise<void>>(Promise.resolve());
+  // The Ratings of this Study Session, newest last, for Undo (Z). logId arrives once the Rating is saved.
+  const history = useRef<{ card: StudyCard; rating: Rating; logId: string | null }[]>([]);
+  const [undoable, setUndoable] = useState(0);
 
   const current = queue[0];
   const shown = departing ?? current;
@@ -154,6 +157,9 @@ export function StudySession({
       const durationMs = Math.max(0, Date.now() - shownAt.current);
       const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+      const entry = { card, rating, logId: null as string | null };
+      history.current.push(entry);
+      setUndoable(history.current.length);
       setPressed(rating);
       setDeparting(card);
       setQueue((q) => q.filter((c) => c.id !== card.id));
@@ -182,6 +188,12 @@ export function StudySession({
           (): QueueResult => ({ ok: false, error: "failed" })
         );
         pending.current -= 1;
+        if (result.ok && "reviewLogId" in result) entry.logId = result.reviewLogId;
+        else {
+          // Not saved, so nothing to undo: the Card comes back with the reloaded queue.
+          history.current = history.current.filter((h) => h !== entry);
+          setUndoable(history.current.length);
+        }
         await settle(result);
         if (pending.current === 0) setSyncing(false);
       });
@@ -189,14 +201,61 @@ export function StudySession({
     [current, revealed, departing, error, deck.id, settle]
   );
 
+  /**
+   * Undo (Anki's Ctrl+Z): the last rated Card comes back on screen at once,
+   * question side up, and the server restores its schedule exactly.
+   */
+  const undo = useCallback(() => {
+    const entry = history.current.at(-1);
+    if (!entry || departing || error === "signed-out") return;
+    history.current = history.current.slice(0, -1);
+    setUndoable(history.current.length);
+    setError(null);
+    setRevealed(false);
+    setQueue((q) => [entry.card, ...q.filter((c) => c.id !== entry.card.id)]);
+    if (!history.current.some((h) => h.card.id === entry.card.id)) studied.current.delete(entry.card.id);
+    const wasAgain = entry.rating === Rating.Again;
+    setProgress((p) => ({
+      passed: Math.max(0, p.passed - 1),
+      total: p.total - (wasAgain ? 1 : 0),
+      again: p.again - (wasAgain ? 1 : 0),
+      studied: studied.current.size,
+    }));
+
+    pending.current += 1;
+    setSyncing(true);
+    chain.current = chain.current.then(async () => {
+      const result = entry.logId
+        ? await undoReviewAction({ deckId: deck.id, reviewLogId: entry.logId }).catch(
+            (): QueueResult => ({ ok: false, error: "failed" })
+          )
+        : await queueAction(deck.id).catch((): QueueResult => ({ ok: false, error: "failed" }));
+      pending.current -= 1;
+      if (!result.ok && result.error === "cannot-undo") {
+        setError("cannot-undo");
+        const again = await queueAction(deck.id).catch(() => null);
+        if (again?.ok && pending.current === 0) reconcile(again.queue);
+      } else {
+        await settle(result as QueueResult);
+      }
+      if (pending.current === 0) setSyncing(false);
+    });
+  }, [departing, error, deck.id, reconcile, settle]);
+
   const editHref = shown ? `/notes/${shown.noteId}?from=${encodeURIComponent(`/study/${deck.id}`)}` : "/";
 
   // The keyboard grammar of the Study Session.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
       const target = e.target as HTMLElement | null;
       if (target?.closest("input, textarea, select, [contenteditable='true']")) return;
+      // Undo: Z, or Ctrl/Cmd+Z as in Anki. Works on the end-of-line screen too.
+      if ((e.key === "z" || e.key === "Z") && !e.altKey && !e.shiftKey) {
+        e.preventDefault();
+        undo();
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === "Escape") {
         router.push("/");
         return;
@@ -218,7 +277,7 @@ export function StudySession({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [current, revealed, reveal, rate, router, editHref]);
+  }, [current, revealed, reveal, rate, router, editHref, undo]);
 
   const line = deckLine(deck.fullName);
   const parts = deck.fullName.split(DECK_NAME_SEPARATOR);
@@ -232,6 +291,7 @@ export function StudySession({
         again={progress.again}
         info={arrive?.info ?? null}
         signs={signs}
+        onUndo={undoable > 0 ? undo : null}
       />
     );
   }
@@ -275,6 +335,20 @@ export function StudySession({
             {parts.length > 1 && <span> › {parts.slice(1).join(" › ")}</span>}
           </span>
         </div>
+        {undoable > 0 && (
+          <button
+            type="button"
+            className={s.undo}
+            onClick={undo}
+            disabled={!!departing}
+            aria-label={t("undoTitle")}
+            title={t("undoTitle")}
+          >
+            <Icon name="undo" size={18} />
+            <span className={s.undoLabel}>{t("undo")}</span>
+            <kbd>Z</kbd>
+          </button>
+        )}
         <span
           className={s.counts}
           aria-label={`${t("new")} ${newLeft}, ${t("learning")} ${learnLeft}, ${t("due")} ${dueLeft}`}
@@ -318,7 +392,7 @@ export function StudySession({
               {t("signedOut")} <Link href="/sign-in">{t("signIn")}</Link>
             </>
           ) : (
-            t("failed")
+            t(error === "cannot-undo" ? "cannotUndo" : "failed")
           )}
         </p>
       )}
@@ -395,6 +469,7 @@ function Arrive({
   again,
   info,
   signs,
+  onUndo,
 }: {
   deck: { id: string; fullName: string };
   studied: number;
@@ -402,6 +477,8 @@ function Arrive({
   again: number;
   info: ArriveInfo | null;
   signs: StudySigns;
+  /** Brings the last rated Card back, when there is one. */
+  onUndo: (() => void) | null;
 }) {
   const t = useTranslations("study");
   return (
@@ -458,6 +535,13 @@ function Arrive({
           <Link href="/" className={s.plain}>
             {t("backHome")}
           </Link>
+          {onUndo && (
+            <button type="button" className={s.arriveUndo} onClick={onUndo}>
+              <Icon name="undo" size={18} />
+              {t("undoLast")}
+              <kbd>Z</kbd>
+            </button>
+          )}
         </div>
       </section>
     </main>

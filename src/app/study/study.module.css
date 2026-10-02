@@ -480,3 +480,52 @@
 .plain:hover {
   background: var(--board-2);
 }
+
+/* Undo (Z): an outlined sign in the bar once something was rated; icon only on narrow phones. */
+.undo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 var(--s3) 0 var(--s2);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-sign);
+  background: transparent;
+  font-size: var(--t-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.undo:hover {
+  background: var(--panel-sunk);
+}
+.undo:disabled {
+  opacity: 0.5;
+}
+@media (max-width: 420px) {
+  .undo {
+    width: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+  .undoLabel {
+    display: none;
+  }
+}
+.arriveUndo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 var(--s3);
+  border: 0;
+  border-radius: var(--r-sign);
+  background: transparent;
+  color: var(--ink-2);
+  font-size: var(--t-sm);
+  font-weight: 600;
+}
+.arriveUndo:hover {
+  background: var(--panel-sunk);
+  color: var(--ink);
+}

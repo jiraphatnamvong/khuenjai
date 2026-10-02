@@ -153,6 +153,14 @@ export const reviewLogs = pgTable(
     lastElapsedDays: integer("last_elapsed_days").notNull().default(0),
     scheduledDays: integer("scheduled_days").notNull(),
     learningSteps: integer("learning_steps").notNull().default(0),
+    /**
+     * The Card's due time before this Review, for Undo. ts-fsrs's own `due`
+     * above is the time of the last scheduling, not the due time. Null on
+     * Reviews saved before it was added (migration 0007).
+     */
+    cardDue: timestamp("card_due", { withTimezone: true }),
+    /** This Review put the "leech" Tag on the Note (it wasn't there), so Undo takes it off again. */
+    addedLeechTag: boolean("added_leech_tag").notNull().default(false),
     durationMs: integer("duration_ms"),
     reviewedAt: timestamp("reviewed_at", { withTimezone: true }).notNull(),
     origin: text("origin", { enum: ["app", "anki_import"] }).notNull().default("app"),

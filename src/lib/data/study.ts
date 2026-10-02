@@ -1,4 +1,4 @@
-import { and, eq, gte, inArray } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { cards, decks, notes, noteTags, reviewLogs, tags } from "@/db/schema";
 import {
@@ -12,9 +12,9 @@ import {
   studyDay,
   type CardPart,
   type CardSchedule,
-  type CardState,
+  CardState,
   type NoteType,
-  type Rating,
+  Rating,
   type RatingPreview,
   type Scheduler,
 } from "@/lib/core";
@@ -120,19 +120,103 @@ export async function recordReview(
 
     const { card: next, log } = scheduler.review(toSchedule(card), rating, now);
     const [updated] = await tx.update(cards).set(next).where(eq(cards.id, card.id)).returning();
-    await tx.insert(reviewLogs).values({ ...log, cardId: card.id, userId, durationMs, origin: "app" });
 
     const becameLeech = reviewMadeLeech(card.lapses, next.lapses);
+    let addedLeechTag = false;
     if (becameLeech) {
       const [tag] = await tx
         .insert(tags)
         .values({ userId, name: LEECH_TAG })
         .onConflictDoUpdate({ target: [tags.userId, tags.name], set: { name: LEECH_TAG } })
         .returning();
-      await tx.insert(noteTags).values({ noteId: card.noteId, tagId: tag.id }).onConflictDoNothing();
+      const added = await tx
+        .insert(noteTags)
+        .values({ noteId: card.noteId, tagId: tag.id })
+        .onConflictDoNothing()
+        .returning({ noteId: noteTags.noteId });
+      addedLeechTag = added.length > 0;
     }
 
-    return { card: updated, becameLeech };
+    const [saved] = await tx
+      .insert(reviewLogs)
+      .values({ ...log, cardId: card.id, userId, cardDue: card.due, addedLeechTag, durationMs, origin: "app" })
+      .returning({ id: reviewLogs.id });
+
+    return { card: updated, becameLeech, reviewLogId: saved.id };
+  });
+}
+
+/** The Review can no longer be undone: it isn't the Card's latest one, or it is gone. */
+export class UndoError extends Error {}
+
+/**
+ * Undoes a Review (Anki's Undo): the Card gets back exactly the schedule it
+ * had before, and the Review Log entry is deleted, so today's counts and
+ * limits are as if it never happened. Only the Card's latest Review can be
+ * undone, and a "leech" Tag that Review added is taken off again.
+ *
+ * The Review Log keeps the Card's values from before the Review (ts-fsrs,
+ * plus its due time in card_due).
+ * What it doesn't keep is worked out: one Review fewer, and one lapse fewer
+ * when Again was pressed on a Review Card. ts-fsrs's `due` in the log is the
+ * Card's last Review before this one, so it restores `last_review` exactly.
+ */
+export async function undoReview(
+  db: Db,
+  { userId, reviewLogId }: { userId: string; reviewLogId: string }
+): Promise<{ cardId: string }> {
+  return db.transaction(async (tx) => {
+    const [log] = await tx
+      .select()
+      .from(reviewLogs)
+      .where(and(eq(reviewLogs.id, reviewLogId), eq(reviewLogs.userId, userId)));
+    if (!log) throw new UndoError("Review not found.");
+    const [card] = await tx
+      .select()
+      .from(cards)
+      .where(and(eq(cards.id, log.cardId), eq(cards.userId, userId)))
+      .for("update");
+    if (!card) throw new UndoError("Card not found.");
+
+    const [latest] = await tx
+      .select({ id: reviewLogs.id })
+      .from(reviewLogs)
+      .where(eq(reviewLogs.cardId, card.id))
+      .orderBy(desc(reviewLogs.reviewedAt), desc(reviewLogs.id))
+      .limit(1);
+    if (latest?.id !== log.id) throw new UndoError("Only the Card's latest Review can be undone.");
+    const wasNew = log.state === CardState.New;
+    // Without card_due (Reviews saved before migration 0007) only a New Card's due time is known.
+    if (!log.cardDue && !wasNew) throw new UndoError("This Review was saved before Undo existed.");
+
+    const lapsed = log.rating === Rating.Again && log.state === CardState.Review;
+    const lapses = Math.max(0, card.lapses - (lapsed ? 1 : 0));
+    await tx
+      .update(cards)
+      .set({
+        state: log.state,
+        due: log.cardDue ?? log.due,
+        stability: log.stability,
+        difficulty: log.difficulty,
+        elapsedDays: log.lastElapsedDays,
+        scheduledDays: log.scheduledDays,
+        learningSteps: log.learningSteps,
+        reps: Math.max(0, card.reps - 1),
+        lapses,
+        lastReview: wasNew ? null : log.due,
+      })
+      .where(eq(cards.id, card.id));
+    await tx.delete(reviewLogs).where(eq(reviewLogs.id, log.id));
+
+    if (log.addedLeechTag) {
+      await tx.delete(noteTags).where(
+        and(
+          eq(noteTags.noteId, card.noteId),
+          sql`${noteTags.tagId} in (select id from ${tags} where user_id = ${userId} and lower(name) = ${LEECH_TAG})`
+        )
+      );
+    }
+    return { cardId: card.id };
   });
 }
 

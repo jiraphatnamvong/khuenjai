@@ -7,7 +7,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { RATINGS, type DeckTreeNode, type Rating } from "@/lib/core";
 import { getDeckTree, type DeckWithCounts } from "@/lib/data/decks";
 import { NotFoundError } from "@/lib/data/notes";
-import { getStudyQueue, recordReview, type StudyCard } from "@/lib/data/study";
+import { UndoError, getStudyQueue, recordReview, undoReview, type StudyCard } from "@/lib/data/study";
 
 // Like the Note actions: never redirect from here, so a lapsed session shows a
 // message instead of throwing the Study Session away.
@@ -26,8 +26,10 @@ const reviewInput = z.object({
   durationMs: z.number().int().min(0).nullable(),
 });
 
-/** Saves one Rating, then returns the Deck's queue as it is now (learning Cards come back in it). */
-export async function reviewAction(input: z.input<typeof reviewInput>): Promise<QueueResult> {
+/** Saves one Rating, then returns the Deck's queue as it is now (learning Cards come back in it) and the Review's id for Undo. */
+export async function reviewAction(
+  input: z.input<typeof reviewInput>
+): Promise<(QueueResult & { ok: false }) | { ok: true; queue: StudyCard[]; reviewLogId: string }> {
   const user = await getCurrentUser();
   if (!user) return { ok: false, error: "signed-out" };
   const parsed = reviewInput.safeParse(input);
@@ -36,7 +38,7 @@ export async function reviewAction(input: z.input<typeof reviewInput>): Promise<
   try {
     const db = getDb();
     const now = new Date();
-    await recordReview(db, {
+    const { reviewLogId } = await recordReview(db, {
       userId: user.id,
       now,
       cardId,
@@ -44,8 +46,43 @@ export async function reviewAction(input: z.input<typeof reviewInput>): Promise<
       durationMs: durationMs === null ? null : Math.min(durationMs, MAX_DURATION_MS),
     });
     revalidatePath("/");
-    return { ok: true, queue: await getStudyQueue(db, { userId: user.id, timeZone: user.timeZone, now, deckId }) };
+    return {
+      ok: true,
+      queue: await getStudyQueue(db, { userId: user.id, timeZone: user.timeZone, now, deckId }),
+      reviewLogId,
+    };
   } catch (error) {
+    if (error instanceof NotFoundError) return { ok: false, error: "not-found" };
+    console.error(error);
+    return { ok: false, error: "failed" };
+  }
+}
+
+const undoInput = z.object({ deckId: z.uuid(), reviewLogId: z.uuid() });
+
+/** Undoes a Rating (the Card's latest), then returns the Deck's queue with that Card back in it. */
+export async function undoReviewAction(
+  input: z.input<typeof undoInput>
+): Promise<QueueResult | { ok: false; error: "cannot-undo" }> {
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, error: "signed-out" };
+  const parsed = undoInput.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "failed" };
+  try {
+    const db = getDb();
+    await undoReview(db, { userId: user.id, reviewLogId: parsed.data.reviewLogId });
+    revalidatePath("/");
+    return {
+      ok: true,
+      queue: await getStudyQueue(db, {
+        userId: user.id,
+        timeZone: user.timeZone,
+        now: new Date(),
+        deckId: parsed.data.deckId,
+      }),
+    };
+  } catch (error) {
+    if (error instanceof UndoError) return { ok: false, error: "cannot-undo" };
     if (error instanceof NotFoundError) return { ok: false, error: "not-found" };
     console.error(error);
     return { ok: false, error: "failed" };

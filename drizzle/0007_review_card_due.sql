@@ -1,0 +1,1 @@
+ALTER TABLE "review_logs" ADD COLUMN "card_due" timestamp with time zone;
