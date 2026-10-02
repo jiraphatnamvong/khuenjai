@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { Fragment, useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { Emblem } from "@/components/Emblem";
 import { Icon } from "@/components/Icon";
@@ -38,9 +38,15 @@ function SourceChip({ kind, name, pages }: { kind: "pdf" | "image"; name: string
 /** Replies are short plain text; this keeps paragraphs, "- " lists and **bold** without rendering HTML. */
 function ReplyText({ text }: { text: string }) {
   const inline = (line: string) =>
-    line.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
-      part.startsWith("**") && part.endsWith("**") ? <b key={i}>{part.slice(2, -2)}</b> : <Fragment key={i}>{part}</Fragment>
-    );
+    line
+      .split(/(\*\*[^*]+\*\*)/g)
+      .map((part, i) =>
+        part.startsWith("**") && part.endsWith("**") ? (
+          <b key={i}>{part.slice(2, -2)}</b>
+        ) : (
+          <Fragment key={i}>{part}</Fragment>
+        )
+      );
   return (
     <div className={s.reply}>
       {text
@@ -73,18 +79,61 @@ function ReplyText({ text }: { text: string }) {
 }
 
 /**
+ * Earlier Chats, the most recent first, in place of the thread. A row opens
+ * that Chat; the open one is marked, and choosing it just closes the list.
+ */
+function ChatList({ chats, openId, onClose }: { chats: ChatSummary[]; openId: string | null; onClose: () => void }) {
+  const t = useTranslations("assistant");
+  const format = useFormatter();
+  // "Today" is judged in the same time zone the date is shown in.
+  const day = (date: Date) => format.dateTime(date, { dateStyle: "short" });
+  const when = (date: Date) => {
+    const today = day(new Date()) === day(date);
+    return today
+      ? format.dateTime(date, { hour: "2-digit", minute: "2-digit" })
+      : format.dateTime(date, { day: "numeric", month: "short", year: "numeric" });
+  };
+  if (chats.length === 0) return <p className={s.chatsEmpty}>{t("noChats")}</p>;
+  return (
+    <nav aria-label={t("chats")}>
+      <ul className={s.chats}>
+        {chats.map((c) => (
+          <li key={c.id}>
+            <Link
+              href={`/assistant?chat=${c.id}`}
+              className={s.chatRow}
+              aria-current={c.id === openId ? "page" : undefined}
+              onClick={c.id === openId ? onClose : undefined}
+            >
+              <span className={s.chatTitle}>{c.title || t("untitled")}</span>
+              <span className={s.chatWhen}>{c.id === openId ? t("openNow") : when(new Date(c.updatedAt))}</span>
+              <Icon name="arrow" size={18} className={s.chatArrow} />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+type ChatSummary = { id: string; title: string | null; updatedAt: Date };
+
+/**
  * The Assistant panel (DESIGN.md "Assistant panel"): header with the Usage
  * left and New Chat, the thread as signage rows, a changes board under each
  * reply, and the composer. Requests stream from POST /api/assistant.
  */
 export function AssistantPanel({
   initialChat,
+  chats,
   used,
   limit,
   configured,
   title,
 }: {
   initialChat: ChatView | null;
+  /** Every Chat of the User, the most recent first. */
+  chats: ChatSummary[];
   used: number;
   limit: number;
   configured: boolean;
@@ -103,6 +152,7 @@ export function AssistantPanel({
   const [attached, setAttached] = useState<File | null>(null);
   const [lastSource, setLastSource] = useState<File | null>(null);
   const [reuse, setReuse] = useState(false);
+  const [showChats, setShowChats] = useState(false);
   const thread = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -122,11 +172,14 @@ export function AssistantPanel({
     el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
   };
 
-  const reload = useCallback(async (chatId: string) => {
-    const view = await chatViewAction(chatId).catch(() => null);
-    if (view) setChat(view);
-    router.refresh();
-  }, [router]);
+  const reload = useCallback(
+    async (chatId: string) => {
+      const view = await chatViewAction(chatId).catch(() => null);
+      if (view) setChat(view);
+      router.refresh();
+    },
+    [router]
+  );
 
   async function send(text: string) {
     const message = text.trim();
@@ -220,6 +273,7 @@ export function AssistantPanel({
 
   const newChat = () => {
     if (sending) return;
+    setShowChats(false);
     setChat(null);
     setError(configured ? null : "not_configured");
     window.history.replaceState(null, "", "/assistant?chat=new");
@@ -238,6 +292,17 @@ export function AssistantPanel({
         <span className={s.usage} title={t("leftTitle", { left, limit })}>
           {t("left", { left, limit })}
         </span>
+        <button
+          type="button"
+          className={s.iconButton}
+          aria-label={t("chats")}
+          title={t("chats")}
+          aria-pressed={showChats}
+          disabled={sending}
+          onClick={() => setShowChats((v) => !v)}
+        >
+          <Icon name="history" size={20} />
+        </button>
         <button type="button" className={s.ghost} onClick={newChat} disabled={sending}>
           <Icon name="plus" size={18} />
           <span>{t("newChat")}</span>
@@ -247,98 +312,110 @@ export function AssistantPanel({
         </Link>
       </header>
 
-      <div className={s.thread} ref={thread} aria-live="polite">
-        {empty ? (
-          <div className={s.intro}>
-            <h2>{t("introTitle")}</h2>
-            <p>{t("introMsg")}</p>
-            <ul className={s.starters}>
-              {(["starter1", "starter2", "starter3"] as const).map((key) => (
-                <li key={key}>
-                  <button
-                    type="button"
-                    className={s.starter}
-                    disabled={!configured || blocked}
-                    onClick={() => {
-                      setDraft(t(key));
-                      input.current?.focus();
-                    }}
-                  >
-                    {t(key)}
-                    <Icon name="arrow" size={18} />
-                  </button>
-                </li>
+      {showChats ? (
+        <div
+          className={s.thread}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") setShowChats(false);
+          }}
+        >
+          <h2 className={s.chatsHeading}>{t("chats")}</h2>
+          <ChatList chats={chats} openId={chat?.id ?? null} onClose={() => setShowChats(false)} />
+        </div>
+      ) : (
+        <div className={s.thread} ref={thread} aria-live="polite">
+          {empty ? (
+            <div className={s.intro}>
+              <h2>{t("introTitle")}</h2>
+              <p>{t("introMsg")}</p>
+              <ul className={s.starters}>
+                {(["starter1", "starter2", "starter3"] as const).map((key) => (
+                  <li key={key}>
+                    <button
+                      type="button"
+                      className={s.starter}
+                      disabled={!configured || blocked}
+                      onClick={() => {
+                        setDraft(t(key));
+                        input.current?.focus();
+                      }}
+                    >
+                      {t(key)}
+                      <Icon name="arrow" size={18} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : (
+            <>
+              {chat?.turns.map((turn) => (
+                <Fragment key={turn.id}>
+                  <article className={s.msgUser}>
+                    <div className={s.who}>{t("you")}</div>
+                    <div className={s.userBody}>
+                      <p>{turn.userText}</p>
+                      {turn.source && <SourceChip {...turn.source} />}
+                    </div>
+                  </article>
+                  <article className={s.msgAsst}>
+                    <div className={s.who}>
+                      <Emblem size={18} />
+                      {t("title")}
+                    </div>
+                    <div className={s.asstBody}>
+                      {turn.replyText && <ReplyText text={turn.replyText} />}
+                      {turn.status === "error" && <p className={s.turnError}>{t("turnError")}</p>}
+                      <ChangesBoard
+                        turn={turn}
+                        from={from}
+                        busy={busyTurn === turn.id}
+                        onUndo={undo}
+                        onDecide={decide(turn.id)}
+                      />
+                    </div>
+                  </article>
+                </Fragment>
               ))}
-            </ul>
-          </div>
-        ) : (
-          <>
-            {chat?.turns.map((turn) => (
-              <Fragment key={turn.id}>
-                <article className={s.msgUser}>
-                  <div className={s.who}>{t("you")}</div>
-                  <div className={s.userBody}>
-                    <p>{turn.userText}</p>
-                    {turn.source && <SourceChip {...turn.source} />}
-                  </div>
-                </article>
-                <article className={s.msgAsst}>
-                  <div className={s.who}>
-                    <Emblem size={18} />
-                    {t("title")}
-                  </div>
-                  <div className={s.asstBody}>
-                    {turn.replyText && <ReplyText text={turn.replyText} />}
-                    {turn.status === "error" && <p className={s.turnError}>{t("turnError")}</p>}
-                    <ChangesBoard
-                      turn={turn}
-                      from={from}
-                      busy={busyTurn === turn.id}
-                      onUndo={undo}
-                      onDecide={decide(turn.id)}
-                    />
-                  </div>
-                </article>
-              </Fragment>
-            ))}
-            {live && (
-              <>
-                <article className={s.msgUser}>
-                  <div className={s.who}>{t("you")}</div>
-                  <div className={s.userBody}>
-                    <p>{live.text}</p>
-                    {live.source && <SourceChip {...live.source} />}
-                  </div>
-                </article>
-                <article className={s.msgAsst}>
-                  <div className={s.who}>
-                    <Emblem size={18} />
-                    {t("title")}
-                  </div>
-                  <div className={s.asstBody}>
-                    {live.reply && <ReplyText text={live.reply} />}
-                    <p className={s.writing}>
-                      <span className={s.writingLine} aria-hidden="true" />
-                      {live.activity
-                        ? t(`activity.${live.activity.tool}`, { count: live.activity.count })
-                        : live.source && !live.reply
-                          ? t("readingSource", { name: live.source.name })
-                          : t("writing")}
-                    </p>
-                  </div>
-                </article>
-              </>
-            )}
-          </>
-        )}
-        {error && error !== "usage_limit" && (
-          <p className={s.error} role="alert">
-            {t(`errors.${error}`, { limit })}
-          </p>
-        )}
-      </div>
+              {live && (
+                <>
+                  <article className={s.msgUser}>
+                    <div className={s.who}>{t("you")}</div>
+                    <div className={s.userBody}>
+                      <p>{live.text}</p>
+                      {live.source && <SourceChip {...live.source} />}
+                    </div>
+                  </article>
+                  <article className={s.msgAsst}>
+                    <div className={s.who}>
+                      <Emblem size={18} />
+                      {t("title")}
+                    </div>
+                    <div className={s.asstBody}>
+                      {live.reply && <ReplyText text={live.reply} />}
+                      <p className={s.writing}>
+                        <span className={s.writingLine} aria-hidden="true" />
+                        {live.activity
+                          ? t(`activity.${live.activity.tool}`, { count: live.activity.count })
+                          : live.source && !live.reply
+                            ? t("readingSource", { name: live.source.name })
+                            : t("writing")}
+                      </p>
+                    </div>
+                  </article>
+                </>
+              )}
+            </>
+          )}
+          {error && error !== "usage_limit" && (
+            <p className={s.error} role="alert">
+              {t(`errors.${error}`, { limit })}
+            </p>
+          )}
+        </div>
+      )}
 
-      {blocked ? (
+      {showChats ? null : blocked ? (
         <aside className={s.limit} role="status">
           <Icon name="notice" size={22} />
           <div>
@@ -360,13 +437,24 @@ export function AssistantPanel({
                 <span className={s.chip} data-on="">
                   <Icon name={sourceKind(attached) === "pdf" ? "doc" : "image"} size={18} />
                   <span className={s.chipName}>{attached.name}</span>
-                  <button type="button" className={s.chipX} aria-label={t("removeSource")} onClick={() => setAttached(null)}>
+                  <button
+                    type="button"
+                    className={s.chipX}
+                    aria-label={t("removeSource")}
+                    onClick={() => setAttached(null)}
+                  >
                     <Icon name="close" size={16} />
                   </button>
                 </span>
               ) : (
                 lastSource && (
-                  <button type="button" className={s.chip} data-reuse="" aria-pressed={reuse} onClick={() => setReuse((r) => !r)}>
+                  <button
+                    type="button"
+                    className={s.chip}
+                    data-reuse=""
+                    aria-pressed={reuse}
+                    onClick={() => setReuse((r) => !r)}
+                  >
                     <Icon name={reuse ? "check" : sourceKind(lastSource) === "pdf" ? "doc" : "image"} size={18} />
                     <span className={s.chipName}>{lastSource.name}</span>
                     <small>{t("useAgain")}</small>
@@ -420,7 +508,12 @@ export function AssistantPanel({
                 }
               }}
             />
-            <button type="submit" className={s.send} aria-label={t("send")} disabled={sending || !draft.trim() || !configured}>
+            <button
+              type="submit"
+              className={s.send}
+              aria-label={t("send")}
+              disabled={sending || !draft.trim() || !configured}
+            >
               <Icon name="arrow" size={22} />
             </button>
           </div>

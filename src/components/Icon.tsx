@@ -59,6 +59,7 @@ const PATHS = {
       <path d="m20.5 16-5-5-8 8" />
     </>
   ),
+  history: <path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v3.3h3.3M12 8v4.2l2.8 1.8" />,
   search: (
     <>
       <circle cx="10.5" cy="10.5" r="6" />

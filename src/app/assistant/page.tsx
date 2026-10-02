@@ -56,6 +56,7 @@ export default async function AssistantPage({ searchParams }: PageProps<"/assist
         <AssistantPanel
           key={chat?.id ?? "new"}
           initialChat={chat}
+          chats={chats}
           used={used}
           limit={user.usageLimit}
           configured={assistantConfigured()}
