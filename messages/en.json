@@ -323,7 +323,28 @@
     "chats": "Earlier Chats",
     "untitled": "Untitled Chat",
     "noChats": "No Chats yet. Your first message starts one.",
-    "openNow": "Open now"
+    "openNow": "Open now",
+    "seeCards": "See cards",
+    "undo": "Undo",
+    "cardsTitle": "Cards from this Chat",
+    "cardsLive": "Adding…",
+    "cardsCount": "{count, plural, one {# Card} other {# Cards}}",
+    "cardsEmpty": "Cards the Assistant makes or changes in this Chat appear here, ready to flip and check.",
+    "request": "Request {n}",
+    "gone": "Deleted",
+    "showBack": "Flip",
+    "showFront": "Flip back",
+    "editCard": "Edit",
+    "viewSwitch": "Show the Chat or its Cards",
+    "chatTab": "Chat",
+    "cardsTab": "Cards",
+    "mark": {
+      "create_note": "New",
+      "edit_note": "Edited",
+      "move_note": "Moved",
+      "tag_note": "Tagged",
+      "ask": "Delete?"
+    }
   },
   "browse": {
     "title": "Browse",

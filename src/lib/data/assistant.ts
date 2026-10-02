@@ -257,6 +257,8 @@ export type ChangeGroup = { kind: ChangeKind; items: { targetId: string; label: 
 export type SuggestionView = {
   id: string;
   kind: SuggestionKind;
+  /** The Note, Deck or Tag it would delete. */
+  targetId: string;
   label: string;
   reason: string | null;
   status: SuggestionStatus;
@@ -352,7 +354,7 @@ export async function getChatView(db: Db, { userId, chatId }: { userId: string; 
       changes: groups,
       suggestions: suggestionRows
         .filter((s) => s.turnId === turn.id)
-        .map((s) => ({ id: s.id, kind: s.kind, label: s.label, reason: s.reason, status: s.status })),
+        .map((s) => ({ id: s.id, kind: s.kind, targetId: s.targetId, label: s.label, reason: s.reason, status: s.status })),
       canUndo: turn.undoneAt === null && changes.some((c) => c.undoneAt === null),
       undoSkipped: changes
         .filter((c) => c.skippedReason !== null)

@@ -6,11 +6,10 @@ import { assistantConfigured } from "@/lib/assistant/config";
 import { requireUser } from "@/lib/auth/session";
 import { usageDay } from "@/lib/core";
 import { getChatView, getUsage, listChats, type ChatView } from "@/lib/data/assistant";
-import { getDeckTree } from "@/lib/data/decks";
-import { NotFoundError } from "@/lib/data/notes";
+import { NotFoundError, getNoteCards } from "@/lib/data/notes";
 import { getSignTranslations } from "@/lib/i18n/sign";
-import { HomeContent, toHomeDecks } from "../home/HomeView";
 import { AssistantPanel } from "./AssistantPanel";
+import { turnNoteIds } from "./turn-notes";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("assistant");
@@ -18,8 +17,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * The Assistant: its panel docked beside Home on laptops (Home stays live, so
- * new Notes show up in the counts), full screen above the tab bar on phones.
+ * The Assistant: a full page in two halves (the Chat, and the Cards it made)
+ * beside the rail on laptops; one half at a time above the tab bar on phones.
  * Opens the latest Chat unless ?chat= names one, or "new".
  */
 export default async function AssistantPage({ searchParams }: PageProps<"/assistant">) {
@@ -39,13 +38,13 @@ export default async function AssistantPage({ searchParams }: PageProps<"/assist
   };
   // A Chat named in the URL loads together with the rest; the latest one needs the list first.
   const named = typeof requested === "string" && requested !== "new" ? requested : undefined;
-  const [tree, chats, used, namedChat] = await Promise.all([
-    getDeckTree(db, { userId: user.id, timeZone: user.timeZone, now }),
+  const [chats, used, namedChat] = await Promise.all([
     listChats(db, user.id),
     getUsage(db, { userId: user.id, day: usageDay(now, user.timeZone).key }),
     loadChat(named),
   ]);
   const chat = named ? namedChat : requested === "new" ? null : await loadChat(chats[0]?.id);
+  const cards = chat ? await getNoteCards(db, { userId: user.id, noteIds: chat.turns.flatMap(turnNoteIds) }) : [];
   const sign = await getSignTranslations("assistant");
 
   return (
@@ -56,6 +55,7 @@ export default async function AssistantPage({ searchParams }: PageProps<"/assist
         <AssistantPanel
           key={chat?.id ?? "new"}
           initialChat={chat}
+          initialCards={cards}
           chats={chats}
           used={used}
           limit={user.usageLimit}
@@ -64,7 +64,7 @@ export default async function AssistantPage({ searchParams }: PageProps<"/assist
         />
       }
     >
-      <HomeContent decks={toHomeDecks(tree)} timeZone={user.timeZone} />
+      {null}
     </AppShell>
   );
 }

@@ -9,9 +9,12 @@ import { Icon } from "@/components/Icon";
 import { Sign } from "@/components/Sign";
 import type { AssistantEvent } from "@/lib/assistant/run-turn";
 import type { ChatView } from "@/lib/data/assistant";
-import { chatViewAction, decideSuggestionAction, undoTurnAction } from "./actions";
+import type { NoteCard } from "@/lib/data/notes";
+import { chatViewAction, decideSuggestionAction, noteCardsAction, undoTurnAction } from "./actions";
 import { prepareSource, sourceKind } from "./attach";
-import { ChangesBoard } from "./ChangesBoard";
+import { CardsPane } from "./CardsPane";
+import { ChangesLine, SuggestionRow } from "./ChangesLine";
+import { turnNoteIds } from "./turn-notes";
 import s from "./assistant.module.css";
 
 type SignLabel = { primary: string; secondary: string; otherLocale: string };
@@ -119,12 +122,16 @@ function ChatList({ chats, openId, onClose }: { chats: ChatSummary[]; openId: st
 type ChatSummary = { id: string; title: string | null; updatedAt: Date };
 
 /**
- * The Assistant panel (DESIGN.md "Assistant panel"): header with the Usage
- * left and New Chat, the thread as signage rows, a changes board under each
- * reply, and the composer. Requests stream from POST /api/assistant.
+ * The Assistant (DESIGN.md "Assistant"): a full page in two halves. Left,
+ * the Chat: header with the Usage left, earlier Chats and New Chat; the
+ * thread as signage rows with one changes line per reply; the composer.
+ * Right, the Cards pane: every Note the Chat made or changed, as Cards,
+ * filling in live while the Assistant works. On a phone the two halves are
+ * one at a time, switched in the header. Requests stream from POST /api/assistant.
  */
 export function AssistantPanel({
   initialChat,
+  initialCards,
   chats,
   used,
   limit,
@@ -132,6 +139,8 @@ export function AssistantPanel({
   title,
 }: {
   initialChat: ChatView | null;
+  /** Card previews of the Notes in initialChat. */
+  initialCards: NoteCard[];
   /** Every Chat of the User, the most recent first. */
   chats: ChatSummary[];
   used: number;
@@ -153,6 +162,24 @@ export function AssistantPanel({
   const [lastSource, setLastSource] = useState<File | null>(null);
   const [reuse, setReuse] = useState(false);
   const [showChats, setShowChats] = useState(false);
+  const [cards, setCards] = useState(() => new Map(initialCards.map((c) => [c.id, c])));
+  const [focusTurn, setFocusTurn] = useState<{ id: string; at: number } | null>(null);
+  // Phones show one half at a time.
+  const [view, setView] = useState<"chat" | "cards">("chat");
+  const liveRefresh = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // The request being streamed: shown from `live`, so it is left out of chat.turns until done.
+  const [liveTurnId, setLiveTurnId] = useState<string | null>(null);
+  const stream = useRef<AbortController | null>(null);
+
+  // Leaving the page mid-request: stop reading the stream and the live refreshes
+  // (the server finishes the request on its own; the Chat shows it next time).
+  useEffect(
+    () => () => {
+      stream.current?.abort();
+      if (liveRefresh.current) clearTimeout(liveRefresh.current);
+    },
+    []
+  );
   const thread = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -172,14 +199,24 @@ export function AssistantPanel({
     el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
   };
 
+  /** The Chat and its Cards from the server; the rest of the page refreshes too. */
   const reload = useCallback(
-    async (chatId: string) => {
-      const view = await chatViewAction(chatId).catch(() => null);
-      if (view) setChat(view);
-      router.refresh();
+    async (chatId: string, refreshPage = true) => {
+      const fresh = await chatViewAction(chatId).catch(() => null);
+      if (!fresh) return;
+      setChat(fresh);
+      const ids = fresh.turns.flatMap(turnNoteIds);
+      const found = await noteCardsAction(ids).catch(() => null);
+      if (found) setCards(new Map(found.map((c) => [c.id, c])));
+      if (refreshPage) router.refresh();
     },
     [router]
   );
+
+  const showCards = (turnId: string) => {
+    setFocusTurn({ id: turnId, at: Date.now() });
+    setView("cards");
+  };
 
   async function send(text: string) {
     const message = text.trim();
@@ -207,11 +244,14 @@ export function AssistantPanel({
     setUsedToday((n) => n + 1);
 
     let chatId = chat?.id;
+    const controller = new AbortController();
+    stream.current = controller;
     try {
       const response = await fetch("/api/assistant", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ chatId, text: message, source }),
+        signal: controller.signal,
       });
       if (response.status === 401) throw new Error("signed_out");
       if (!response.ok || !response.body) throw new Error("failed");
@@ -229,12 +269,20 @@ export function AssistantPanel({
           const event = JSON.parse(line) as AssistantEvent;
           if (event.type === "turn") {
             chatId = event.chatId;
+            setLiveTurnId(event.turnId);
             // The URL follows the Chat without a navigation, so this state is kept.
             window.history.replaceState(null, "", `/assistant?chat=${event.chatId}`);
           } else if (event.type === "text") {
             setLive((l) => (l ? { ...l, reply: l.reply + event.text, activity: null } : l));
           } else if (event.type === "activity") {
             setLive((l) => (l ? { ...l, activity: event } : l));
+          } else if (event.type === "changed" && chatId) {
+            // Cards fill in while the Assistant works, at most about once a second.
+            const id = chatId;
+            liveRefresh.current ??= setTimeout(() => {
+              liveRefresh.current = null;
+              void reload(id, false);
+            }, 900);
           } else if (event.type === "error") {
             setError(event.code);
             if (event.code === "usage_limit") setUsedToday(limit);
@@ -246,10 +294,15 @@ export function AssistantPanel({
         }
       }
     } catch (err) {
+      if (controller.signal.aborted) return;
       setError(err instanceof Error && err.message === "signed_out" ? "signed_out" : "offline");
     }
+    stream.current = null;
+    if (liveRefresh.current) clearTimeout(liveRefresh.current);
+    liveRefresh.current = null;
     if (chatId) await reload(chatId);
     setLive(null);
+    setLiveTurnId(null);
     input.current?.focus();
   }
 
@@ -272,8 +325,10 @@ export function AssistantPanel({
     });
 
   const newChat = () => {
-    if (sending) return;
+    if (sending || busyTurn) return;
     setShowChats(false);
+    setView("chat");
+    setCards(new Map());
     setChat(null);
     setError(configured ? null : "not_configured");
     window.history.replaceState(null, "", "/assistant?chat=new");
@@ -283,242 +338,269 @@ export function AssistantPanel({
   const empty = !chat?.turns.length && !live;
   const blocked = error === "usage_limit" || left === 0;
 
-  return (
-    <section className={s.panel} aria-labelledby="assistant-h">
-      <header className={s.head}>
-        <h1 id="assistant-h" className={s.title}>
-          <Sign {...title} />
-        </h1>
-        <span className={s.usage} title={t("leftTitle", { left, limit })}>
-          {t("left", { left, limit })}
-        </span>
-        <button
-          type="button"
-          className={s.iconButton}
-          aria-label={t("chats")}
-          title={t("chats")}
-          aria-pressed={showChats}
-          disabled={sending}
-          onClick={() => setShowChats((v) => !v)}
-        >
-          <Icon name="history" size={20} />
-        </button>
-        <button type="button" className={s.ghost} onClick={newChat} disabled={sending}>
-          <Icon name="plus" size={18} />
-          <span>{t("newChat")}</span>
-        </button>
-        <Link href="/" className={s.close} aria-label={t("close")}>
-          <Icon name="close" size={20} />
-        </Link>
-      </header>
+  const cardCount = chat ? new Set(chat.turns.flatMap(turnNoteIds).filter((id) => cards.has(id))).size : 0;
 
-      {showChats ? (
-        <div
-          className={s.thread}
-          onKeyDown={(e) => {
-            if (e.key === "Escape") setShowChats(false);
-          }}
-        >
-          <h2 className={s.chatsHeading}>{t("chats")}</h2>
-          <ChatList chats={chats} openId={chat?.id ?? null} onClose={() => setShowChats(false)} />
-        </div>
-      ) : (
-        <div className={s.thread} ref={thread} aria-live="polite">
-          {empty ? (
-            <div className={s.intro}>
-              <h2>{t("introTitle")}</h2>
-              <p>{t("introMsg")}</p>
-              <ul className={s.starters}>
-                {(["starter1", "starter2", "starter3"] as const).map((key) => (
-                  <li key={key}>
+  return (
+    <div className={s.workspace} data-view={view}>
+      <div className={s.switch} role="group" aria-label={t("viewSwitch")}>
+        <button type="button" aria-pressed={view === "chat"} onClick={() => setView("chat")}>
+          {t("chatTab")}
+        </button>
+        <button type="button" aria-pressed={view === "cards"} onClick={() => setView("cards")}>
+          {t("cardsTab")}
+          <span className="num">{cardCount}</span>
+        </button>
+      </div>
+      <section className={s.panel} aria-labelledby="assistant-h">
+        <header className={s.head}>
+          <h1 id="assistant-h" className={s.title}>
+            {chat?.title ? <span className={s.chatName}>{chat.title}</span> : <Sign {...title} />}
+          </h1>
+          <span className={s.usage} title={t("leftTitle", { left, limit })}>
+            {t("left", { left, limit })}
+          </span>
+          <button
+            type="button"
+            className={s.iconButton}
+            aria-label={t("chats")}
+            title={t("chats")}
+            aria-pressed={showChats}
+            disabled={sending || busyTurn !== null}
+            onClick={() => setShowChats((v) => !v)}
+          >
+            <Icon name="history" size={20} />
+          </button>
+          <button
+            type="button"
+            className={s.ghost}
+            onClick={newChat}
+            disabled={sending || busyTurn !== null}
+            aria-label={t("newChat")}
+          >
+            <Icon name="plus" size={18} />
+            <span className={s.newChatLabel}>{t("newChat")}</span>
+          </button>
+        </header>
+
+        {showChats ? (
+          <div
+            className={s.thread}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") setShowChats(false);
+            }}
+          >
+            <h2 className={s.chatsHeading}>{t("chats")}</h2>
+            <ChatList chats={chats} openId={chat?.id ?? null} onClose={() => setShowChats(false)} />
+          </div>
+        ) : (
+          <div className={s.thread} ref={thread} aria-live="polite">
+            {empty ? (
+              <div className={s.intro}>
+                <h2>{t("introTitle")}</h2>
+                <p>{t("introMsg")}</p>
+                <ul className={s.starters}>
+                  {(["starter1", "starter2", "starter3"] as const).map((key) => (
+                    <li key={key}>
+                      <button
+                        type="button"
+                        className={s.starter}
+                        disabled={!configured || blocked}
+                        onClick={() => {
+                          setDraft(t(key));
+                          input.current?.focus();
+                        }}
+                      >
+                        {t(key)}
+                        <Icon name="arrow" size={18} />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : (
+              <>
+                {chat?.turns
+                  .filter((turn) => !(live && turn.id === liveTurnId))
+                  .map((turn) => (
+                    <Fragment key={turn.id}>
+                      <article className={s.msgUser}>
+                        <div className={s.who}>{t("you")}</div>
+                        <div className={s.userBody}>
+                          <p>{turn.userText}</p>
+                          {turn.source && <SourceChip {...turn.source} />}
+                        </div>
+                      </article>
+                      <article className={s.msgAsst}>
+                        <div className={s.who}>
+                          <Emblem size={18} />
+                          {t("title")}
+                        </div>
+                        <div className={s.asstBody}>
+                          {turn.replyText && <ReplyText text={turn.replyText} />}
+                          {turn.status === "error" && <p className={s.turnError}>{t("turnError")}</p>}
+                          <ChangesLine
+                            turn={turn}
+                            from={from}
+                            busy={busyTurn === turn.id}
+                            onUndo={undo}
+                            onShowCards={showCards}
+                          />
+                          {turn.suggestions.map((suggestion) => (
+                            <SuggestionRow
+                              key={suggestion.id}
+                              suggestion={suggestion}
+                              busy={busyTurn === turn.id}
+                              onDecide={decide(turn.id)}
+                            />
+                          ))}
+                        </div>
+                      </article>
+                    </Fragment>
+                  ))}
+                {live && (
+                  <>
+                    <article className={s.msgUser}>
+                      <div className={s.who}>{t("you")}</div>
+                      <div className={s.userBody}>
+                        <p>{live.text}</p>
+                        {live.source && <SourceChip {...live.source} />}
+                      </div>
+                    </article>
+                    <article className={s.msgAsst}>
+                      <div className={s.who}>
+                        <Emblem size={18} />
+                        {t("title")}
+                      </div>
+                      <div className={s.asstBody}>
+                        {live.reply && <ReplyText text={live.reply} />}
+                        <p className={s.writing}>
+                          <span className={s.writingLine} aria-hidden="true" />
+                          {live.activity
+                            ? t(`activity.${live.activity.tool}`, { count: live.activity.count })
+                            : live.source && !live.reply
+                              ? t("readingSource", { name: live.source.name })
+                              : t("writing")}
+                        </p>
+                      </div>
+                    </article>
+                  </>
+                )}
+              </>
+            )}
+            {error && error !== "usage_limit" && (
+              <p className={s.error} role="alert">
+                {t(`errors.${error}`, { limit })}
+              </p>
+            )}
+          </div>
+        )}
+
+        {showChats ? null : blocked ? (
+          <aside className={s.limit} role="status">
+            <Icon name="notice" size={22} />
+            <div>
+              <b>{t("limitTitle")}</b>
+              <p>{t("errors.usage_limit", { limit })}</p>
+            </div>
+          </aside>
+        ) : (
+          <form
+            className={s.composer}
+            onSubmit={(e) => {
+              e.preventDefault();
+              void send(draft);
+            }}
+          >
+            {(attached || lastSource) && (
+              <div className={s.chips}>
+                {attached ? (
+                  <span className={s.chip} data-on="">
+                    <Icon name={sourceKind(attached) === "pdf" ? "doc" : "image"} size={18} />
+                    <span className={s.chipName}>{attached.name}</span>
                     <button
                       type="button"
-                      className={s.starter}
-                      disabled={!configured || blocked}
-                      onClick={() => {
-                        setDraft(t(key));
-                        input.current?.focus();
-                      }}
+                      className={s.chipX}
+                      aria-label={t("removeSource")}
+                      onClick={() => setAttached(null)}
                     >
-                      {t(key)}
-                      <Icon name="arrow" size={18} />
+                      <Icon name="close" size={16} />
                     </button>
-                  </li>
-                ))}
-              </ul>
+                  </span>
+                ) : (
+                  lastSource && (
+                    <button
+                      type="button"
+                      className={s.chip}
+                      data-reuse=""
+                      aria-pressed={reuse}
+                      onClick={() => setReuse((r) => !r)}
+                    >
+                      <Icon name={reuse ? "check" : sourceKind(lastSource) === "pdf" ? "doc" : "image"} size={18} />
+                      <span className={s.chipName}>{lastSource.name}</span>
+                      <small>{t("useAgain")}</small>
+                    </button>
+                  )
+                )}
+              </div>
+            )}
+            <div className={s.composerRow}>
+              <button
+                type="button"
+                className={s.attach}
+                aria-label={t("attach")}
+                title={t("attach")}
+                disabled={sending || !configured}
+                onClick={() => fileInput.current?.click()}
+              >
+                <Icon name="clip" size={22} />
+              </button>
+              <input
+                ref={fileInput}
+                type="file"
+                accept="application/pdf,image/*"
+                hidden
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (!file) return;
+                  if (!sourceKind(file)) return setError("source_unreadable");
+                  setError(null);
+                  setAttached(file);
+                  setReuse(false);
+                  input.current?.focus();
+                }}
+              />
+              <textarea
+                ref={input}
+                rows={1}
+                value={draft}
+                placeholder={t("ask")}
+                aria-label={t("ask")}
+                disabled={!configured}
+                onChange={(e) => {
+                  setDraft(e.target.value);
+                  autosize(e.target);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    void send(draft);
+                  }
+                }}
+              />
+              <button
+                type="submit"
+                className={s.send}
+                aria-label={t("send")}
+                disabled={sending || !draft.trim() || !configured}
+              >
+                <Icon name="arrow" size={22} />
+              </button>
             </div>
-          ) : (
-            <>
-              {chat?.turns.map((turn) => (
-                <Fragment key={turn.id}>
-                  <article className={s.msgUser}>
-                    <div className={s.who}>{t("you")}</div>
-                    <div className={s.userBody}>
-                      <p>{turn.userText}</p>
-                      {turn.source && <SourceChip {...turn.source} />}
-                    </div>
-                  </article>
-                  <article className={s.msgAsst}>
-                    <div className={s.who}>
-                      <Emblem size={18} />
-                      {t("title")}
-                    </div>
-                    <div className={s.asstBody}>
-                      {turn.replyText && <ReplyText text={turn.replyText} />}
-                      {turn.status === "error" && <p className={s.turnError}>{t("turnError")}</p>}
-                      <ChangesBoard
-                        turn={turn}
-                        from={from}
-                        busy={busyTurn === turn.id}
-                        onUndo={undo}
-                        onDecide={decide(turn.id)}
-                      />
-                    </div>
-                  </article>
-                </Fragment>
-              ))}
-              {live && (
-                <>
-                  <article className={s.msgUser}>
-                    <div className={s.who}>{t("you")}</div>
-                    <div className={s.userBody}>
-                      <p>{live.text}</p>
-                      {live.source && <SourceChip {...live.source} />}
-                    </div>
-                  </article>
-                  <article className={s.msgAsst}>
-                    <div className={s.who}>
-                      <Emblem size={18} />
-                      {t("title")}
-                    </div>
-                    <div className={s.asstBody}>
-                      {live.reply && <ReplyText text={live.reply} />}
-                      <p className={s.writing}>
-                        <span className={s.writingLine} aria-hidden="true" />
-                        {live.activity
-                          ? t(`activity.${live.activity.tool}`, { count: live.activity.count })
-                          : live.source && !live.reply
-                            ? t("readingSource", { name: live.source.name })
-                            : t("writing")}
-                      </p>
-                    </div>
-                  </article>
-                </>
-              )}
-            </>
-          )}
-          {error && error !== "usage_limit" && (
-            <p className={s.error} role="alert">
-              {t(`errors.${error}`, { limit })}
-            </p>
-          )}
-        </div>
-      )}
-
-      {showChats ? null : blocked ? (
-        <aside className={s.limit} role="status">
-          <Icon name="notice" size={22} />
-          <div>
-            <b>{t("limitTitle")}</b>
-            <p>{t("errors.usage_limit", { limit })}</p>
-          </div>
-        </aside>
-      ) : (
-        <form
-          className={s.composer}
-          onSubmit={(e) => {
-            e.preventDefault();
-            void send(draft);
-          }}
-        >
-          {(attached || lastSource) && (
-            <div className={s.chips}>
-              {attached ? (
-                <span className={s.chip} data-on="">
-                  <Icon name={sourceKind(attached) === "pdf" ? "doc" : "image"} size={18} />
-                  <span className={s.chipName}>{attached.name}</span>
-                  <button
-                    type="button"
-                    className={s.chipX}
-                    aria-label={t("removeSource")}
-                    onClick={() => setAttached(null)}
-                  >
-                    <Icon name="close" size={16} />
-                  </button>
-                </span>
-              ) : (
-                lastSource && (
-                  <button
-                    type="button"
-                    className={s.chip}
-                    data-reuse=""
-                    aria-pressed={reuse}
-                    onClick={() => setReuse((r) => !r)}
-                  >
-                    <Icon name={reuse ? "check" : sourceKind(lastSource) === "pdf" ? "doc" : "image"} size={18} />
-                    <span className={s.chipName}>{lastSource.name}</span>
-                    <small>{t("useAgain")}</small>
-                  </button>
-                )
-              )}
-            </div>
-          )}
-          <div className={s.composerRow}>
-            <button
-              type="button"
-              className={s.attach}
-              aria-label={t("attach")}
-              title={t("attach")}
-              disabled={sending || !configured}
-              onClick={() => fileInput.current?.click()}
-            >
-              <Icon name="clip" size={22} />
-            </button>
-            <input
-              ref={fileInput}
-              type="file"
-              accept="application/pdf,image/*"
-              hidden
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                e.target.value = "";
-                if (!file) return;
-                if (!sourceKind(file)) return setError("source_unreadable");
-                setError(null);
-                setAttached(file);
-                setReuse(false);
-                input.current?.focus();
-              }}
-            />
-            <textarea
-              ref={input}
-              rows={1}
-              value={draft}
-              placeholder={t("ask")}
-              aria-label={t("ask")}
-              disabled={!configured}
-              onChange={(e) => {
-                setDraft(e.target.value);
-                autosize(e.target);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-                  e.preventDefault();
-                  void send(draft);
-                }
-              }}
-            />
-            <button
-              type="submit"
-              className={s.send}
-              aria-label={t("send")}
-              disabled={sending || !draft.trim() || !configured}
-            >
-              <Icon name="arrow" size={22} />
-            </button>
-          </div>
-        </form>
-      )}
-    </section>
+          </form>
+        )}
+      </section>
+      <CardsPane turns={chat?.turns ?? []} cards={cards} focusTurn={focusTurn} from={from} working={sending} />
+    </div>
   );
 }

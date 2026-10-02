@@ -302,3 +302,26 @@ export async function listTagNames(db: Db, userId: string): Promise<string[]> {
   const rows = await db.select({ name: tags.name }).from(tags).where(eq(tags.userId, userId));
   return rows.map((r) => r.name).sort((a, b) => a.localeCompare(b));
 }
+
+/** A Note as a Card preview shows it: its type, fields and full Deck name. */
+export type NoteCard = { id: string; noteType: NoteType; fields: NoteFields; deckName: string };
+
+/**
+ * The User's own Notes among these ids, for Card previews (the Assistant's
+ * Cards pane). Ids that are gone (deleted, or undone creations) are simply missing.
+ */
+export async function getNoteCards(
+  db: Db,
+  { userId, noteIds }: { userId: string; noteIds: readonly string[] }
+): Promise<NoteCard[]> {
+  if (noteIds.length === 0) return [];
+  const [rows, deckRows] = await Promise.all([
+    db
+      .select({ id: notes.id, noteType: notes.noteType, fields: notes.fields, deckId: notes.deckId })
+      .from(notes)
+      .where(and(eq(notes.userId, userId), inArray(notes.id, [...noteIds]))),
+    db.select({ id: decks.id, parentId: decks.parentId, name: decks.name }).from(decks).where(eq(decks.userId, userId)),
+  ]);
+  const names = buildFullNames(deckRows);
+  return rows.map((r) => ({ id: r.id, noteType: r.noteType, fields: r.fields, deckName: names.get(r.deckId) ?? "" }));
+}

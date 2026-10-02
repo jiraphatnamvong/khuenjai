@@ -6,7 +6,7 @@ import { getDb } from "@/db";
 import { SOURCE_BUCKET, createSourceUpload } from "@/lib/assistant/sources";
 import { getCurrentUser } from "@/lib/auth/session";
 import { decideSuggestion, getChatView, undoTurn, type ChatView } from "@/lib/data/assistant";
-import { NotFoundError } from "@/lib/data/notes";
+import { NotFoundError, getNoteCards, type NoteCard } from "@/lib/data/notes";
 
 // Like the other actions: check the User here and never redirect.
 
@@ -56,4 +56,12 @@ export async function createSourceUploadAction(): Promise<{ bucket: string; path
   if (!user) return null;
   const { path, token } = await createSourceUpload(user.id);
   return { bucket: SOURCE_BUCKET, path, token };
+}
+
+/** Card previews of the User's own Notes (the Cards pane), refreshed as the Assistant works. */
+export async function noteCardsAction(noteIds: string[]): Promise<NoteCard[] | null> {
+  const user = await getCurrentUser();
+  const parsed = z.array(z.uuid()).max(1000).safeParse(noteIds);
+  if (!user || !parsed.success) return null;
+  return getNoteCards(getDb(), { userId: user.id, noteIds: parsed.data });
 }
