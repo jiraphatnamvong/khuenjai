@@ -26,6 +26,11 @@ import { NOTE_TYPES, type NoteFields } from "@/lib/core/note-types";
 const id = () => uuid("id").primaryKey().defaultRandom();
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 const updatedAt = () => timestamp("updated_at", { withTimezone: true }).notNull().defaultNow();
+/**
+ * Bumped by 1 on every write to the row, by hand or by the Assistant, so Undo
+ * can tell whether the User changed it since (ADR 0006: a version, not `updated_at`).
+ */
+const version = () => integer("version").notNull().default(1);
 const userId = () =>
   uuid("user_id")
     .notNull()
@@ -68,6 +73,7 @@ export const decks = pgTable(
     name: text("name").notNull(),
     newPerDay: integer("new_per_day").notNull().default(20),
     reviewsPerDay: integer("reviews_per_day").notNull().default(200),
+    version: version(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -88,6 +94,7 @@ export const notes = pgTable(
     /** Plain text of the first field (Anki's "sfld"): the duplicate check, and Browse sorting later. */
     firstFieldText: text("first_field_text").notNull().default(""),
     ankiGuid: text("anki_guid"),
+    version: version(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -160,6 +167,7 @@ export const tags = pgTable(
     id: id(),
     userId: userId(),
     name: text("name").notNull(),
+    version: version(),
     createdAt: createdAt(),
   },
   (t) => [unique("tags_user_name").on(t.userId, t.name)]
@@ -205,4 +213,142 @@ export const noteMedia = pgTable(
       .references(() => media.id, { onDelete: "cascade" }),
   },
   (t) => [primaryKey({ columns: [t.noteId, t.mediaId] })]
+).enableRLS();
+
+/** A Chat between a User and the Assistant. */
+export const chats = pgTable(
+  "chats",
+  {
+    id: id(),
+    userId: userId(),
+    title: text("title"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("chats_user_updated").on(t.userId, t.updatedAt)]
+).enableRLS();
+
+export const TURN_STATUSES = ["running", "done", "error"] as const;
+
+/** One User request and everything the Assistant did for it. Undo works per turn. */
+export const chatTurns = pgTable(
+  "chat_turns",
+  {
+    id: id(),
+    chatId: uuid("chat_id")
+      .notNull()
+      .references(() => chats.id, { onDelete: "cascade" }),
+    userId: userId(),
+    status: text("status", { enum: TURN_STATUSES }).notNull().default("running"),
+    createdAt: createdAt(),
+    undoneAt: timestamp("undone_at", { withTimezone: true }),
+  },
+  (t) => [index("chat_turns_chat").on(t.chatId)]
+).enableRLS();
+
+/**
+ * The Chat transcript, append-only: `content` is the Claude API content-block
+ * array exactly as sent or received (the API refuses edited history).
+ */
+export const chatMessages = pgTable(
+  "chat_messages",
+  {
+    id: id(),
+    chatId: uuid("chat_id")
+      .notNull()
+      .references(() => chats.id, { onDelete: "cascade" }),
+    turnId: uuid("turn_id")
+      .notNull()
+      .references(() => chatTurns.id, { onDelete: "cascade" }),
+    userId: userId(),
+    seq: integer("seq").notNull(),
+    role: text("role", { enum: ["user", "assistant"] }).notNull(),
+    content: jsonb("content").$type<unknown[]>().notNull(),
+    model: text("model"),
+    inputTokens: integer("input_tokens").notNull().default(0),
+    outputTokens: integer("output_tokens").notNull().default(0),
+    cacheReadTokens: integer("cache_read_tokens").notNull().default(0),
+    cacheWriteTokens: integer("cache_write_tokens").notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [unique("chat_messages_chat_seq").on(t.chatId, t.seq), index("chat_messages_turn").on(t.turnId)]
+).enableRLS();
+
+export const CHANGE_KINDS = [
+  "create_note",
+  "edit_note",
+  "move_note",
+  "tag_note",
+  "create_deck",
+  "rename_deck",
+  "rename_tag",
+] as const;
+
+/**
+ * One change the Assistant made directly, with what it looked like before,
+ * so Undo can reverse it (ADR 0006). `before_version` / `after_version` are
+ * the target's version just before and just after the change.
+ */
+export const assistantChanges = pgTable(
+  "assistant_changes",
+  {
+    id: id(),
+    turnId: uuid("turn_id")
+      .notNull()
+      .references(() => chatTurns.id, { onDelete: "cascade" }),
+    userId: userId(),
+    seq: integer("seq").notNull(),
+    kind: text("kind", { enum: CHANGE_KINDS }).notNull(),
+    targetId: uuid("target_id").notNull(),
+    label: text("label").notNull(),
+    before: jsonb("before"),
+    beforeVersion: integer("before_version"),
+    afterVersion: integer("after_version"),
+    undoneAt: timestamp("undone_at", { withTimezone: true }),
+    skippedReason: text("skipped_reason"),
+  },
+  (t) => [unique("assistant_changes_turn_seq").on(t.turnId, t.seq)]
+).enableRLS();
+
+export const SUGGESTION_KINDS = ["delete_note", "delete_deck", "delete_tag"] as const;
+export const SUGGESTION_STATUSES = ["pending", "accepted", "rejected", "out_of_date"] as const;
+
+/**
+ * A Suggestion: a delete the Assistant offers and the User accepts or
+ * rejects. Accepting only runs while the target is unchanged since
+ * (`target_version`, and for a Deck the Notes it holds), else it is out of date.
+ */
+export const suggestions = pgTable(
+  "suggestions",
+  {
+    id: id(),
+    turnId: uuid("turn_id")
+      .notNull()
+      .references(() => chatTurns.id, { onDelete: "cascade" }),
+    userId: userId(),
+    kind: text("kind", { enum: SUGGESTION_KINDS }).notNull(),
+    targetId: uuid("target_id").notNull(),
+    targetVersion: integer("target_version").notNull(),
+    /** For a Deck: how many Notes it and its Subdecks held when suggested. */
+    targetNoteCount: integer("target_note_count"),
+    label: text("label").notNull(),
+    reason: text("reason"),
+    status: text("status", { enum: SUGGESTION_STATUSES }).notNull().default("pending"),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("suggestions_turn").on(t.turnId)]
+).enableRLS();
+
+/** Assistant requests and tokens per User per local day (the Usage Limit resets at local midnight). */
+export const assistantUsage = pgTable(
+  "assistant_usage",
+  {
+    userId: userId(),
+    day: text("day").notNull(),
+    requests: integer("requests").notNull().default(0),
+    inputTokens: integer("input_tokens").notNull().default(0),
+    outputTokens: integer("output_tokens").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.day] })]
 ).enableRLS();

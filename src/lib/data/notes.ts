@@ -17,6 +17,7 @@ import {
   type FieldName,
   type NoteFields,
   type NoteType,
+  wantsProduction,
 } from "@/lib/core";
 
 export class NotFoundError extends Error {}
@@ -28,7 +29,7 @@ export class MissingFieldsError extends Error {
   }
 }
 
-type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+export type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
 /**
  * Cleans and checks a Note's fields for saving: only its Note Type's fields,
@@ -115,11 +116,13 @@ export async function createNote(
 }
 
 /**
- * Saves an edited Note: its fields, Deck and Tags. The Note Type stays the
- * same (Anki changes it with a separate tool). Existing Cards keep their
- * schedules. For Vocabulary, ticking Production adds that Card as New, and
- * unticking it deletes that Card and its Review Log. Leaving `tags` out keeps
- * the Note's Tags as they are.
+ * Saves an edited Note: its fields, Deck and Tags, and bumps its version.
+ * Leaving `fields`, `deckId` or `tags` out keeps them as they are. The Note
+ * Type stays the same (Anki changes it with a separate tool). Existing Cards
+ * keep their schedules. For Vocabulary, ticking Production adds that Card as
+ * New, and unticking it deletes that Card and its Review Log, but only when
+ * `allowCardRemoval` (hand edits); otherwise Production stays ticked (ADR 0006:
+ * the Assistant never deletes a Card silently).
  */
 export async function updateNote(
   db: Db,
@@ -129,27 +132,42 @@ export async function updateNote(
     deckId,
     fields,
     tags: tagNames,
+    allowCardRemoval = true,
     now = new Date(),
-  }: { userId: string; noteId: string; deckId: string; fields: NoteFields; tags?: readonly string[]; now?: Date }
+  }: {
+    userId: string;
+    noteId: string;
+    deckId?: string;
+    fields?: NoteFields;
+    tags?: readonly string[];
+    allowCardRemoval?: boolean;
+    now?: Date;
+  }
 ) {
   return db.transaction(async (tx) => {
     const [note] = await tx
       .select()
       .from(notes)
-      .where(and(eq(notes.id, noteId), eq(notes.userId, userId)));
+      .where(and(eq(notes.id, noteId), eq(notes.userId, userId)))
+      .for("update");
     if (!note) throw new NotFoundError("Note not found.");
-    await assertDeck(tx, userId, deckId);
+    if (deckId !== undefined && deckId !== note.deckId) await assertDeck(tx, userId, deckId);
 
-    const { fields: clean, firstFieldText } = prepareFields(note.noteType, fields);
+    let wantedFields = fields ?? note.fields;
+    if (!allowCardRemoval && note.noteType === "vocabulary" && wantsProduction(note.fields) && !wantsProduction(wantedFields)) {
+      wantedFields = { ...wantedFields, add_production: note.fields.add_production };
+    }
+    const { fields: clean, firstFieldText } =
+      fields === undefined ? { fields: note.fields, firstFieldText: note.firstFieldText } : prepareFields(note.noteType, wantedFields);
     const [saved] = await tx
       .update(notes)
-      .set({ deckId, fields: clean, firstFieldText, updatedAt: now })
+      .set({ deckId: deckId ?? note.deckId, fields: clean, firstFieldText, updatedAt: now, version: sql`${notes.version} + 1` })
       .where(eq(notes.id, noteId))
       .returning();
 
     const wanted = new Set<number>(cardOrdsFor(note.noteType, clean));
     const have = await tx.select({ id: cards.id, ord: cards.ord }).from(cards).where(eq(cards.noteId, noteId));
-    const extra = have.filter((c) => !wanted.has(c.ord)).map((c) => c.id);
+    const extra = allowCardRemoval ? have.filter((c) => !wanted.has(c.ord)).map((c) => c.id) : [];
     if (extra.length > 0) await tx.delete(cards).where(inArray(cards.id, extra));
     const missing = [...wanted].filter((ord) => !have.some((c) => c.ord === ord));
     if (missing.length > 0) {

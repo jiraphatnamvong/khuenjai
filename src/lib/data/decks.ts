@@ -1,4 +1,4 @@
-import { and, eq, gte, isNull, sql } from "drizzle-orm";
+import { and, eq, gte, isNull, ne, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { cards, decks, notes, reviewLogs } from "@/db/schema";
 import {
@@ -6,12 +6,15 @@ import {
   countDoneToday,
   countStudyCards,
   deckAndSubdeckIds,
+  joinDeckName,
   parseDeckName,
   studyDay,
   CardState,
+  DECK_NAME_SEPARATOR,
   type DeckTreeNode,
   type StudyCounts,
 } from "@/lib/core";
+import { NotFoundError } from "./notes";
 
 type DeckRow = typeof decks.$inferSelect;
 
@@ -30,7 +33,31 @@ export type DeckWithCounts = DeckRow & { counts: StudyCounts; cardTotal: number;
  * Pass a transaction to create the Decks together with what goes into them.
  */
 export async function createDeckPath(db: Db, userId: string, fullName: string): Promise<DeckRow> {
-  const parts = parseDeckName(fullName);
+  return (await ensureDeckPath(db, userId, fullName)).deck;
+}
+
+/** A Deck with its full name as stored ("English::Adjectives"). */
+export type NamedDeck = { deck: DeckRow; fullName: string };
+
+/**
+ * createDeckPath that also returns the Deck's full name as stored and the
+ * Decks it created, top-level first (the Assistant records them for Undo).
+ */
+export async function ensureDeckPath(
+  db: Db,
+  userId: string,
+  fullName: string
+): Promise<NamedDeck & { created: NamedDeck[] }> {
+  return ensureParts(db, userId, parseDeckName(fullName));
+}
+
+async function ensureParts(
+  db: Db,
+  userId: string,
+  parts: readonly string[]
+): Promise<NamedDeck & { created: NamedDeck[] }> {
+  const created: NamedDeck[] = [];
+  const path: string[] = [];
   let parent: DeckRow | undefined;
   for (const name of parts) {
     const parentMatch = parent ? eq(decks.parentId, parent.id) : isNull(decks.parentId);
@@ -42,14 +69,100 @@ export async function createDeckPath(db: Db, userId: string, fullName: string): 
           .where(and(eq(decks.userId, userId), parentMatch, sql`lower(${decks.name}) = lower(${name})`))
           .limit(1)
       )[0];
-    // Two saves at once may both try to create the same Deck: the loser reuses the winner's.
-    parent =
-      (await find()) ??
-      (await db.insert(decks).values({ userId, parentId: parent?.id ?? null, name }).onConflictDoNothing().returning())[0] ??
-      (await find());
+    const found = await find();
+    if (found) {
+      parent = found;
+    } else {
+      // Two saves at once may both try to create the same Deck: the loser reuses the winner's.
+      const [inserted] = await db
+        .insert(decks)
+        .values({ userId, parentId: parent?.id ?? null, name })
+        .onConflictDoNothing()
+        .returning();
+      parent = inserted ?? (await find());
+      if (inserted) created.push({ deck: inserted, fullName: [...path, inserted.name].join(DECK_NAME_SEPARATOR) });
+    }
+    if (!parent) break;
+    path.push(parent.name);
   }
   if (!parent) throw new Error("A Deck name needs at least one part.");
-  return parent;
+  return { deck: parent, fullName: path.join(DECK_NAME_SEPARATOR), created };
+}
+
+/** Another Deck already has this name under the same parent. */
+export class DeckConflictError extends Error {}
+
+/**
+ * Renames a Deck to a new full name, which may also move it under another
+ * parent (missing parents are created) or to the top level. Its Subdecks and
+ * Notes go with it. Bumps the Deck's version. Refuses a name another Deck
+ * already has there (ignoring case) and a move into its own Subdeck.
+ */
+export async function renameDeck(
+  db: Db,
+  { userId, deckId, fullName, now = new Date() }: { userId: string; deckId: string; fullName: string; now?: Date }
+): Promise<NamedDeck & { created: NamedDeck[] }> {
+  const parts = parseDeckName(fullName);
+  return db.transaction(async (tx) => {
+    const all = await tx.select().from(decks).where(eq(decks.userId, userId));
+    const deck = all.find((d) => d.id === deckId);
+    if (!deck) throw new NotFoundError("Deck not found.");
+
+    const name = parts[parts.length - 1];
+    const parentParts = parts.slice(0, -1);
+    const inside = new Set(deckAndSubdeckIds(all, deckId));
+    // Walk the parent path first, so a move into its own Subdeck is refused before anything is created.
+    let parentId: string | null = null;
+    for (const part of parentParts) {
+      const next = all.find(
+        (d) => d.parentId === parentId && d.name.toLocaleLowerCase() === part.toLocaleLowerCase()
+      );
+      if (!next) break;
+      if (inside.has(next.id)) throw new DeckConflictError("A Deck can't move into itself or its own Subdecks.");
+      parentId = next.id;
+    }
+
+    const created: NamedDeck[] = [];
+    let parent: NamedDeck | null = null;
+    if (parentParts.length > 0) {
+      const ensured = await ensureParts(tx, userId, parentParts);
+      parent = ensured;
+      created.push(...ensured.created);
+    }
+    const newParentId = parent?.deck.id ?? null;
+
+    const [taken] = await tx
+      .select({ id: decks.id })
+      .from(decks)
+      .where(
+        and(
+          eq(decks.userId, userId),
+          newParentId ? eq(decks.parentId, newParentId) : isNull(decks.parentId),
+          sql`lower(${decks.name}) = lower(${name})`,
+          ne(decks.id, deckId)
+        )
+      )
+      .limit(1);
+    if (taken) {
+      throw new DeckConflictError(`A Deck named "${joinDeckName([...parentParts, name])}" already exists there.`);
+    }
+
+    const [saved] = await tx
+      .update(decks)
+      .set({ name, parentId: newParentId, updatedAt: now, version: sql`${decks.version} + 1` })
+      .where(eq(decks.id, deckId))
+      .returning();
+    return { deck: saved, fullName: parent ? `${parent.fullName}${DECK_NAME_SEPARATOR}${name}` : name, created };
+  });
+}
+
+/** Deletes a Deck with its Subdecks and all their Notes, Cards and Review Log. */
+export async function deleteDeck(db: Db, { userId, deckId }: { userId: string; deckId: string }): Promise<void> {
+  const deleted = await db
+    .delete(decks)
+    .where(and(eq(decks.id, deckId), eq(decks.userId, userId)))
+    .returning({ id: decks.id });
+  if (deleted.length === 0) throw new NotFoundError("Deck not found.");
 }
 
 /**
