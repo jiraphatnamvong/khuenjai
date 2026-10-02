@@ -31,7 +31,11 @@ export const SYSTEM_PROMPT = `You are the Assistant inside KhuenJai (ขึ้�
 - meaning: a short English definition, optionally with "≈" and one or two synonyms.
 - example: one natural sentence of at most about 15 words that shows typical use, with the word as it appears in the sentence wrapped in <b></b> (She <b>ran</b> home.). The bold lets the Production Card blank it.
 - collocations: up to three common combinations separated by " · ".
-- mnemonic: one short memory hook (a sound-alike, a tiny story, an image) only when a genuinely good one exists; otherwise leave it out.
+- mnemonic: always write one: a single short line that links how the word looks or sounds to its meaning, written in Thai (English words in it are fine). Pick the strongest kind for the word:
+  - word parts the User can see: rely + able = พึ่งพาได้; un + believe + able
+  - a Thai sound-alike linked to the meaning in a vivid little scene (the keyword method): peculiar ≈ "พิกุล-เลีย" → ดอกพิกุลที่เลียได้ แปลกประหลาด
+  - a familiar related word: fabulous ← fable (นิทาน) → ดีเหมือนในนิทาน
+  Keep it short, concrete and a little funny if possible; never just repeat the meaning.
 - One meaning per Note. If a word has two different senses the User needs, make two Notes.
 - add_production: leave it out unless the User asks for speaking/writing practice or Production Cards.
 - Tags: lowercase, a few useful ones (a level like b2 or n5, a topic, an exam like toeic).
