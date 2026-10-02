@@ -13,7 +13,12 @@ Decided in a requirements session on 2026-09-30.
 ## Content (the Anki model)
 
 - **Notes** generate **Cards** ([ADR 0001](adr/0001-notes-generate-cards.md)).
-- **Note Types**: "Basic" and "Basic (and reversed card)". Cloze comes later.
+- **Note Types**: "Basic", "Basic (and reversed card)" and "Vocabulary". Cloze comes later.
+- **Vocabulary** (decided 2026-10-02) has the fields Word, Part of speech, Pronunciation, Meaning (Thai), Meaning, Example, Collocations, Mnemonic and Image. Only Word and one of the two Meanings are required, and empty fields are not shown on the **Card**.
+  - It always makes a **Recognition** **Card**: the Word in front; the meanings first and largest on the back, then Pronunciation, Example, Collocations and Mnemonic.
+  - A "Also make a Production Card" checkbox, off by default and remembered from the last **Note** added, adds a **Production** **Card**: the meanings and the Example with the word blanked and its first letter shown in front, the full **Note** on the back. The blank covers the **bold** text in the Example, or the Word itself when nothing is bold.
+  - Pronunciation is written as respelling with the stressed part in capitals (FAB-yuh-lus) by default; the **User** can type anything, for example kana or pinyin.
+  - It exports to Anki as a **Note Type** with the same fields and both **Card** layouts.
 - **Decks** with **Subdecks** (`A::B::C`) and **Tags** on **Notes**.
 - **Media**: images in **Note** fields. Audio and text-to-speech come later.
 

@@ -29,8 +29,24 @@ The piece of content a **User** writes (fields such as Front and Back), from whi
 _Avoid_: Entry, fact
 
 **Note Type**:
-The rule that decides which fields a **Note** has and which **Cards** it generates; the first version has Anki's "Basic" and "Basic (and reversed card)".
+The rule that decides which fields a **Note** has and which **Cards** it generates; the first version has Anki's "Basic" and "Basic (and reversed card)", plus a built-in "Vocabulary" type (added 2026-10-02).
 _Avoid_: Model, template, card type
+
+**Vocabulary** (Note Type):
+A **Note Type** for learning a word, with the fields Word, Part of speech, Pronunciation, Meaning (Thai), Meaning, Example, Collocations, Mnemonic and Image. It always generates a **Recognition** **Card**, and a **Production** **Card** only when the **User** ticks it for that **Note**.
+_Avoid_: Word card, vocab card
+
+**Recognition**:
+The **Card** that shows the word and asks for its meaning.
+_Avoid_: Forward card, front card
+
+**Production**:
+The **Card** that shows the meaning and the Example with the word blanked, and asks for the word.
+_Avoid_: Reverse card, recall card
+
+**Mnemonic**:
+A field holding a short memory hook for the word (a similar sound, a story, an image).
+_Avoid_: Tip, trick, hint
 
 **Card**:
 One studiable question-and-answer generated from a **Note**, scheduled on its own.
