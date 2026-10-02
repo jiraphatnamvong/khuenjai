@@ -1,0 +1,482 @@
+/* Study Session (DESIGN.md): a ride along the Deck's line. */
+
+.study {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto auto auto 1fr auto;
+  background: var(--ground);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s3) var(--s4);
+  border-bottom: 1px solid var(--rule);
+  background: var(--panel);
+}
+.end {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 var(--s3) 0 var(--s2);
+  border-radius: var(--r-sign);
+  font-weight: 600;
+  font-size: var(--t-sm);
+  text-decoration: none;
+}
+.end:hover {
+  background: var(--panel-sunk);
+}
+.where {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  flex: 1;
+  min-width: 0;
+}
+.path {
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.path span {
+  color: var(--ink-3);
+  font-weight: 500;
+}
+
+/* Anki's three counts: New, Learning, Due; the current Card's kind underlined. */
+.counts {
+  display: inline-flex;
+  gap: var(--s3);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.counts span {
+  min-width: 2ch;
+  text-align: right;
+}
+.n {
+  color: var(--count-new);
+}
+.l {
+  color: var(--count-learn);
+}
+.d {
+  color: var(--count-due);
+}
+.zero {
+  color: var(--ink-3);
+  font-weight: 500;
+}
+.counts [data-cur] {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+/* Ride progress: the line with its stations and the train. */
+.ride {
+  display: grid;
+  gap: 6px;
+  padding: var(--s3) var(--s4) var(--s2);
+  overflow: clip;
+}
+.track {
+  position: relative;
+  height: 18px;
+}
+.track::before,
+.fill {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 6px;
+  height: var(--line-w);
+  border-radius: 3px;
+  background: var(--rule);
+}
+.fill {
+  background: var(--line);
+  transform-origin: left center;
+  transition: transform var(--dur) var(--ease-out);
+}
+.stops {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: space-between;
+}
+.stops i {
+  width: 10px;
+  height: 10px;
+  margin-top: 4px;
+  border-radius: var(--r-round);
+  background: var(--ground);
+  border: 2px solid var(--rule);
+  transition:
+    border-color var(--dur) var(--ease-out),
+    background var(--dur) var(--ease-out);
+}
+.stops i[data-passed] {
+  border-color: var(--line);
+  background: var(--line);
+}
+/* The train rides a box as wide as the stop-to-stop span; translateX(%) moves it. */
+.pos {
+  position: absolute;
+  inset: 0 5px;
+  transition: transform var(--dur) var(--ease-out);
+}
+.train {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 26px;
+  height: 18px;
+  margin-left: -13px;
+  border-radius: 5px;
+  background: var(--line);
+  box-shadow: 0 0 0 3px var(--ground);
+}
+.train::after {
+  content: "";
+  position: absolute;
+  inset: 5px 5px auto 5px;
+  height: 4px;
+  border-radius: 1px;
+  background: color-mix(in srgb, #fff 70%, transparent);
+}
+.meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--t-xs);
+  color: var(--ink-3);
+}
+
+.error {
+  margin: 0 var(--s4);
+  padding: var(--s2) var(--s3);
+  background: var(--notice);
+  color: var(--notice-ink);
+  border-radius: var(--r-sign);
+  font-size: var(--t-sm);
+}
+.error a {
+  font-weight: 700;
+}
+
+.stage {
+  display: grid;
+  place-items: center;
+  padding: var(--s3) var(--s4) var(--s4);
+  overflow: hidden;
+}
+
+/* The Edit button in the Card's sign strip. */
+.edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  margin-left: var(--s2);
+  padding: 0 var(--s2);
+  border-radius: var(--r-sign);
+  color: #fff;
+  font-size: var(--t-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+.edit:hover {
+  background: color-mix(in srgb, #000 16%, transparent);
+}
+
+/* Between Cards, while a saved Rating brings the next one back. */
+.waiting {
+  width: min(100%, 760px);
+  min-height: min(54dvh, 480px);
+  display: grid;
+  place-items: center;
+}
+.waitLine {
+  width: 72px;
+  height: var(--line-w);
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--line) 0 24px, var(--rule) 24px) no-repeat;
+  background-size: 100% 100%;
+  animation: wait 1.2s var(--ease-out) infinite;
+}
+@keyframes wait {
+  from {
+    background-position: -48px 0;
+  }
+  to {
+    background-position: 48px 0;
+  }
+}
+
+/* Answer area: sticky to the bottom on phones, inline under the Card on laptops. */
+.answer {
+  position: sticky;
+  bottom: 0;
+  padding: var(--s3) var(--s4) calc(var(--s3) + env(safe-area-inset-bottom));
+  background: var(--panel);
+  border-top: 1px solid var(--rule);
+}
+.answerInner {
+  max-width: 760px;
+  margin: 0 auto;
+}
+.reveal {
+  width: 100%;
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s3);
+  border: 0;
+  border-radius: var(--r-sign);
+  background: var(--ink);
+  color: var(--ground);
+}
+.reveal :global(.sign) {
+  align-items: center;
+}
+.reveal :global(.sign-s) {
+  color: color-mix(in srgb, var(--ground) 70%, transparent);
+}
+.reveal:active {
+  transform: translateY(1px);
+}
+.reveal:disabled {
+  opacity: 0.5;
+  cursor: progress;
+}
+
+.ratings {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--s2);
+}
+.rate {
+  --c: var(--good);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: 72px;
+  padding: var(--s2) var(--s1);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-sign);
+  background: var(--panel);
+  overflow: hidden;
+  transition:
+    background var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+.rate[data-r="1"] {
+  --c: var(--again);
+}
+.rate[data-r="2"] {
+  --c: var(--hard);
+}
+.rate[data-r="4"] {
+  --c: var(--easy);
+}
+.ivl {
+  font-size: var(--t-xs);
+  font-weight: 600;
+  color: var(--c);
+  min-height: 1.2em;
+}
+.rate :global(.sign) {
+  align-items: center;
+}
+.rate :global(.sign-p) {
+  color: var(--c);
+}
+.rate:hover {
+  background: color-mix(in srgb, var(--c) 8%, var(--panel));
+}
+.rate:active,
+.rate[data-pressed] {
+  background: var(--c);
+  border-color: var(--c);
+  color: #fff;
+}
+.rate:active :global(.sign-p),
+.rate[data-pressed] :global(.sign-p) {
+  color: #fff;
+}
+.rate:active .ivl,
+.rate:active :global(.sign-s),
+.rate[data-pressed] .ivl,
+.rate[data-pressed] :global(.sign-s) {
+  color: color-mix(in srgb, #fff 82%, transparent);
+}
+@media (hover: hover) and (pointer: fine) {
+  .rate kbd {
+    margin-top: 4px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .bar,
+  .ride {
+    padding-left: var(--s6);
+    padding-right: var(--s6);
+  }
+  .error {
+    margin: 0 var(--s6);
+  }
+  .stage {
+    padding: var(--s5) var(--s6);
+  }
+  .answer {
+    position: static;
+    padding: 0 var(--s6) var(--s6);
+    background: transparent;
+    border-top: 0;
+  }
+  .rate {
+    min-height: 84px;
+  }
+}
+
+/* ── End of the line ── */
+.arrive {
+  min-height: 100dvh;
+  display: grid;
+  /* A capped column: Thai has no spaces, so an auto column would grow to the whole sentence. */
+  grid-template-columns: minmax(0, 560px);
+  justify-content: center;
+  align-content: center;
+  padding: var(--s5) var(--s4);
+  background: var(--ground);
+}
+.arrivePanel {
+  --badge-ring: var(--board);
+  width: 100%;
+  max-width: 560px;
+  padding: var(--s5) var(--s4) var(--s4);
+  background: var(--board);
+  color: var(--board-ink);
+  border: 1px solid var(--board-edge);
+  border-radius: var(--r-sign);
+  box-shadow: var(--shadow-panel);
+}
+.arrivePanel :global(.sign-s) {
+  color: var(--board-ink-2);
+}
+.terminus {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  margin-bottom: var(--s4);
+}
+.terminusLine {
+  position: relative;
+  flex: 1;
+  height: var(--line-w);
+  border-radius: 3px;
+  background: var(--line);
+}
+.terminusLine::after {
+  content: "";
+  position: absolute;
+  right: -2px;
+  top: 50%;
+  width: 20px;
+  height: 20px;
+  margin-top: -10px;
+  border-radius: var(--r-round);
+  background: var(--board);
+  border: 4px solid var(--line);
+}
+.arriveTitle {
+  margin: 0;
+}
+.arriveTitle :global(.sign-p) {
+  font-size: var(--t-xl);
+  font-weight: 700;
+}
+.arriveDeck {
+  margin: var(--s1) 0 0;
+  color: var(--board-ink-2);
+}
+.ledRow {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--s3);
+  margin: var(--s3) 0 var(--s1);
+}
+.led {
+  display: block;
+  flex: none;
+  height: var(--t-led);
+  width: auto;
+}
+.led circle {
+  fill: var(--led-ghost);
+}
+.led circle[data-on] {
+  fill: var(--led);
+}
+.ledUnit {
+  padding-bottom: var(--s2);
+  font-size: var(--t-lg);
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: var(--s4) 0;
+  border-top: 1px solid var(--board-rule);
+  border-bottom: 1px solid var(--board-rule);
+}
+.stats div {
+  padding: var(--s3) var(--s2);
+}
+.stats div + div {
+  border-left: 1px solid var(--board-rule);
+}
+.stats dt {
+  font-size: var(--t-xs);
+  color: var(--board-ink-2);
+}
+.stats dd {
+  margin: 0;
+  font-size: var(--t-xl);
+  font-weight: 700;
+}
+.stats dd[data-again] {
+  color: var(--again);
+}
+.stats dd.small {
+  padding-top: 6px;
+  font-size: var(--t-md);
+}
+.nothing {
+  margin: var(--s4) 0;
+  color: var(--board-ink-2);
+}
+.arriveActions {
+  display: grid;
+  gap: var(--s2);
+}
+.plain {
+  display: grid;
+  place-items: center;
+  min-height: 52px;
+  border: 1px solid var(--board-rule);
+  border-radius: var(--r-sign);
+  color: var(--board-ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+.plain:hover {
+  background: var(--board-2);
+}

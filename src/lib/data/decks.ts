@@ -8,14 +8,19 @@ import {
   deckAndSubdeckIds,
   parseDeckName,
   studyDay,
-  type CardState,
+  CardState,
   type DeckTreeNode,
   type StudyCounts,
 } from "@/lib/core";
 
 type DeckRow = typeof decks.$inferSelect;
 
-export type DeckWithCounts = DeckRow & { counts: StudyCounts };
+/**
+ * A Deck with what Home shows: today's counts (after its daily limits), how
+ * many Cards it has in all (so an empty Deck isn't shown as done), and how
+ * many review Cards fall Due in tomorrow's study day. All include Subdecks.
+ */
+export type DeckWithCounts = DeckRow & { counts: StudyCounts; cardTotal: number; dueTomorrow: number };
 
 /**
  * Finds or creates every Deck along an Anki-style path ("Japanese::N5::Verbs")
@@ -81,10 +86,16 @@ export async function getDeckTree(
       .where(and(eq(reviewLogs.userId, userId), gte(reviewLogs.reviewedAt, day.start))),
   ]);
 
+  const tomorrow = studyDay(day.end, timeZone);
   const withCounts: DeckWithCounts[] = deckRows.map((deck) => {
     const inTree = new Set(deckAndSubdeckIds(deckRows, deck.id));
+    const deckCards = cardRows.filter((c) => inTree.has(c.deckId));
     return {
       ...deck,
+      cardTotal: deckCards.length,
+      dueTomorrow: deckCards.filter(
+        (c) => !c.suspended && c.state !== CardState.New && c.due >= tomorrow.start && c.due < tomorrow.end
+      ).length,
       counts: countStudyCards({
         cards: cardRows
           .filter((c) => inTree.has(c.deckId))

@@ -81,3 +81,71 @@ a {
   color: var(--ink-3);
   letter-spacing: 0.01em;
 }
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Scrollbars carry the palette too. */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--ink-3) 55%, transparent);
+  border: 3px solid var(--ground);
+  border-radius: var(--r-round);
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Line badge: a Deck's round code in its line colour (DESIGN.md). The ring
+   knocks the badge out of the line it sits on, in the surface's colour. */
+.line-badge {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-round);
+  background: var(--line);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.8125rem;
+  letter-spacing: 0.02em;
+  box-shadow: 0 0 0 3px var(--badge-ring, var(--panel));
+}
+.line-badge-sm {
+  width: 28px;
+  height: 28px;
+  font-size: 0.6875rem;
+}
+
+/* Keyboard labels: only where there is a keyboard (DESIGN.md). */
+kbd {
+  display: none;
+  font-family: var(--font);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1;
+  min-width: 20px;
+  padding: 3px 5px;
+  border-radius: 3px;
+  border: 1px solid currentColor;
+  opacity: 0.7;
+  text-align: center;
+}
+@media (hover: hover) and (pointer: fine) {
+  kbd {
+    display: inline-block;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 1ms !important;
+  }
+}

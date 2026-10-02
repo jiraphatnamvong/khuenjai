@@ -399,3 +399,23 @@ describe("fixes from the CTO review", () => {
     expect(await listDeckNames(db, ploy)).toEqual([]);
   });
 });
+
+describe("getDeckTree totals", () => {
+  it("counts all Cards and the review Cards Due in tomorrow's study day, Subdecks included", async () => {
+    const parent = await createDeckPath(db, ploy, "Japanese");
+    const sub = await createDeckPath(db, ploy, "Japanese::N5");
+    await createDeckPath(db, ploy, "Empty");
+    await addNotes(sub.id, [["猫", "แมว"], ["犬", "สุนัข"], ["本", "หนังสือ"]]);
+    const all = await db.select().from(cards);
+    // now is 10:00 Bangkok on 1 October; tomorrow's study day runs 04:00 2 Oct to 04:00 3 Oct.
+    await db.update(cards).set({ state: CardState.Review, due: new Date("2026-10-02T05:00:00Z") }).where(eq(cards.id, all[0].id));
+    await db.update(cards).set({ state: CardState.Review, due: new Date("2026-10-03T05:00:00Z") }).where(eq(cards.id, all[1].id));
+
+    const tree = await getDeckTree(db, { userId: ploy, timeZone, now });
+    const japanese = tree.find((n) => n.deck.id === parent.id)!;
+    expect(japanese.deck.cardTotal).toBe(3);
+    expect(japanese.deck.dueTomorrow).toBe(1);
+    expect(japanese.children[0].deck.cardTotal).toBe(3);
+    expect(tree.find((n) => n.deck.name === "Empty")!.deck.cardTotal).toBe(0);
+  });
+});

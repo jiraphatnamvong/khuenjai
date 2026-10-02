@@ -27,6 +27,13 @@ type Props = {
   /** Smaller type for the editor's preview. */
   compact?: boolean;
   empty?: string;
+  /** Shown as a white chip with Again-red text when the Note is a Leech. */
+  leechLabel?: string;
+  /** At the right of the sign strip, e.g. the Study Session's Edit button. */
+  action?: React.ReactNode;
+  /** The ride: the rated Card departs along the line, the next one arrives. */
+  anim?: "depart" | "arrive";
+  onAnimationEnd?: () => void;
 };
 
 function Part({ part, side }: { part: CardPart; side: "q" | "a" }) {
@@ -84,13 +91,34 @@ function Extras({ parts, labels }: { parts: CardPart[]; labels: Props["labels"] 
  * colour, a sign strip naming the station, and a window holding the question
  * and, once shown, the answer below a rule.
  */
-export function CardDoor({ line, station, noteTypeLabel, question, answer, labels, compact, empty }: Props) {
+export function CardDoor({
+  line,
+  station,
+  noteTypeLabel,
+  question,
+  answer,
+  labels,
+  compact,
+  empty,
+  leechLabel,
+  action,
+  anim,
+  onAnimationEnd,
+}: Props) {
   const blank = question.length === 0;
   return (
-    <article className={s.door} data-compact={compact ? "" : undefined} style={{ "--line": `var(${line})` } as React.CSSProperties}>
+    <article
+      className={s.door}
+      data-compact={compact ? "" : undefined}
+      data-anim={anim}
+      onAnimationEnd={onAnimationEnd}
+      style={{ "--line": `var(${line})` } as React.CSSProperties}
+    >
       <header className={s.strip}>
         <span className={s.station}>{station}</span>
         <span className={s.type}>{noteTypeLabel}</span>
+        {leechLabel && <span className={s.leech}>{leechLabel}</span>}
+        {action && <span className={s.action}>{action}</span>}
       </header>
       <div className={s.window}>
         <div className={s.body}>

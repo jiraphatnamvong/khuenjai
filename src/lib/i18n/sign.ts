@@ -12,5 +12,10 @@ export async function getSignTranslations(namespace: string) {
     getTranslations({ locale, namespace }),
     getTranslations({ locale: other, namespace }),
   ]);
-  return (key: string) => ({ primary: primary(key), secondary: secondary(key), otherLocale: other });
+  type Values = Parameters<typeof primary>[1];
+  return (key: string, values?: Values) => ({
+    primary: primary(key, values),
+    secondary: secondary(key, values),
+    otherLocale: other,
+  });
 }

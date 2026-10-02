@@ -1,0 +1,506 @@
+/* Home (DESIGN.md "The Platform Board"): the board, the route map, Study. */
+
+.home {
+  display: grid;
+  gap: var(--s5);
+  max-width: 1180px;
+  margin: 0 auto;
+  /* Room for the floating Study bar above the tab bar on phones. */
+  padding: var(--s4) var(--s4) calc(var(--s7) + 72px);
+}
+.left {
+  display: grid;
+  gap: var(--s4);
+  align-content: start;
+}
+@media (min-width: 1024px) {
+  .home {
+    align-items: start;
+    gap: var(--s6);
+    padding: var(--s6) var(--s6) var(--s7);
+  }
+}
+/* Two columns only when Home's own column is wide enough. */
+@container main (min-width: 900px) {
+  .home {
+    grid-template-columns: minmax(360px, 440px) minmax(0, 1fr);
+  }
+  .left {
+    position: sticky;
+    top: var(--s6);
+  }
+}
+
+/* ── Platform board ── */
+.board {
+  --badge-ring: var(--board);
+  background: var(--board);
+  color: var(--board-ink);
+  border: 1px solid var(--board-edge);
+  border-radius: var(--r-sign);
+  padding: var(--s4);
+  box-shadow: var(--shadow-panel);
+}
+.board :global(.sign-s) {
+  color: var(--board-ink-2);
+}
+@media (min-width: 1024px) {
+  .board {
+    padding: var(--s5);
+  }
+}
+.boardTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--s3);
+}
+.boardTitle {
+  margin: 0;
+  font-size: var(--t-md);
+}
+.boardDate {
+  font-size: var(--t-sm);
+  color: var(--board-ink-2);
+  text-align: right;
+}
+
+.ledRow {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--s3);
+  margin: var(--s2) 0 var(--s1);
+}
+/* LED numerals: drawn dot by dot, unlit dots stay faintly visible. */
+.led {
+  display: block;
+  flex: none;
+  height: var(--t-led);
+  width: auto;
+}
+.led circle {
+  fill: var(--led-ghost);
+}
+.led circle[data-on] {
+  fill: var(--led);
+}
+.ledUnit {
+  padding-bottom: var(--s2);
+  font-size: var(--t-lg);
+}
+
+.split {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1) var(--s4);
+  font-size: var(--t-sm);
+  color: var(--board-ink-2);
+}
+.split b {
+  color: var(--board-ink);
+  font-weight: 700;
+}
+.key {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  margin-right: 6px;
+  vertical-align: 1px;
+}
+
+.boardNext {
+  margin-top: var(--s4);
+  padding-top: var(--s4);
+  border-top: 1px solid var(--board-rule);
+  display: grid;
+  gap: var(--s3);
+}
+/* Departures: each Deck with Cards left, like the platform board's train list. */
+.departures {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s2);
+}
+.departure {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-width: 0;
+}
+.depName {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+  font-size: var(--t-lg);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.departure + .departure .depName {
+  font-weight: 500;
+  font-size: var(--t-md);
+  color: var(--board-ink-2);
+}
+/* Small counts stay in type: dot-matrix this small is too fine to read. */
+.depCount {
+  color: var(--led);
+  font-weight: 700;
+  font-size: var(--t-xl);
+  line-height: 1;
+}
+.departure + .departure .depCount {
+  font-size: var(--t-lg);
+}
+.departure + .departure :global(.line-badge) {
+  width: 28px;
+  height: 28px;
+  margin: 0 4px;
+  font-size: 0.6875rem;
+}
+.boardEmpty {
+  margin: var(--s3) 0 0;
+  color: var(--board-ink-2);
+  font-size: var(--t-sm);
+}
+.boardEmpty b {
+  color: var(--board-ink);
+}
+
+/* On phones the Study button floats in the dock instead. */
+.boardStudy {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .boardStudy {
+    display: block;
+  }
+}
+
+/* ── Study button ── */
+.study {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  width: 100%;
+  min-height: 60px;
+  padding: var(--s2) var(--s4);
+  background: var(--study-line, var(--line-kj));
+  color: var(--line-kj-ink);
+  border-radius: var(--r-sign);
+  text-decoration: none;
+  transition:
+    filter var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+.study :global(.sign-p) {
+  font-size: var(--t-lg);
+}
+.study :global(.sign-s) {
+  color: var(--line-kj-ink);
+  font-weight: 500;
+}
+.study:hover {
+  filter: brightness(1.08);
+}
+.study:active {
+  transform: translateY(1px);
+  filter: brightness(0.94);
+}
+.study:focus-visible {
+  outline-color: var(--led);
+}
+.study[data-floating] {
+  box-shadow: 0 10px 28px -10px rgba(20, 23, 28, 0.55);
+}
+.studyCount {
+  margin-left: auto;
+  padding: 2px var(--s2);
+  border-radius: var(--r-round);
+  background: color-mix(in srgb, #000 22%, transparent);
+  font-weight: 700;
+  font-size: var(--t-sm);
+}
+
+/* ── Route map ── */
+.routesHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s3);
+  margin-bottom: var(--s3);
+}
+.routesTitle {
+  margin: 0;
+  font-size: inherit;
+}
+.routesTitle :global(.sign-p) {
+  font-size: var(--t-xl);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.routes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--panel);
+  border-radius: var(--r-sign);
+  box-shadow: var(--shadow-panel);
+}
+.route {
+  position: relative;
+}
+.route + .route {
+  border-top: 1px solid var(--rule);
+}
+.routeHead {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s3) var(--s3) var(--s3) var(--s4);
+}
+/* The line leaves the badge as a short stub; unfolded, it runs on to the stations. */
+.routeHead::after {
+  content: "";
+  position: absolute;
+  left: calc(var(--s4) + 18px - var(--line-w) / 2);
+  top: 34px;
+  height: 40px;
+  width: var(--line-w);
+  background: var(--line);
+}
+.route:not([data-open]) .routeHead {
+  padding-bottom: 32px;
+}
+/* A terminal stop at the end of a folded line. */
+.route:not([data-open]) .routeHead::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  left: calc(var(--s4) + 18px - 7px);
+  top: 70px;
+  width: 14px;
+  height: 14px;
+  border-radius: var(--r-round);
+  background: var(--panel);
+  border: 3.5px solid var(--line);
+}
+.route[data-open] .routeHead::after {
+  height: auto;
+  bottom: 0;
+}
+.routeHead :global(.line-badge) {
+  position: relative;
+  z-index: 1;
+}
+.routeToggle {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+.routeName {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+  font-size: var(--t-lg);
+  line-height: var(--lh-tight);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chev {
+  flex: none;
+  color: var(--ink-3);
+  transition: transform var(--dur) var(--ease-out);
+}
+.route[data-open] .chev {
+  transform: rotate(180deg);
+}
+
+.counts {
+  display: inline-flex;
+  gap: var(--s3);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.counts span {
+  min-width: 2ch;
+  text-align: right;
+}
+.countNew {
+  color: var(--count-new);
+}
+.countDue {
+  color: var(--count-due);
+}
+.zero {
+  color: var(--ink-3);
+  font-weight: 500;
+}
+
+/* Go: a circle in the line colour (circles mean line). */
+.go {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--r-round);
+  background: var(--line);
+  color: #fff;
+  transition:
+    filter var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+.go[data-small] {
+  width: 40px;
+  height: 40px;
+}
+a.go:hover {
+  filter: brightness(1.1);
+}
+a.go:active {
+  transform: scale(0.94);
+  filter: brightness(0.9);
+}
+.go[aria-disabled] {
+  background: var(--panel-sunk);
+  color: var(--ink-3);
+  box-shadow: inset 0 0 0 1px var(--rule);
+}
+
+/* Subdecks unfold in place. */
+.stationsWrap {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--dur) var(--ease-out);
+}
+.route[data-open] .stationsWrap {
+  grid-template-rows: 1fr;
+}
+.stationsWrap > div {
+  overflow: hidden;
+}
+.stations {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0 0 var(--s3);
+}
+.stations::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--s4) + 18px - var(--line-w) / 2);
+  top: 0;
+  bottom: calc(var(--s3) + 26px);
+  width: var(--line-w);
+  background: var(--line);
+  border-radius: 0 0 3px 3px;
+}
+.station {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-height: 52px;
+  padding: var(--s1) var(--s3) var(--s1) calc(var(--s4) + 36px + var(--s3));
+}
+.stop {
+  position: absolute;
+  left: calc(var(--s4) + 18px - 8px);
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  margin-top: -8px;
+  border-radius: var(--r-round);
+  background: var(--panel);
+  border: 3.5px solid var(--line);
+}
+.stationName {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+.stationName small {
+  display: block;
+  font-size: var(--t-xs);
+  font-weight: 500;
+  color: var(--ink-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Done: struck through, the stop filled (printed-mark states). */
+.station[data-done] .stationName,
+.route[data-done] .routeName {
+  color: var(--ink-3);
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+.station[data-done] .stationName small {
+  text-decoration: none;
+}
+.station[data-done] .stop {
+  background: var(--line);
+}
+.doneMark {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--t-sm);
+  font-weight: 600;
+  color: var(--ink-3);
+}
+
+.legend {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--s4);
+  margin-top: var(--s2);
+  font-size: var(--t-xs);
+  color: var(--ink-3);
+}
+
+/* First run: no Decks yet. */
+.firstRun {
+  display: grid;
+  gap: var(--s3);
+  justify-items: start;
+  padding: var(--s5) var(--s4);
+  background: var(--panel);
+  border-radius: var(--r-sign);
+  box-shadow: var(--shadow-panel);
+}
+.firstRun h3 {
+  margin: 0;
+  font-size: var(--t-lg);
+}
+.firstRun p {
+  margin: 0;
+  max-width: 44ch;
+  color: var(--ink-2);
+}
+.firstRunAdd {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 var(--s4) 0 var(--s3);
+  border-radius: var(--r-sign);
+  background: var(--ink);
+  color: var(--ground);
+  font-weight: 700;
+  text-decoration: none;
+}

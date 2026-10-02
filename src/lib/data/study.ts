@@ -13,6 +13,7 @@ import {
   type CardPart,
   type CardSchedule,
   type CardState,
+  type NoteType,
   type Rating,
   type RatingPreview,
   type Scheduler,
@@ -27,6 +28,7 @@ export type StudyCard = {
   ord: number;
   state: CardState;
   deckId: string;
+  noteType: NoteType;
   question: CardPart[];
   answer: CardPart[];
   isLeech: boolean;
@@ -85,6 +87,7 @@ export async function getStudyQueue(
     ord: card.ord,
     state: card.state,
     deckId: note.deckId,
+    noteType: note.noteType,
     ...renderCard(note.noteType, note.fields, card.ord),
     isLeech: leeches.has(note.id),
     previews: scheduler.preview(toSchedule(card), now),

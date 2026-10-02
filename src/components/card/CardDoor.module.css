@@ -47,6 +47,54 @@
   opacity: 0.88;
   white-space: nowrap;
 }
+.leech {
+  padding: 0 6px;
+  border-radius: var(--r-sign);
+  background: #fff;
+  color: var(--again);
+  font-weight: 700;
+}
+.action {
+  display: flex;
+}
+
+/* The ride (DESIGN.md Motion): depart along the line axis, the next arrives. */
+.door[data-anim="depart"] {
+  animation: depart 200ms var(--ease-in) forwards;
+}
+.door[data-anim="arrive"] {
+  animation: arrive var(--dur) var(--ease-out);
+}
+@keyframes depart {
+  to {
+    transform: translateX(-56px);
+    opacity: 0;
+  }
+}
+@keyframes arrive {
+  from {
+    transform: translateX(72px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .door[data-anim="depart"] {
+    animation: fade-out 120ms linear forwards;
+  }
+  .door[data-anim="arrive"] {
+    animation: fade-in 120ms linear;
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
 
 .window {
   flex: 1;

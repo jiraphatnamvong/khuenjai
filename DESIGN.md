@@ -423,12 +423,13 @@ Board-black panel with the stacked-sign heading and date, the drawn LED Display 
 A 6px rule-coloured track with 10px stops, filled in the line colour as Cards are rated; passed stops fill solid. The train marker (26×18px in the line colour, 3px ground knockout, white window strip) moves one station per Rating (320ms ease-out). Caption meta beneath: Card n of total, and remaining.
 
 ### Card (platform-screen door, signature)
-Frame in the Deck's line colour (6px radius, 10px sides and bottom), a 44px sign strip in white text (Subdeck name, Note Type, Leech tag as a white chip with Again-red text, Edit with `E`), and a white window (3px radius) centring the front; the answer appears below a 1px rule as reading, meaning (headline) and second meaning. Pressing E edits the Note in place: fields get a 1px dashed outline, the focused field a 2px forget-me-not outline, and an edit bar with Save appears at the window's foot.
+Frame in the Deck's line colour (6px radius, 10px sides and bottom), a 44px sign strip in white text (Subdeck name, Note Type, Leech tag as a white chip with Again-red text, Edit with `E`), and a white window (3px radius) centring the front; the answer appears below a 1px rule as reading, meaning (headline) and second meaning. Pressing E edits the Note in place: fields get a 1px dashed outline, the focused field a 2px forget-me-not outline, and an edit bar with Save appears at the window's foot. (Built so far, 2026-10-02: E opens the Edit Note screen and returns to the Study Session; editing in place on the Card comes later, since Vocabulary Notes have nine fields.) A Vocabulary Card shows its meaning first and largest on the back, then Pronunciation, and the Example, Collocations and Mnemonic as a labelled list under a rule, the Mnemonic marked with the forget-me-not; a Production Card shows the blank as the hint letter on a 2px underline.
 
 ### Navigation
 - **Phone tab bar**: four entries (Home, Browse, Assistant, Settings) with 22px stroke icons and caption labels in ink-3; current is ink, 700, with a 3px ink bar on the top edge.
 - **Laptop rail**: 248px panel with emblem and wordmark, station-sign nav items (52px, stacked sign, 4px radius; hover sunk; current filled ink with ground text), language switch and account at the foot.
-- Browse and Settings are nav entries only so far.
+- Browse and the Assistant show as "Coming soon" entries (ink-3, not links) until they are built. Settings holds the language switch and the account with Sign out.
+- **Add** is an ink button in the phone top bar and at the top of the laptop rail (key `A`).
 
 ### Notice
 Notice-cream block, 4px radius, 16px padding, a stroke icon beside a stacked-sign heading, body in label size and a bold action link with an arrow.

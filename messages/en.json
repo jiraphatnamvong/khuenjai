@@ -23,12 +23,25 @@
     }
   },
   "home": {
-    "title": "Home",
-    "signedInAs": "Signed in as {email}",
-    "admin": "Admin",
-    "comingSoon": "Decks and studying are coming next.",
     "signOut": "Sign out",
-    "add": "Add"
+    "title": "Home",
+    "dueToday": "To study today",
+    "cards": "cards",
+    "cardsCount": "{count, plural, one {# card} other {# cards}}",
+    "new": "New",
+    "due": "Due",
+    "aboutMin": "about {min} min",
+    "nextUp": "Next up",
+    "studyDeck": "Study {deck}",
+    "myDecks": "My Decks",
+    "done": "Done",
+    "empty": "Empty",
+    "allDone": "All done for today",
+    "allDoneMsg": "{count, plural, =0 {Nothing is Due tomorrow yet.} one {# Card is Due tomorrow.} other {# Cards are Due tomorrow.}}",
+    "showSubdecks": "Show Subdecks of {deck}",
+    "noDecksTitle": "No Decks yet",
+    "noDecksMsg": "Add your first Note and its Deck is created with it, like English::Adjectives.",
+    "addFirst": "Add a Note"
   },
   "note": {
     "addTitle": "Add",
@@ -114,5 +127,56 @@
     "cancel": "Cancel",
     "shortcutAdd": "Ctrl+Enter",
     "signedOut": "You’ve been signed out. Sign in again in another tab, then press Add or Save; what you typed is kept here."
+  },
+  "shell": {
+    "home": "Home",
+    "browse": "Browse",
+    "assistant": "Assistant",
+    "settings": "Settings",
+    "menu": "Main menu",
+    "language": "Language",
+    "add": "Add",
+    "soon": "Coming soon"
+  },
+  "study": {
+    "end": "End",
+    "showAnswer": "Show answer",
+    "again": "Again",
+    "hard": "Hard",
+    "good": "Good",
+    "easy": "Easy",
+    "rating": "Rating",
+    "edit": "Edit",
+    "cardOf": "Card {n} of {total}",
+    "left": "{count} left",
+    "new": "New",
+    "learning": "Learning",
+    "due": "Due",
+    "arrived": "End of the line",
+    "studied": "Studied",
+    "time": "Time",
+    "againCount": "Again",
+    "minutes": "{count} min",
+    "nextDue": "Next Due",
+    "tomorrowN": "{count, plural, =0 {Nothing tomorrow} one {Tomorrow, # card} other {Tomorrow, # cards}}",
+    "backHome": "Back to Home",
+    "nothingDue": "Nothing is Due in this Deck right now.",
+    "failed": "Couldn’t save that Rating. Check your connection; it will be shown again.",
+    "signedOut": "You’ve been signed out. Sign in again to keep studying.",
+    "ivl": {
+      "minutes": "{n}m",
+      "hours": "{n}h",
+      "days": "{n}d",
+      "months": "{n}mo",
+      "years": "{n}y"
+    },
+    "signIn": "Sign in"
+  },
+  "settings": {
+    "title": "Settings",
+    "account": "Account",
+    "language": "Language",
+    "languageHelp": "Menus switch at once; the Assistant answers in the language you write in.",
+    "signOut": "Sign out"
   }
 }

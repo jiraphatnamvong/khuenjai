@@ -15,6 +15,29 @@ const PATHS = {
   bold: <path d="M7 5h6a3.5 3.5 0 0 1 0 7H7zM7 12h7a3.5 3.5 0 0 1 0 7H7z" strokeWidth="2.2" />,
   italic: <path d="M10 5h8M6 19h8M14 5l-4 14" />,
   trash: <path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 12.5h9l1-12.5M10 11v5M14 11v5" />,
+  home: <path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z" />,
+  browse: (
+    <>
+      <path d="M4 6h9M4 11h6M4 16h5" />
+      <circle cx="16" cy="14" r="3.5" />
+      <path d="m18.6 16.6 2.4 2.4" />
+    </>
+  ),
+  assistant: (
+    <>
+      <path d="M5 4.5h14a1 1 0 0 1 1 1V15a1 1 0 0 1-1 1h-7.5L7 20v-4H5a1 1 0 0 1-1-1V5.5a1 1 0 0 1 1-1z" />
+      <path d="M8.5 10.3h.01M12 10.3h.01M15.5 10.3h.01" strokeWidth="2.4" />
+    </>
+  ),
+  settings: (
+    <>
+      <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
+      <circle cx="15" cy="7" r="2" />
+      <circle cx="9" cy="17" r="2" />
+    </>
+  ),
+  play: <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" />,
+  signOut: <path d="M14 4.5h4a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-4M10 8l-4 4 4 4M6 12h9" />,
 } as const;
 
 export type IconName = keyof typeof PATHS;

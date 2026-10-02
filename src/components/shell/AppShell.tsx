@@ -1,0 +1,120 @@
+import Link from "next/link";
+import { getTranslations } from "next-intl/server";
+import { Emblem } from "@/components/Emblem";
+import { Icon, type IconName } from "@/components/Icon";
+import { Sign } from "@/components/Sign";
+import type { CurrentUser } from "@/lib/auth/session";
+import { getSignTranslations } from "@/lib/i18n/sign";
+import { LangSwitch } from "./LangSwitch";
+import s from "./AppShell.module.css";
+
+type Section = "home" | "browse" | "assistant" | "settings";
+
+/** Browse and the Assistant come later; until then they show as signs that are not open yet. */
+const NAV: { key: Section; icon: IconName; href?: string }[] = [
+  { key: "home", icon: "home", href: "/" },
+  { key: "browse", icon: "browse" },
+  { key: "assistant", icon: "assistant" },
+  { key: "settings", icon: "settings", href: "/settings" },
+];
+
+function Brand() {
+  return (
+    <Link href="/" className={s.brand}>
+      <Emblem size={30} />
+      <span className={s.brandName}>
+        <b lang="th">ขึ้นใจ</b>
+        <small lang="en">KhuenJai</small>
+      </span>
+    </Link>
+  );
+}
+
+/**
+ * The app frame (DESIGN.md Layout). Phones: sticky top bar, content, a
+ * four-entry tab bar, and an optional dock (the Study button) above it.
+ * From 1024px: a 248px station-sign rail on the left instead.
+ */
+export async function AppShell({
+  current,
+  user,
+  dock,
+  children,
+}: {
+  current: Section;
+  user: CurrentUser;
+  dock?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  const t = await getTranslations("shell");
+  const sign = await getSignTranslations("shell");
+  const initial = (user.name ?? user.email).trim().charAt(0).toLocaleUpperCase();
+
+  return (
+    <div className={s.app}>
+      <header className={s.topbar}>
+        <Brand />
+        <Link href="/notes/new" className={s.add}>
+          <Icon name="plus" size={20} />
+          {t("add")}
+        </Link>
+        <LangSwitch label={t("language")} />
+      </header>
+
+      <aside className={s.rail}>
+        <Brand />
+        <Link href="/notes/new" className={s.railAdd}>
+          <Icon name="plus" size={20} />
+          <span>{t("add")}</span>
+          <kbd>A</kbd>
+        </Link>
+        <nav className={s.railNav} aria-label={t("menu")}>
+          {NAV.map(({ key, icon, href }) =>
+            href ? (
+              <Link key={key} href={href} className={s.railItem} aria-current={key === current ? "page" : undefined}>
+                <Icon name={icon} size={22} />
+                <Sign {...sign(key)} />
+              </Link>
+            ) : (
+              <span key={key} className={s.railItem} aria-disabled="true" title={t("soon")}>
+                <Icon name={icon} size={22} />
+                <Sign {...sign(key)} />
+                <small className={s.soon}>{t("soon")}</small>
+              </span>
+            )
+          )}
+        </nav>
+        <div className={s.railFoot}>
+          <LangSwitch label={t("language")} className={s.railLang} />
+          <span className={s.avatar} aria-hidden="true">
+            {initial}
+          </span>
+          <span className={s.who}>
+            {user.name ?? user.email}
+            {user.name && <small>{user.email}</small>}
+          </span>
+        </div>
+      </aside>
+
+      <main className={s.main}>{children}</main>
+
+      {dock && <div className={s.dock}>{dock}</div>}
+
+      <nav className={s.tabbar} aria-label={t("menu")}>
+        {NAV.map(({ key, icon, href }) =>
+          href ? (
+            <Link key={key} href={href} className={s.tab} aria-current={key === current ? "page" : undefined}>
+              <Icon name={icon} size={22} />
+              <span>{t(key)}</span>
+            </Link>
+          ) : (
+            <span key={key} className={s.tab} aria-disabled="true" title={t("soon")}>
+              <Icon name={icon} size={22} />
+              <span>{t(key)}</span>
+            </span>
+          )
+        )}
+      </nav>
+    </div>
+  );
+}

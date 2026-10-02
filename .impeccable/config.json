@@ -26,6 +26,36 @@
         "value": "0.6875rem",
         "createdAt": "2026-10-02T08:14:10.676Z",
         "reason": "Claude: DESIGN.md Keyboard labels and small Line badge specs set kbd chips and 28px badges at 0.6875rem"
+      },
+      {
+        "rule": "design-system-radius",
+        "value": "2px",
+        "createdAt": "2026-10-02T08:34:01.084Z",
+        "reason": "Claude: prototype app.css .dot-key, ported verbatim (count colour keys)"
+      },
+      {
+        "rule": "design-system-radius",
+        "value": "5px",
+        "createdAt": "2026-10-02T08:34:01.154Z",
+        "reason": "Claude: DESIGN.md Shapes, train marker is a 26x18px rounded block (prototype .ride-train 5px)"
+      },
+      {
+        "rule": "design-system-radius",
+        "value": "1px",
+        "createdAt": "2026-10-02T08:34:01.225Z",
+        "reason": "Claude: prototype .ride-train window strip, ported verbatim"
+      },
+      {
+        "rule": "design-system-color",
+        "value": "#000",
+        "createdAt": "2026-10-02T08:34:01.295Z",
+        "reason": "Claude: only inside color-mix to darken a line colour (prototype count pill and Edit hover)"
+      },
+      {
+        "rule": "design-system-font-size",
+        "value": "0.8125rem",
+        "createdAt": "2026-10-02T08:34:01.364Z",
+        "reason": "Claude: DESIGN.md Line badge spec, white two-letter code at 0.8125rem"
       }
     ]
   }
