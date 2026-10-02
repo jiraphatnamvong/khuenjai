@@ -183,7 +183,8 @@ export const noteTags = pgTable(
       .notNull()
       .references(() => tags.id, { onDelete: "cascade" }),
   },
-  (t) => [primaryKey({ columns: [t.noteId, t.tagId] })]
+  // tag_id alone is indexed for Tag counts, Tag rename and delete, and the cascade.
+  (t) => [primaryKey({ columns: [t.noteId, t.tagId] }), index("note_tags_tag").on(t.tagId)]
 ).enableRLS();
 
 /** Media: an image in a Note's fields, stored once per User (by SHA-256) in private Storage. */

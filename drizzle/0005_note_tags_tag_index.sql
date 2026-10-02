@@ -1,0 +1,1 @@
+CREATE INDEX "note_tags_tag" ON "note_tags" USING btree ("tag_id");
