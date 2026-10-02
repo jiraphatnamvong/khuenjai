@@ -293,7 +293,7 @@ The rest of the system is enamel signage: cool enamel-white ground, white sign p
 State is printed, not glowing: marks are thin at rest, filled solid when pressed, and struck through with a 2px line when done. Motion is one authored moment, the rated Card departing along the line axis while the next one arrives. The system rejects the category default of a white list of rounded deck cards with a green progress ring.
 
 **Key Characteristics:**
-- One dark LED platform board per screen at most (the Suggestion board is the single permitted second, beside Home); its big numeral drawn as amber 5×7 dot-matrix with dim unlit dots.
+- One dark LED platform board per screen at most (the Assistant's changes boards are the permitted exception, beside Home); its big numeral drawn as amber 5×7 dot-matrix with dim unlit dots.
 - Decks as lines: round code badges, 6px route lines, hollow station stops that fill when done.
 - The Card as a platform-screen door in the Deck's line colour.
 - Bilingual stacked signs: chosen language large, the other small beneath.
@@ -313,7 +313,7 @@ A cool, near-neutral enamel palette carrying saturated transit line colours and 
 
 ### Tertiary
 - **Platform LED Amber** (led): the lit dots of the drawn dot-matrix numerals, the departure-list counts on the platform board, and the focus ring on the board's Study button. Its ghost (led-ghost) fills the unlit dots of each drawn digit.
-- **Board Black** (board, board-2, board-rule, board-ink, board-ink-2): the LED platform board on Home, the end-of-line panel and the Assistant's Suggestion board. It stays dark in both themes.
+- **Board Black** (board, board-2, board-rule, board-ink, board-ink-2): the LED platform board on Home, the end-of-line panel and the Assistant's changes board. It stays dark in both themes.
 - **Board Marks** (board-good, board-bad): a light signal green and a light signal red, used only on a board surface for Suggestion marks: the ✓ stroke and its fill as an accept lands, the printed "Accepted" (board-good) and "Rejected" (board-bad). Shared by both themes, because the board is dark in both.
 
 ### Neutral
@@ -443,20 +443,16 @@ Notice-cream block, 4px radius, 16px padding, a stroke icon beside a stacked-sig
 - **Composer:** a 1px ink-outlined row (`rule-strong`) holding attach (clip icon, 44px, ink-2), an autosizing textarea and send as a 44px forget-me-not square with 4px corners (not a circle: it is a control, not a line thing). Focus puts a 2px forget-me-not outline around the whole row. Chips sit above the row.
 - **Usage Limit reached:** the Notice component, square to the panel edge (0 radius, 1px rule on top), replaces the composer; the thread stays readable.
 
-### Suggestion board (signature)
-
-> **Needs a redesign (2026-10-02, [ADR 0006](docs/adr/0006-assistant-acts-directly-with-undo.md)).** The Assistant now makes changes directly, so most rows become a done list ("✓ Moved 300 Notes") with one **Undo** for the reply. Only delete Suggestions keep ✕ / ✓ and accept/reject. The spec below describes the old accept-each-row board and is kept for its look (board colours, rows, Board Marks) until the redesign.
-The Assistant's reply is a departure board of Suggestions: board-black, 4px corners, board-edge in dark theme, the panel shadow.
-- **Head:** stacked sign (Suggestions) at left; at right the waiting count as an amber Board Count (Anuphan 700, 1.75rem, tabular) with "waiting" in board-ink-2. No drawn LED numeral on this board.
-- **Meta line** (caption, board-ink-2): the destination shown once, "Into **Deck::Subdeck**" (the most common station), the accepted/rejected tally, and on fine pointers the key chips J K move, A accept, R reject, E edit.
-- **Rows:** a 52px / 1fr / auto grid separated by board-rule lines. Column one is the kind tag (New / Edit) as a printed outline mark (1px board-ink-2, 4px, caption 700). Line one is a 22px Deck line badge and the Front in the Card's language face (Title Small, 600); line two is the Back in board-ink-2, wrapping to two lines rather than truncating. Only a row going to a different station than the meta line prefixes its Subdeck in bold. Focus on a row washes it board-2; the row's focus ring is amber.
-- **Actions:** ✕ and ✓ as 44px outline squares (4px corners, since circles mean line) with a 45% board-ink-2 edge. ✕ is board-ink; ✓ is stroked in board-good. The ✓ fills with board-good (icon turns board) only as the accept lands (140ms, 0 under reduced motion), then the actions give way to a printed "✓ Accepted" in board-good or "Rejected" in board-bad (label size, 700).
-- **Handled rows** step back by colour, not opacity: Front and kind tag go to board-ink-2, the tag edge to board-rule. Rejected rows strike the word and the Back with a 2px line; the Deck badge is never struck.
-- **In-place editor:** tapping a waiting row opens it full-bleed onto a light panel, square to the board (no radius). An optional why-note uses the Notice colours; fields Front (Card language face), Back, Deck (Deck::Subdeck select) and Tags are 44px sunk-panel inputs with a 1px rule and a 2px forget-me-not focus outline; a caption line names the Note Type; Cancel (ghost) and "Save and accept" (Save) sit right. While open, the row's ✕ and ✓ are removed.
-- **All handled:** once nothing is waiting, a footer below a board-rule line states the tally and offers the Study button for the new Cards' Deck::Subdeck.
+### Changes board (signature)
+Redesigned 2026-10-02 for [ADR 0006](docs/adr/0006-assistant-acts-directly-with-undo.md): the Assistant makes changes itself, so its reply ends with a departure board of what it changed, grouped, with one Undo. Board-black, 4px corners, board-edge in dark theme, the panel shadow.
+- **Head:** "Changes" (700) at left; at right the number of changes and Suggestions as an amber Board Count (Anuphan 700, 1.75rem, tabular). No drawn LED numeral on this board.
+- **Change rows,** one per kind in the order they happened ("Added 20 Notes", "Created 1 Deck", "Moved 30 Notes"): a 28px / 1fr / auto grid separated by board-rule lines. Column one is a 24px printed outline square with a ✓ stroked in board-good. The title is 700; below it, until opened, a two-line preview of the items' labels in board-ink-2 joined by " · " (wraps, never truncates mid-word). The whole row is a button with a chevron: open, it lists every item below a board-rule line, Notes as links to the Note editor.
+- **Delete Suggestions** come after the changes, marked with a bin in the same printed square: "Delete Note: fabulus" and the Assistant's one-line reason, with **Keep** and **Delete** as 40px outline buttons (Delete in board-bad). Decided, they print "Deleted" (board-bad, the target struck through), "Kept" (board-good) or "Changed since, not deleted".
+- **Footer:** **Undo all**, a full-width 48px plain board button (1px board-rule edge, board-2 on hover). After an Undo it prints "✓ Undone" in board-ink-2, the undone rows strike through with a 2px line, and anything Undo kept is listed with its reason ("you edited it since").
+- The board appears under the reply only when the request changed something.
 
 ### Keyboard labels
-`kbd` chips (0.6875rem, 700, 1px currentColor outline, 3px radius, 70% opacity) are shown only on hover-capable fine-pointer devices. Keys: Space shows the answer and rates Good, 1–4 rate, E edits the Note in place, Esc ends the Study Session; on the Suggestion board J/K move, A accepts, R rejects, E edits.
+`kbd` chips (0.6875rem, 700, 1px currentColor outline, 3px radius, 70% opacity) are shown only on hover-capable fine-pointer devices. Keys: Space shows the answer and rates Good, 1–4 rate, E edits the Note in place, Esc ends the Study Session.
 
 ### Motion
 One authored moment: on a Rating the Card departs along the line axis (translateX(-56px) with fade, 200ms ease-in `cubic-bezier(0.55, 0, 1, 0.45)`) and the next arrives from the other side (translateX(72px) with fade, 320ms ease-out `cubic-bezier(0.16, 1, 0.3, 1)`), no overshoot, while the train moves one station. State transitions elsewhere use 160ms ease-out. A reply's Suggestion rows arrive like a board filling in: each drops in from translateY(-8px) with a fade, 360ms ease-out, staggered 40ms per row, single axis, no overshoot. Reduced motion replaces the ride with 120ms fades, shortens transitions to 1ms, drops the row arrival entirely and holds the writing train still.
@@ -477,7 +473,7 @@ One authored moment: on a Rating the Card departs along the line axis (translate
 - **Don't** add a line colour that cannot carry white text at 4.5:1.
 - **Don't** set dot-matrix numerals in a font, draw them below LED Display size, or use amber anywhere off a board surface.
 - **Don't** use Rating or count colours as decoration or for other meanings.
-- **Don't** introduce a second dark board-style surface on a screen that already has one. The one exception is the Suggestion board, allowed beside the Home platform board when the Assistant panel docks; it carries no drawn LED numeral (its waiting count is an amber Board Count). No other second board.
+- **Don't** introduce a second dark board-style surface on a screen that already has one. The one exception is the Assistant's changes board, allowed beside the Home platform board when the Assistant panel docks; it carries no drawn LED numeral (its count is an amber Board Count). No other second board.
 - **Don't** use board-good or board-bad off a board surface, as Ratings, or in place of Anki's Again and Good colours.
 - **Don't** render Chat messages as bubbles; they are signage rows with a speaker label.
 - **Don't** add elevation levels beyond the single panel shadow.
