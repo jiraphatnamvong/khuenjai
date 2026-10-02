@@ -43,7 +43,8 @@ export async function AppShell({
   children,
 }: {
   current: Section;
-  user: CurrentUser;
+  /** null while a page is loading (its skeleton): the account shows as a blank placeholder. */
+  user: CurrentUser | null;
   dock?: React.ReactNode;
   /** The Assistant panel: a third column on laptops; on phones it replaces the top bar and content. */
   panel?: React.ReactNode;
@@ -51,7 +52,7 @@ export async function AppShell({
 }) {
   const t = await getTranslations("shell");
   const sign = await getSignTranslations("shell");
-  const initial = (user.name ?? user.email).trim().charAt(0).toLocaleUpperCase();
+  const initial = user ? (user.name ?? user.email).trim().charAt(0).toLocaleUpperCase() : "";
 
   return (
     <div className={s.app} data-panel={panel ? "" : undefined}>
@@ -92,10 +93,12 @@ export async function AppShell({
           <span className={s.avatar} aria-hidden="true">
             {initial}
           </span>
-          <span className={s.who}>
-            {user.name ?? user.email}
-            {user.name && <small>{user.email}</small>}
-          </span>
+          {user && (
+            <span className={s.who}>
+              {user.name ?? user.email}
+              {user.name && <small>{user.email}</small>}
+            </span>
+          )}
         </div>
       </aside>
 
