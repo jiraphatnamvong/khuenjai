@@ -1,12 +1,25 @@
 /** Pure core logic: no UI, no database, no system clock. */
 
 export {
+  ADD_PRODUCTION,
   NOTE_TYPES,
+  NOTE_TYPE_FIELDS,
+  blankExample,
+  blankFor,
   cardOrdsFor,
+  exampleHasBlank,
+  fieldText,
+  fieldsOf,
+  firstField,
   generatesOrd,
   isNoteType,
+  missingFields,
+  normalizeNoteFields,
   renderCard,
+  wantsProduction,
   type CardOrd,
+  type CardPart,
+  type FieldName,
   type NoteFields,
   type NoteType,
   type RenderedCard,
@@ -74,3 +87,5 @@ export {
 } from "./study-queue";
 
 export { ALLOWED_FIELD_TAGS, isAllowedMediaSrc, sanitizeFieldHtml, sanitizeNoteFields } from "./sanitize";
+
+export { normalizeTagName, normalizeTagNames } from "./tags";

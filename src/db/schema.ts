@@ -81,12 +81,15 @@ export const notes = pgTable(
       .references(() => decks.id, { onDelete: "cascade" }),
     noteType: text("note_type", { enum: NOTE_TYPES }).notNull(),
     fields: jsonb("fields").$type<NoteFields>().notNull(),
+    /** Plain text of the first field (Anki's "sfld"): the duplicate check, and Browse sorting later. */
+    firstFieldText: text("first_field_text").notNull().default(""),
     ankiGuid: text("anki_guid"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (t) => [
     index("notes_user_deck").on(t.userId, t.deckId),
+    index("notes_user_first_field").on(t.userId, sql`lower(${t.firstFieldText})`),
     uniqueIndex("notes_user_anki_guid").on(t.userId, t.ankiGuid).where(sql`${t.ankiGuid} is not null`),
   ]
 ).enableRLS();

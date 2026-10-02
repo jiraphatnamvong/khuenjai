@@ -10,6 +10,7 @@ import {
   renderCard,
   reviewMadeLeech,
   studyDay,
+  type CardPart,
   type CardSchedule,
   type CardState,
   type Rating,
@@ -26,8 +27,8 @@ export type StudyCard = {
   ord: number;
   state: CardState;
   deckId: string;
-  question: string;
-  answer: string;
+  question: CardPart[];
+  answer: CardPart[];
   isLeech: boolean;
   previews: RatingPreview[];
 };

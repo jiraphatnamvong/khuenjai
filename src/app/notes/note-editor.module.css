@@ -1,0 +1,606 @@
+/* Add / Edit Note (DESIGN.md): signage labels, 4px corners, 1px rules,
+   the Card door as a live preview. Phone first; the preview moves into its
+   own column at 1024px. */
+
+.layout {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: var(--s4) var(--s4) 0;
+  display: grid;
+  gap: var(--s6);
+}
+@media (min-width: 1024px) {
+  .layout {
+    grid-template-columns: minmax(0, 600px) minmax(0, 1fr);
+    gap: var(--s7);
+    padding: var(--s5) var(--s5) var(--s7);
+    align-items: start;
+  }
+}
+
+.form {
+  display: grid;
+  gap: var(--s5);
+  min-width: 0;
+}
+
+/* ── The "✓ Added" line ─────────────────────────────── */
+.added {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 48px;
+  padding: var(--s2) var(--s2) var(--s2) var(--s3);
+  background: var(--panel-sunk);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-sign);
+  font-size: var(--t-sm);
+}
+.addedText {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.addedEdit {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 0 var(--s2);
+  border-radius: var(--r-sign);
+  font-weight: 700;
+  text-decoration: none;
+}
+.addedEdit:hover {
+  background: var(--panel);
+}
+
+/* ── Fields ─────────────────────────────────────────── */
+.setup {
+  display: grid;
+  gap: var(--s4);
+  padding-bottom: var(--s5);
+  border-bottom: 1px solid var(--rule);
+}
+@media (min-width: 560px) {
+  .setup {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.fields {
+  display: grid;
+  gap: var(--s4);
+}
+.field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--s3);
+}
+
+.label {
+  font-size: var(--t-sm);
+  font-weight: 600;
+  color: var(--ink-2);
+  line-height: var(--lh-tight);
+}
+
+/* One input box for every field kind: Tiptap, Deck, Tags. */
+.box,
+.deckBox,
+.tagBox,
+.selectBox {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-sign);
+  transition: border-color var(--dur-fast) var(--ease-out);
+}
+.box:hover,
+.deckBox:hover,
+.tagBox:hover,
+.selectBox:hover {
+  border-color: var(--ink-3);
+}
+.box[data-focused],
+.deckBox:focus-within,
+.tagBox:focus-within,
+.selectBox:focus-within {
+  border-color: var(--line-kj);
+  outline: 2px solid var(--line-kj);
+  outline-offset: -1px;
+}
+.box[data-invalid],
+.deckBox[data-invalid] {
+  border-color: var(--rule-strong);
+  border-width: 2px;
+}
+
+.content {
+  flex: 1;
+  min-width: 0;
+}
+.editable {
+  min-height: 42px;
+  padding: 10px 12px;
+  line-height: var(--lh-thai);
+  overflow-wrap: anywhere;
+  outline: none;
+}
+.editable :global(p) {
+  margin: 0;
+}
+.editable :global(p.is-editor-empty:first-child::before) {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: var(--ink-3);
+  pointer-events: none;
+}
+.box[data-headline] .editable {
+  font-size: var(--t-lg);
+  font-weight: 600;
+}
+
+/* Bold / Italic, shown on the field being typed in, on the label's line
+   above the box so the text never loses width. */
+.marks {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 2px);
+  display: flex;
+  gap: 2px;
+  visibility: hidden;
+}
+.marks[data-visible] {
+  visibility: visible;
+}
+.mark {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--r-sign);
+  background: transparent;
+  color: var(--ink-2);
+}
+.mark:hover {
+  background: var(--panel-sunk);
+}
+.mark[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--ground);
+}
+
+/* Deck: the line badge leads the input, like a station sign. */
+.badge {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin-left: 8px;
+  border-radius: var(--r-round);
+  background: var(--line);
+  color: #fff;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  box-shadow: 0 0 0 3px var(--panel);
+}
+.deckInput,
+.tagInput {
+  flex: 1;
+  min-width: 0;
+  min-height: 42px;
+  padding: 0 12px 0 10px;
+  border: 0;
+  background: transparent;
+  outline: none;
+}
+.deckInput::placeholder,
+.tagInput::placeholder {
+  color: var(--ink-3);
+}
+
+.select {
+  width: 100%;
+  min-height: 42px;
+  padding: 0 40px 0 12px;
+  border: 0;
+  background: transparent;
+  appearance: none;
+  outline: none;
+}
+.select:disabled {
+  color: var(--ink-2);
+  cursor: default;
+}
+.selectBox:has(.select:disabled) {
+  background: var(--panel-sunk);
+}
+.selectChev {
+  position: absolute;
+  right: 12px;
+  color: var(--ink-2);
+  pointer-events: none;
+}
+
+/* Tags as removable chips. */
+.tagBox {
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 5px 6px;
+  cursor: text;
+}
+.tagBox .tagInput {
+  min-height: 32px;
+  min-width: 8ch;
+  padding: 0 6px;
+}
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 32px;
+  padding-left: 10px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-sign);
+  font-size: var(--t-sm);
+  font-weight: 600;
+}
+.tag button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: var(--r-sign);
+  background: transparent;
+  color: var(--ink-2);
+}
+.tag button:hover {
+  background: var(--panel-sunk);
+  color: var(--ink);
+}
+
+.caption {
+  margin: 0;
+  font-size: var(--t-xs);
+  color: var(--ink-3);
+  line-height: 1.5;
+}
+.error {
+  margin: 0;
+  font-size: var(--t-sm);
+  font-weight: 600;
+  color: var(--ink);
+}
+.error::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 8px 2px 2px;
+  border-radius: var(--r-round);
+  background: var(--ink);
+}
+/* Notice colours for duplicates and the bold hint (DESIGN.md Notice). */
+.hint {
+  margin: 0;
+  display: flex;
+  gap: var(--s2);
+  align-items: flex-start;
+  padding: var(--s2) var(--s3);
+  background: var(--notice);
+  color: var(--notice-ink);
+  border-radius: var(--r-sign);
+  font-size: var(--t-sm);
+  line-height: 1.5;
+}
+.hint svg {
+  flex: none;
+  margin-top: 2px;
+}
+.hint a {
+  font-weight: 700;
+}
+.warn {
+  grid-column: 2;
+  margin: 0;
+  font-size: var(--t-sm);
+  font-weight: 600;
+}
+
+/* The Production checkbox, drawn as a printed mark. */
+.check {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--s1) var(--s3);
+  align-items: start;
+  padding: var(--s3);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-sign);
+}
+.check input {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin: 1px 0 0;
+  border: 1.5px solid var(--rule-strong);
+  border-radius: var(--r-sign);
+  background: var(--panel);
+  cursor: pointer;
+}
+.check input:checked {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+.check input:checked::after {
+  content: "";
+  width: 11px;
+  height: 6px;
+  margin-top: -3px;
+  border: solid var(--ground);
+  border-width: 0 0 2px 2px;
+  transform: rotate(-45deg);
+}
+.check label {
+  display: grid;
+  gap: 2px;
+  cursor: pointer;
+}
+.checkLabel {
+  font-weight: 600;
+}
+
+/* ── Preview ────────────────────────────────────────── */
+.previewWide {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .previewWide {
+    position: sticky;
+    /* Below the 60px sticky top bar. */
+    top: calc(60px + var(--s5));
+    display: grid;
+    gap: var(--s3);
+    min-width: 0;
+  }
+  .previewPhone {
+    display: none;
+  }
+}
+
+.previewHead {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s3);
+}
+.previewTitle {
+  margin: 0;
+  font-size: var(--t-md);
+  font-weight: 700;
+}
+.previewCount {
+  font-size: var(--t-sm);
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.previewControls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+
+/* Segmented switch, as the language switch (DESIGN.md). */
+.seg {
+  display: inline-flex;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-sign);
+  overflow: hidden;
+  font-size: var(--t-sm);
+  font-weight: 600;
+}
+.seg button {
+  min-height: 34px;
+  padding: 0 var(--s3);
+  border: 0;
+  background: transparent;
+}
+.seg button + button {
+  border-left: 1px solid var(--rule-strong);
+}
+.seg button:hover {
+  background: var(--panel-sunk);
+}
+.seg button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--ground);
+}
+
+.statuses {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  font-size: var(--t-sm);
+}
+.statuses li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding: 6px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.statuses li span:last-child {
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.previewPhone {
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+}
+.previewPhone summary {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-height: 52px;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+.previewPhone summary::-webkit-details-marker {
+  display: none;
+}
+.summaryChev {
+  margin-left: auto;
+  color: var(--ink-2);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.previewPhone[open] .summaryChev {
+  transform: rotate(180deg);
+}
+.previewPhoneBody {
+  display: grid;
+  gap: var(--s3);
+  padding-bottom: var(--s4);
+}
+.previewPhoneBody .previewHead {
+  display: none;
+}
+
+/* ── Actions ────────────────────────────────────────── */
+.actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  margin: 0 calc(var(--s4) * -1);
+  padding: var(--s3) var(--s4) calc(var(--s3) + env(safe-area-inset-bottom));
+  background: color-mix(in srgb, var(--ground) 94%, transparent);
+  backdrop-filter: saturate(1.4) blur(10px);
+  border-top: 1px solid var(--rule);
+}
+@media (min-width: 1024px) {
+  .actions {
+    position: static;
+    margin: 0;
+    padding: var(--s4) 0 0;
+    background: none;
+    backdrop-filter: none;
+  }
+}
+
+.primary {
+  flex: 1 1 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s3);
+  min-height: 52px;
+  padding: 0 var(--s5);
+  border: 0;
+  border-radius: var(--r-sign);
+  background: var(--ink);
+  color: var(--ground);
+  font-size: var(--t-md);
+  font-weight: 700;
+  transition:
+    filter var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+.primary:hover {
+  filter: brightness(1.15);
+}
+.primary:active {
+  transform: translateY(1px);
+}
+.primary:disabled {
+  cursor: progress;
+  filter: none;
+  opacity: 0.72;
+}
+@media (min-width: 1024px) {
+  .primary {
+    flex: 0 0 auto;
+    margin-left: auto;
+    min-width: 200px;
+  }
+}
+
+.ghost,
+.danger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 var(--s3);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-sign);
+  background: transparent;
+  font-size: var(--t-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background var(--dur-fast) var(--ease-out);
+}
+.ghost:hover {
+  background: var(--panel);
+}
+.danger {
+  background: var(--ink);
+  color: var(--ground);
+}
+
+.confirm {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--s2);
+}
+.confirm p {
+  flex: 1 1 100%;
+  margin: 0;
+  font-weight: 600;
+}
+
+/* Keyboard labels: only where there is a keyboard (DESIGN.md). */
+.primary kbd {
+  display: none;
+  padding: 3px 5px;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  font-family: var(--font);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1;
+  opacity: 0.7;
+}
+@media (hover: hover) and (pointer: fine) {
+  .primary kbd {
+    display: inline-block;
+  }
+}

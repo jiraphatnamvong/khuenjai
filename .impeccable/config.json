@@ -11,6 +11,21 @@
         ],
         "createdAt": "2026-09-30T12:57:08.823Z",
         "reason": "Claude: unit-test fixture feeds deliberately unsafe <img> markup to the HTML sanitizer; not UI"
+      },
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "src/lib/core/note-types.test.ts"
+        ],
+        "createdAt": "2026-10-02T07:53:44.780Z",
+        "reason": "Claude: unit-test fixture string checking that tags and attributes are never blanked, not rendered UI"
+      },
+      {
+        "rule": "design-system-font-size",
+        "value": "0.6875rem",
+        "createdAt": "2026-10-02T08:14:10.676Z",
+        "reason": "Claude: DESIGN.md Keyboard labels and small Line badge specs set kbd chips and 28px badges at 0.6875rem"
       }
     ]
   }

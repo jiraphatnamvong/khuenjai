@@ -5,7 +5,17 @@ import { cards, decks, noteTags, reviewLogs, tags, users } from "@/db/schema";
 import { createTestDb } from "@/db/test-db";
 import { CardState, Rating, createScheduler } from "@/lib/core";
 import { createDeckPath, getDeckTree } from "./decks";
-import { NotFoundError, createNote } from "./notes";
+import {
+  MissingFieldsError,
+  NotFoundError,
+  createNote,
+  deleteNote,
+  findDuplicates,
+  getNoteForEdit,
+  listDeckNames,
+  listTagNames,
+  updateNote,
+} from "./notes";
 import { getStudyQueue, recordReview } from "./study";
 
 const timeZone = "Asia/Bangkok";
@@ -104,7 +114,7 @@ describe("Study Session", () => {
 
     const queue = await getStudyQueue(db, { userId: ploy, timeZone, now, deckId: deck.id, scheduler });
     expect(queue).toHaveLength(4);
-    expect(queue[0]).toMatchObject({ question: "猫", answer: "แมว", isLeech: false });
+    expect(queue[0]).toMatchObject({ question: [{ field: "front", html: "猫" }], answer: [{ field: "back", html: "แมว" }], isLeech: false });
     expect(queue[0].previews.map((p) => p.rating)).toEqual([1, 2, 3, 4]);
     for (let i = 1; i < queue.length; i++) expect(queue[i].noteId).not.toBe(queue[i - 1].noteId);
   });
@@ -167,5 +177,225 @@ describe("Study Session", () => {
     await expect(recordReview(db, { userId: ploy, now, cardId: card.id, rating: Rating.Good })).rejects.toBeInstanceOf(
       NotFoundError
     );
+  });
+});
+
+describe("Vocabulary Notes", () => {
+  const fabulous = {
+    word: "fabulous",
+    part_of_speech: "adj.",
+    pronunciation: "FAB-yuh-lus",
+    meaning_th: "ยอดเยี่ยม",
+    example: "She looked fabulous.",
+  };
+
+  it("makes only Recognition unless Production is ticked, and keeps exactly the Note Type's fields", async () => {
+    const deck = await createDeckPath(db, ploy, "English::Adjectives");
+    const plain = await createNote(db, { userId: ploy, deckId: deck.id, noteType: "vocabulary", fields: fabulous, now });
+    expect(plain.cards.map((c) => c.ord)).toEqual([0]);
+    expect(Object.keys(plain.note.fields)).toHaveLength(10);
+
+    const both = await createNote(db, {
+      userId: ploy,
+      deckId: deck.id,
+      noteType: "vocabulary",
+      fields: { ...fabulous, word: "superb", add_production: "y", front: "stray" } as never,
+      now,
+    });
+    expect(both.cards.map((c) => c.ord).sort()).toEqual([0, 1]);
+    expect(both.note.fields).not.toHaveProperty("front");
+  });
+
+  it("refuses a Note without its required fields", async () => {
+    const deck = await createDeckPath(db, ploy, "English");
+    await expect(
+      createNote(db, { userId: ploy, deckId: deck.id, noteType: "vocabulary", fields: { word: "fabulous" }, now })
+    ).rejects.toThrow(MissingFieldsError);
+    await expect(
+      createNote(db, { userId: ploy, deckId: deck.id, noteType: "basic", fields: { front: "<br>", back: "x" }, now })
+    ).rejects.toThrow(MissingFieldsError);
+  });
+});
+
+describe("updateNote", () => {
+  it("saves fields, Deck and Tags, keeping the Recognition Card's schedule", async () => {
+    const deck = await createDeckPath(db, ploy, "English");
+    const adjectives = await createDeckPath(db, ploy, "English::Adjectives");
+    const {
+      note,
+      cards: [card],
+    } = await createNote(db, {
+      userId: ploy,
+      deckId: deck.id,
+      noteType: "vocabulary",
+      fields: { word: "fabulous", meaning_th: "ยอดเยี่ยม" },
+      tags: ["adjectives"],
+      now,
+    });
+    await recordReview(db, { userId: ploy, now, cardId: card.id, rating: Rating.Good, scheduler });
+    const [before] = await db.select().from(cards).where(eq(cards.id, card.id));
+
+    await updateNote(db, {
+      userId: ploy,
+      noteId: note.id,
+      deckId: adjectives.id,
+      fields: { word: "fabulous", meaning_th: "ยอดเยี่ยม, สุดเจ๋ง<script>x</script>" },
+      tags: ["Adjectives", "B2"],
+      now: new Date(now.getTime() + 60_000),
+    });
+
+    const edited = await getNoteForEdit(db, { userId: ploy, noteId: note.id });
+    expect(edited.fields.meaning_th).toBe("ยอดเยี่ยม, สุดเจ๋ง");
+    expect(edited.deckName).toBe("English::Adjectives");
+    expect(edited.tags).toEqual(["adjectives", "B2"]);
+    expect(edited.cards).toHaveLength(1);
+    const [after] = await db.select().from(cards).where(eq(cards.id, card.id));
+    expect(after.due).toEqual(before.due);
+    expect(after.reps).toBe(1);
+  });
+
+  it("adds the Production Card when ticked and deletes it, with its Review Log, when unticked", async () => {
+    const deck = await createDeckPath(db, ploy, "English");
+    const fields = { word: "fabulous", meaning_th: "ยอดเยี่ยม" };
+    const { note } = await createNote(db, { userId: ploy, deckId: deck.id, noteType: "vocabulary", fields, now });
+
+    const on = await updateNote(db, {
+      userId: ploy,
+      noteId: note.id,
+      deckId: deck.id,
+      fields: { ...fields, add_production: "y" },
+      now,
+    });
+    expect(on.addedCards).toBe(1);
+    const production = (await getNoteForEdit(db, { userId: ploy, noteId: note.id })).cards.find((c) => c.ord === 1);
+    expect(production).toMatchObject({ state: CardState.New, reps: 0 });
+    await recordReview(db, { userId: ploy, now, cardId: production!.id, rating: Rating.Good, scheduler });
+
+    const off = await updateNote(db, { userId: ploy, noteId: note.id, deckId: deck.id, fields, now });
+    expect(off.removedCards).toBe(1);
+    expect((await getNoteForEdit(db, { userId: ploy, noteId: note.id })).cards.map((c) => c.ord)).toEqual([0]);
+    expect(await db.select().from(reviewLogs).where(eq(reviewLogs.cardId, production!.id))).toHaveLength(0);
+  });
+
+  it("refuses another User's Note and another User's Deck", async () => {
+    const mine = await createDeckPath(db, ploy, "English");
+    const theirs = await createDeckPath(db, other, "Theirs");
+    const { note } = await createNote(db, {
+      userId: ploy,
+      deckId: mine.id,
+      noteType: "basic",
+      fields: { front: "a", back: "b" },
+      now,
+    });
+    await expect(
+      updateNote(db, { userId: other, noteId: note.id, deckId: theirs.id, fields: { front: "x" }, now })
+    ).rejects.toThrow(NotFoundError);
+    await expect(
+      updateNote(db, { userId: ploy, noteId: note.id, deckId: theirs.id, fields: { front: "x" }, now })
+    ).rejects.toThrow(NotFoundError);
+    await expect(getNoteForEdit(db, { userId: other, noteId: note.id })).rejects.toThrow(NotFoundError);
+  });
+});
+
+describe("deleteNote", () => {
+  it("deletes the Note with its Cards, only for its owner", async () => {
+    const deck = await createDeckPath(db, ploy, "English");
+    const { note } = await createNote(db, {
+      userId: ploy,
+      deckId: deck.id,
+      noteType: "basic_reversed",
+      fields: { front: "a", back: "b" },
+      now,
+    });
+    await expect(deleteNote(db, { userId: other, noteId: note.id })).rejects.toThrow(NotFoundError);
+    await deleteNote(db, { userId: ploy, noteId: note.id });
+    expect(await db.select().from(cards).where(eq(cards.noteId, note.id))).toHaveLength(0);
+  });
+});
+
+describe("findDuplicates", () => {
+  it("matches the first field's text ignoring tags, spaces and case, within the User's own Notes", async () => {
+    const deck = await createDeckPath(db, ploy, "English::Adjectives");
+    const vocab = (word: string, userId = ploy, deckId = deck.id) =>
+      createNote(db, { userId, deckId, noteType: "vocabulary", fields: { word, meaning: "x" }, now });
+    const { note } = await vocab("<b>Fabulous</b>");
+    await vocab("fabulously");
+    const theirDeck = await createDeckPath(db, other, "Theirs");
+    await vocab("fabulous", other, theirDeck.id);
+
+    const find = (firstFieldHtml: string, excludeNoteId?: string) =>
+      findDuplicates(db, { userId: ploy, noteType: "vocabulary", firstFieldHtml, excludeNoteId });
+    expect(await find("  fabulous ")).toEqual([{ id: note.id, deckId: deck.id, deckName: "English::Adjectives" }]);
+    expect(await find("fabulous", note.id)).toEqual([]);
+    expect(await find("100%")).toEqual([]);
+    expect(await findDuplicates(db, { userId: ploy, noteType: "basic", firstFieldHtml: "fabulous" })).toEqual([]);
+  });
+
+  it("compares Basic and Basic (and reversed card) with each other, as they share the Front", async () => {
+    const deck = await createDeckPath(db, ploy, "Japanese");
+    await createNote(db, { userId: ploy, deckId: deck.id, noteType: "basic", fields: { front: "猫", back: "แมว" }, now });
+    expect(await findDuplicates(db, { userId: ploy, noteType: "basic_reversed", firstFieldHtml: "猫" })).toHaveLength(1);
+  });
+});
+
+describe("lists for the editor", () => {
+  it("lists the User's Decks by full name and their Tags", async () => {
+    await createDeckPath(db, ploy, "Japanese::N5");
+    const deck = await createDeckPath(db, ploy, "English");
+    await createDeckPath(db, other, "Theirs");
+    expect((await listDeckNames(db, ploy)).map((d) => d.fullName)).toEqual(["English", "Japanese", "Japanese::N5"]);
+
+    await createNote(db, {
+      userId: ploy,
+      deckId: deck.id,
+      noteType: "basic",
+      fields: { front: "a", back: "b" },
+      tags: ["food", "a1"],
+      now,
+    });
+    expect(await listTagNames(db, ploy)).toEqual(["a1", "food"]);
+    expect(await listTagNames(db, other)).toEqual([]);
+  });
+});
+
+describe("fixes from the CTO review", () => {
+  it("finds duplicates whose first field has &, line breaks or extra spaces", async () => {
+    const deck = await createDeckPath(db, ploy, "English");
+    await createNote(db, { userId: ploy, deckId: deck.id, noteType: "basic", fields: { front: "rock & roll", back: "x" }, now });
+    await createNote(db, { userId: ploy, deckId: deck.id, noteType: "basic", fields: { front: "give<br>up", back: "x" }, now });
+    const find = (firstFieldHtml: string) => findDuplicates(db, { userId: ploy, noteType: "basic", firstFieldHtml });
+    expect(await find("Rock &amp; Roll")).toHaveLength(1);
+    expect(await find("give  up")).toHaveLength(1);
+  });
+
+  it("keeps a Note's Tags when an edit leaves them out", async () => {
+    const deck = await createDeckPath(db, ploy, "English");
+    const { note } = await createNote(db, {
+      userId: ploy,
+      deckId: deck.id,
+      noteType: "basic",
+      fields: { front: "a", back: "b" },
+      tags: ["food"],
+      now,
+    });
+    await updateNote(db, { userId: ploy, noteId: note.id, deckId: deck.id, fields: { front: "a2", back: "b" }, now });
+    expect((await getNoteForEdit(db, { userId: ploy, noteId: note.id })).tags).toEqual(["food"]);
+  });
+
+  it("matches Deck names without regard to case, as Anki does", async () => {
+    const english = await createDeckPath(db, ploy, "English::Verbs");
+    const again = await createDeckPath(db, ploy, "english::VERBS");
+    expect(again.id).toBe(english.id);
+    expect(await listDeckNames(db, ploy)).toHaveLength(2);
+  });
+
+  it("leaves no new Deck behind when the Note in the same transaction is refused", async () => {
+    await expect(
+      db.transaction(async (tx) => {
+        const deck = await createDeckPath(tx, ploy, "Brand::New");
+        return createNote(tx, { userId: ploy, deckId: deck.id, noteType: "vocabulary", fields: { word: "x" }, now });
+      })
+    ).rejects.toThrow(MissingFieldsError);
+    expect(await listDeckNames(db, ploy)).toEqual([]);
   });
 });

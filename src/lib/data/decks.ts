@@ -1,4 +1,4 @@
-import { and, eq, gte, isNull } from "drizzle-orm";
+import { and, eq, gte, isNull, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { cards, decks, notes, reviewLogs } from "@/db/schema";
 import {
@@ -20,18 +20,28 @@ export type DeckWithCounts = DeckRow & { counts: StudyCounts };
 /**
  * Finds or creates every Deck along an Anki-style path ("Japanese::N5::Verbs")
  * for one User and returns the last one. Existing Decks are reused, so this
- * is also how a Note is filed into a Subdeck that doesn't exist yet.
+ * is also how a Note is filed into a Subdeck that doesn't exist yet. Names
+ * match without regard to case, as in Anki ("english::verbs" finds "English").
+ * Pass a transaction to create the Decks together with what goes into them.
  */
 export async function createDeckPath(db: Db, userId: string, fullName: string): Promise<DeckRow> {
   const parts = parseDeckName(fullName);
   let parent: DeckRow | undefined;
   for (const name of parts) {
     const parentMatch = parent ? eq(decks.parentId, parent.id) : isNull(decks.parentId);
-    const [existing] = await db
-      .select()
-      .from(decks)
-      .where(and(eq(decks.userId, userId), parentMatch, eq(decks.name, name)));
-    parent = existing ?? (await db.insert(decks).values({ userId, parentId: parent?.id ?? null, name }).returning())[0];
+    const find = async () =>
+      (
+        await db
+          .select()
+          .from(decks)
+          .where(and(eq(decks.userId, userId), parentMatch, sql`lower(${decks.name}) = lower(${name})`))
+          .limit(1)
+      )[0];
+    // Two saves at once may both try to create the same Deck: the loser reuses the winner's.
+    parent =
+      (await find()) ??
+      (await db.insert(decks).values({ userId, parentId: parent?.id ?? null, name }).onConflictDoNothing().returning())[0] ??
+      (await find());
   }
   if (!parent) throw new Error("A Deck name needs at least one part.");
   return parent;

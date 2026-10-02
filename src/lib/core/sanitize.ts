@@ -70,7 +70,9 @@ export function sanitizeFieldHtml(html: string): string {
   return sanitizeHtml(html, FIELD_HTML_OPTIONS);
 }
 
-/** Clean both fields of a Note. */
+/** Clean every field of a Note. */
 export function sanitizeNoteFields(fields: NoteFields): NoteFields {
-  return { front: sanitizeFieldHtml(fields.front), back: sanitizeFieldHtml(fields.back) };
+  return Object.fromEntries(
+    Object.entries(fields).map(([name, html]) => [name, sanitizeFieldHtml(html ?? "")])
+  ) as NoteFields;
 }

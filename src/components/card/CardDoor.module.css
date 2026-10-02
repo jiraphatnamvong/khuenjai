@@ -1,0 +1,222 @@
+/* The Card: a platform-screen door (DESIGN.md). The frame is the Deck's line
+   colour, the sign strip names the station, the window holds the Card. */
+.door {
+  --font-cjk: var(--font-ja);
+  --headline: var(--t-card);
+  --headline-latin: clamp(2.5rem, 10vw, 4.25rem);
+  --meaning: var(--t-2xl);
+  position: relative;
+  width: 100%;
+  max-width: 760px;
+  min-height: min(54dvh, 480px);
+  display: flex;
+  flex-direction: column;
+  padding: 0 10px 10px;
+  background: var(--line);
+  border-radius: 6px;
+  box-shadow: var(--shadow-panel);
+}
+.door:lang(zh) {
+  --font-cjk: var(--font-zh);
+}
+.door[data-compact] {
+  --headline: 2.75rem;
+  --headline-latin: 2.25rem;
+  --meaning: 1.5rem;
+  min-height: 340px;
+}
+
+.strip {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 44px;
+  padding: 0 var(--s2);
+  font-size: var(--t-xs);
+  color: #fff;
+}
+.station {
+  font-weight: 700;
+  font-size: var(--t-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.type {
+  margin-left: auto;
+  opacity: 0.88;
+  white-space: nowrap;
+}
+
+.window {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--s4);
+  padding: var(--s5) var(--s5) var(--s6);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.door[data-compact] .body {
+  padding: var(--s4) var(--s4) var(--s5);
+  gap: var(--s3);
+}
+
+.question,
+.answer {
+  display: grid;
+  gap: var(--s2);
+  justify-items: center;
+}
+.answer {
+  padding-top: var(--s4);
+  border-top: 1px solid var(--rule);
+}
+
+/* The question's headline: the Front or the Word. */
+.headline {
+  font-family: var(--font-cjk);
+  font-size: var(--headline);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: 0.01em;
+}
+.headline[data-script="latin"],
+.headline[data-script="thai"] {
+  font-family: var(--font);
+  font-size: var(--headline-latin);
+  letter-spacing: -0.01em;
+}
+.headline[data-script="thai"] {
+  line-height: 1.45;
+}
+
+/* A Production Card answers with the Word, set like a headline but smaller. */
+.answerWord {
+  font-size: calc(var(--meaning) * 1.1);
+  font-weight: 700;
+  line-height: 1.25;
+}
+.answerWord[data-script="cjk"] {
+  font-family: var(--font-cjk);
+}
+
+.pos {
+  font-size: var(--t-sm);
+  font-weight: 600;
+  color: var(--ink-3);
+}
+
+/* What the User grades themselves on: first and largest on the back. */
+.meaning {
+  font-size: var(--meaning);
+  font-weight: 700;
+  line-height: 1.35;
+}
+.meaning[data-script="cjk"] {
+  font-family: var(--font-cjk);
+}
+.meaning2 {
+  font-size: var(--t-lg);
+  color: var(--ink-2);
+  max-width: 44ch;
+}
+.door[data-compact] .meaning2 {
+  font-size: var(--t-md);
+}
+
+/* A Production Card's cue: the meanings it asks about. */
+.cue {
+  font-size: var(--meaning);
+  font-weight: 700;
+  line-height: 1.35;
+}
+.cue2 {
+  font-size: var(--t-md);
+  color: var(--ink-2);
+  max-width: 44ch;
+}
+
+.pron {
+  font-size: var(--t-md);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--ink-2);
+}
+
+.sentence {
+  max-width: 40ch;
+  font-size: var(--t-lg);
+  line-height: 1.55;
+}
+.door[data-compact] .sentence {
+  font-size: var(--t-md);
+}
+.sentence[data-script="cjk"] {
+  font-family: var(--font-cjk);
+}
+
+.image img {
+  display: block;
+  max-width: 100%;
+  max-height: 180px;
+  border-radius: 3px;
+}
+
+/* Example, Collocations, Mnemonic: read on the back, never graded. */
+.extras {
+  width: 100%;
+  max-width: 48ch;
+  margin: var(--s2) 0 0;
+  display: grid;
+  gap: var(--s2);
+  text-align: left;
+}
+.extra {
+  display: grid;
+  gap: 2px;
+  padding-top: var(--s2);
+  border-top: 1px solid var(--rule);
+}
+.extra dt {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--t-xs);
+  font-weight: 700;
+  color: var(--ink-3);
+}
+.extra dd {
+  margin: 0;
+  font-size: var(--t-md);
+  line-height: 1.55;
+}
+.extra dd[data-script="cjk"] {
+  font-family: var(--font-cjk);
+}
+
+.empty {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: var(--t-sm);
+}
+
+/* The Production blank: the hint letter, then a line to fill. */
+.body :global([data-blank]) {
+  display: inline-block;
+  min-width: 4.5em;
+  padding: 0 2px;
+  border-bottom: 2px solid currentColor;
+  font-weight: 700;
+  text-align: left;
+  line-height: 1.1;
+}
