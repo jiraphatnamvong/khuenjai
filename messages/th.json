@@ -221,5 +221,80 @@
     "limitInvalid": "ใส่จำนวนเต็มตั้งแต่ 0 ถึง 500",
     "failed": "บันทึกไม่สำเร็จ ลองอีกครั้ง",
     "forbidden": "ทำได้เฉพาะผู้ดูแล"
+  },
+  "assistant": {
+    "title": "ผู้ช่วย",
+    "you": "คุณ",
+    "newChat": "แชทใหม่",
+    "close": "ปิดผู้ช่วย",
+    "left": "เหลือ {left}/{limit}",
+    "leftTitle": "วันนี้ถามผู้ช่วยได้อีก {left} จาก {limit} ครั้ง",
+    "ask": "ถามผู้ช่วย…",
+    "send": "ส่ง",
+    "introTitle": "ให้ผู้ช่วยทำอะไรดี",
+    "introMsg": "ผู้ช่วยเขียนโน้ตและจัดสำรับให้ทันที แสดงทุกการเปลี่ยนแปลง และกดย้อนกลับได้ทั้งคำขอในครั้งเดียว ส่วนการลบจะถามคุณก่อนเสมอ",
+    "starter1": "ทำคำคุณศัพท์ TOEIC 10 คำ ใส่ใน English::Adjectives",
+    "starter2": "แก้การ์ด Leech ของฉัน",
+    "starter3": "ใส่แท็กระดับให้โน้ตภาษาอังกฤษ",
+    "writing": "กำลังเขียน…",
+    "reading": "กำลังดูสำรับของคุณ…",
+    "activity": {
+      "get_deck_tree": "กำลังดูสำรับของคุณ…",
+      "search_notes": "กำลังค้นโน้ต…",
+      "get_notes": "กำลังอ่านโน้ต…",
+      "create_notes": "{count, plural, other {กำลังเพิ่มโน้ต # รายการ…}}",
+      "edit_notes": "{count, plural, other {กำลังแก้โน้ต # รายการ…}}",
+      "move_notes": "{count, plural, other {กำลังย้ายโน้ต # รายการ…}}",
+      "tag_notes": "{count, plural, other {กำลังใส่แท็ก # รายการ…}}",
+      "rename_deck": "กำลังเปลี่ยนชื่อสำรับ…",
+      "rename_tag": "กำลังเปลี่ยนชื่อแท็ก…",
+      "suggest_delete": "กำลังเตรียมข้อเสนอแนะ…",
+      "unknown": "กำลังทำงาน…"
+    },
+    "changes": "การเปลี่ยนแปลง",
+    "changeCount": "{count, plural, other {# รายการ}}",
+    "kinds": {
+      "create_note": "{count, plural, other {เพิ่มโน้ต # รายการ}}",
+      "edit_note": "{count, plural, other {แก้โน้ต # รายการ}}",
+      "move_note": "{count, plural, other {ย้ายโน้ต # รายการ}}",
+      "tag_note": "{count, plural, other {ใส่แท็ก # โน้ต}}",
+      "create_deck": "{count, plural, other {สร้างสำรับ # สำรับ}}",
+      "rename_deck": "{count, plural, other {เปลี่ยนชื่อสำรับ # สำรับ}}",
+      "rename_tag": "{count, plural, other {เปลี่ยนชื่อแท็ก # แท็ก}}"
+    },
+    "showItems": "ดูรายการ",
+    "hideItems": "ซ่อนรายการ",
+    "suggestion": {
+      "delete_note": "ลบโน้ต",
+      "delete_deck": "ลบสำรับ",
+      "delete_tag": "ลบแท็ก"
+    },
+    "keep": "เก็บไว้",
+    "delete": "ลบ",
+    "deleted": "ลบแล้ว",
+    "kept": "เก็บไว้แล้ว",
+    "outOfDate": "มีการแก้ไขหลังจากนั้น จึงไม่ได้ลบ",
+    "undoAll": "ย้อนกลับทั้งหมด",
+    "undoing": "กำลังย้อนกลับ…",
+    "undone": "ย้อนกลับแล้ว",
+    "skipped": "{count, plural, other {คงไว้ # รายการ}}",
+    "skipReasons": {
+      "edited_since": "คุณแก้ไขหลังจากนั้น",
+      "studied_since": "คุณทบทวนไปแล้ว",
+      "not_empty": "มีโน้ตอื่นอยู่ในนั้นแล้ว",
+      "name_taken": "ชื่อนั้นถูกใช้แล้ว",
+      "gone": "ไม่มีอยู่แล้ว"
+    },
+    "errors": {
+      "not_configured": "ยังไม่ได้ตั้งค่าผู้ช่วย ต้องใส่ Anthropic API key (ANTHROPIC_API_KEY ใน .env.local)",
+      "usage_limit": "วันนี้ถามผู้ช่วยครบ {limit} ครั้งแล้ว ถามได้อีกหลังเที่ยงคืน ส่วนการทบทวนและแก้ไขการ์ดยังใช้ได้ตามปกติ",
+      "chat_full": "แชทนี้ยาวเต็มแล้ว เริ่มแชทใหม่เพื่อคุยต่อ",
+      "refusal": "ผู้ช่วยช่วยเรื่องนี้ไม่ได้",
+      "failed": "เกิดข้อผิดพลาด ผู้ช่วยจึงหยุดทำงาน สิ่งที่เปลี่ยนไปแล้วแสดงอยู่ด้านบนและย้อนกลับได้",
+      "signed_out": "ออกจากระบบไปแล้ว เข้าสู่ระบบอีกครั้งเพื่อใช้ผู้ช่วย",
+      "offline": "ติดต่อแอปไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง"
+    },
+    "limitTitle": "ใช้ครบแล้ววันนี้",
+    "turnError": "หยุดก่อนทำเสร็จ"
   }
 }

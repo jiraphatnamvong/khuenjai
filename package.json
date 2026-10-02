@@ -15,6 +15,7 @@
     "invite": "tsx --env-file=.env.local scripts/create-invite.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^0.131.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.117.2",
     "@tiptap/pm": "^3.31.4",

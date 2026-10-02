@@ -1,0 +1,50 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { getDb } from "@/db";
+import { getCurrentUser } from "@/lib/auth/session";
+import { decideSuggestion, getChatView, undoTurn, type ChatView } from "@/lib/data/assistant";
+import { NotFoundError } from "@/lib/data/notes";
+
+// Like the other actions: check the User here and never redirect.
+
+/** The Chat as the panel shows it, after a request finishes or an Undo. */
+export async function chatViewAction(chatId: string): Promise<ChatView | null> {
+  const user = await getCurrentUser();
+  if (!user || !z.uuid().safeParse(chatId).success) return null;
+  try {
+    return await getChatView(getDb(), { userId: user.id, chatId });
+  } catch (error) {
+    if (error instanceof NotFoundError) return null;
+    throw error;
+  }
+}
+
+/** Undo: reverses everything one Assistant request changed, skipping what the User changed since. */
+export async function undoTurnAction(turnId: string) {
+  const user = await getCurrentUser();
+  if (!user || !z.uuid().safeParse(turnId).success) return null;
+  try {
+    const result = await undoTurn(getDb(), { userId: user.id, turnId });
+    revalidatePath("/");
+    return result;
+  } catch (error) {
+    if (error instanceof NotFoundError) return null;
+    throw error;
+  }
+}
+
+/** Accepts (deletes) or rejects (keeps) one delete Suggestion. */
+export async function decideSuggestionAction(suggestionId: string, accept: boolean) {
+  const user = await getCurrentUser();
+  if (!user || !z.uuid().safeParse(suggestionId).success) return null;
+  try {
+    const result = await decideSuggestion(getDb(), { userId: user.id, suggestionId, accept });
+    revalidatePath("/");
+    return result;
+  } catch (error) {
+    if (error instanceof NotFoundError) return null;
+    throw error;
+  }
+}

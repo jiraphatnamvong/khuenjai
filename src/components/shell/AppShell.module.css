@@ -250,3 +250,24 @@
     color: var(--ink-3);
   }
 }
+
+/* With the Assistant panel: on phones it replaces the top bar and content above the tab bar. */
+.app[data-panel] {
+  height: 100dvh;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+.app[data-panel] > .topbar,
+.app[data-panel] > .main {
+  display: none;
+}
+/* On laptops it docks as a third column, Home still live in the middle. */
+@media (min-width: 1024px) {
+  .app[data-panel] {
+    height: auto;
+    grid-template-columns: 248px minmax(0, 1fr) 460px;
+    grid-template-rows: 1fr;
+  }
+  .app[data-panel] > .main {
+    display: block;
+  }
+}

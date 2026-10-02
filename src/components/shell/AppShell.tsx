@@ -10,11 +10,11 @@ import s from "./AppShell.module.css";
 
 type Section = "home" | "browse" | "assistant" | "settings";
 
-/** Browse and the Assistant come later; until then they show as signs that are not open yet. */
+/** Browse comes later; until then it shows as a sign that is not open yet. */
 const NAV: { key: Section; icon: IconName; href?: string }[] = [
   { key: "home", icon: "home", href: "/" },
   { key: "browse", icon: "browse" },
-  { key: "assistant", icon: "assistant" },
+  { key: "assistant", icon: "assistant", href: "/assistant" },
   { key: "settings", icon: "settings", href: "/settings" },
 ];
 
@@ -39,11 +39,14 @@ export async function AppShell({
   current,
   user,
   dock,
+  panel,
   children,
 }: {
   current: Section;
   user: CurrentUser;
   dock?: React.ReactNode;
+  /** The Assistant panel: a third column on laptops; on phones it replaces the top bar and content. */
+  panel?: React.ReactNode;
   children: React.ReactNode;
 }) {
   const t = await getTranslations("shell");
@@ -51,7 +54,7 @@ export async function AppShell({
   const initial = (user.name ?? user.email).trim().charAt(0).toLocaleUpperCase();
 
   return (
-    <div className={s.app}>
+    <div className={s.app} data-panel={panel ? "" : undefined}>
       <header className={s.topbar}>
         <Brand />
         <Link href="/notes/new" className={s.add}>
@@ -97,6 +100,8 @@ export async function AppShell({
       </aside>
 
       <main className={s.main}>{children}</main>
+
+      {panel}
 
       {dock && <div className={s.dock}>{dock}</div>}
 

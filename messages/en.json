@@ -221,5 +221,80 @@
     "limitInvalid": "Use a whole number from 0 to 500.",
     "failed": "Couldn’t save. Try again.",
     "forbidden": "Only the Admin can do this."
+  },
+  "assistant": {
+    "title": "Assistant",
+    "you": "You",
+    "newChat": "New Chat",
+    "close": "Close the Assistant",
+    "left": "{left}/{limit} left",
+    "leftTitle": "{left} of {limit} Assistant requests left today",
+    "ask": "Ask the Assistant…",
+    "send": "Send",
+    "introTitle": "What should the Assistant do?",
+    "introMsg": "It writes Notes and organizes your Decks right away, lists every change, and one Undo takes a request back. Deleting always asks you first.",
+    "starter1": "Make 10 TOEIC adjectives in English::Adjectives",
+    "starter2": "Fix my Leeches",
+    "starter3": "Tag my English Notes by level",
+    "writing": "Writing…",
+    "reading": "Looking at your Decks…",
+    "activity": {
+      "get_deck_tree": "Looking at your Decks…",
+      "search_notes": "Searching your Notes…",
+      "get_notes": "Reading Notes…",
+      "create_notes": "{count, plural, one {Adding # Note…} other {Adding # Notes…}}",
+      "edit_notes": "{count, plural, one {Editing # Note…} other {Editing # Notes…}}",
+      "move_notes": "{count, plural, one {Moving # Note…} other {Moving # Notes…}}",
+      "tag_notes": "{count, plural, one {Tagging # Note…} other {Tagging # Notes…}}",
+      "rename_deck": "Renaming a Deck…",
+      "rename_tag": "Renaming a Tag…",
+      "suggest_delete": "Preparing Suggestions…",
+      "unknown": "Working…"
+    },
+    "changes": "Changes",
+    "changeCount": "{count, plural, one {# change} other {# changes}}",
+    "kinds": {
+      "create_note": "{count, plural, one {Added # Note} other {Added # Notes}}",
+      "edit_note": "{count, plural, one {Edited # Note} other {Edited # Notes}}",
+      "move_note": "{count, plural, one {Moved # Note} other {Moved # Notes}}",
+      "tag_note": "{count, plural, one {Tagged # Note} other {Tagged # Notes}}",
+      "create_deck": "{count, plural, one {Created # Deck} other {Created # Decks}}",
+      "rename_deck": "{count, plural, one {Renamed # Deck} other {Renamed # Decks}}",
+      "rename_tag": "{count, plural, one {Renamed # Tag} other {Renamed # Tags}}"
+    },
+    "showItems": "Show the changes",
+    "hideItems": "Hide the changes",
+    "suggestion": {
+      "delete_note": "Delete Note",
+      "delete_deck": "Delete Deck",
+      "delete_tag": "Delete Tag"
+    },
+    "keep": "Keep",
+    "delete": "Delete",
+    "deleted": "Deleted",
+    "kept": "Kept",
+    "outOfDate": "Changed since, not deleted",
+    "undoAll": "Undo all",
+    "undoing": "Undoing…",
+    "undone": "Undone",
+    "skipped": "{count, plural, one {# change kept} other {# changes kept}}",
+    "skipReasons": {
+      "edited_since": "you edited it since",
+      "studied_since": "you studied it since",
+      "not_empty": "it has other Notes now",
+      "name_taken": "that name is taken now",
+      "gone": "it no longer exists"
+    },
+    "errors": {
+      "not_configured": "The Assistant isn't set up yet: it needs an Anthropic API key (ANTHROPIC_API_KEY in .env.local).",
+      "usage_limit": "You've used all {limit} Assistant requests for today. More after midnight; studying and editing still work as usual.",
+      "chat_full": "This Chat is full. Start a New Chat to keep going.",
+      "refusal": "The Assistant couldn't help with that request.",
+      "failed": "Something went wrong, so the Assistant stopped. Anything it changed is listed above and can be undone.",
+      "signed_out": "You've been signed out. Sign in again to use the Assistant.",
+      "offline": "Couldn't reach the app. Check your connection and try again."
+    },
+    "limitTitle": "Daily limit reached",
+    "turnError": "Stopped before finishing"
   }
 }

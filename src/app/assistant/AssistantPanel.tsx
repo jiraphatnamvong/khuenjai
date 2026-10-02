@@ -1,0 +1,338 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { Fragment, useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { Emblem } from "@/components/Emblem";
+import { Icon } from "@/components/Icon";
+import { Sign } from "@/components/Sign";
+import type { AssistantEvent } from "@/lib/assistant/run-turn";
+import type { ChatView } from "@/lib/data/assistant";
+import { chatViewAction, decideSuggestionAction, undoTurnAction } from "./actions";
+import { ChangesBoard } from "./ChangesBoard";
+import s from "./assistant.module.css";
+
+type SignLabel = { primary: string; secondary: string; otherLocale: string };
+type ErrorCode = Extract<AssistantEvent, { type: "error" }>["code"] | "signed_out" | "offline";
+type Live = { text: string; reply: string; activity: Extract<AssistantEvent, { type: "activity" }> | null };
+
+/** Replies are short plain text; this keeps paragraphs, "- " lists and **bold** without rendering HTML. */
+function ReplyText({ text }: { text: string }) {
+  const inline = (line: string) =>
+    line.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
+      part.startsWith("**") && part.endsWith("**") ? <b key={i}>{part.slice(2, -2)}</b> : <Fragment key={i}>{part}</Fragment>
+    );
+  return (
+    <div className={s.reply}>
+      {text
+        .trim()
+        .split(/\n{2,}/)
+        .map((block, i) => {
+          const lines = block.split("\n");
+          if (lines.every((l) => /^\s*([-*•]|\d+\.)\s+/.test(l))) {
+            return (
+              <ul key={i}>
+                {lines.map((l, j) => (
+                  <li key={j}>{inline(l.replace(/^\s*([-*•]|\d+\.)\s+/, ""))}</li>
+                ))}
+              </ul>
+            );
+          }
+          return (
+            <p key={i}>
+              {lines.map((l, j) => (
+                <Fragment key={j}>
+                  {j > 0 && <br />}
+                  {inline(l)}
+                </Fragment>
+              ))}
+            </p>
+          );
+        })}
+    </div>
+  );
+}
+
+/**
+ * The Assistant panel (DESIGN.md "Assistant panel"): header with the Usage
+ * left and New Chat, the thread as signage rows, a changes board under each
+ * reply, and the composer. Requests stream from POST /api/assistant.
+ */
+export function AssistantPanel({
+  initialChat,
+  used,
+  limit,
+  configured,
+  title,
+}: {
+  initialChat: ChatView | null;
+  used: number;
+  limit: number;
+  configured: boolean;
+  title: SignLabel;
+}) {
+  const t = useTranslations("assistant");
+  const router = useRouter();
+  const [chat, setChat] = useState<ChatView | null>(initialChat);
+  const [usedToday, setUsedToday] = useState(used);
+  const [draft, setDraft] = useState("");
+  const [live, setLive] = useState<Live | null>(null);
+  const [error, setError] = useState<ErrorCode | null>(configured ? null : "not_configured");
+  const [busyTurn, setBusyTurn] = useState<string | null>(null);
+  const [, startTransition] = useTransition();
+  const thread = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
+
+  const left = Math.max(0, limit - usedToday);
+  const sending = live !== null;
+  const from = chat ? `/assistant?chat=${chat.id}` : "/assistant";
+
+  // Keep the newest message in view as the reply streams in.
+  useEffect(() => {
+    const el = thread.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [live?.reply, live?.activity, chat?.turns.length]);
+
+  const autosize = (el: HTMLTextAreaElement) => {
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+  };
+
+  const reload = useCallback(async (chatId: string) => {
+    const view = await chatViewAction(chatId).catch(() => null);
+    if (view) setChat(view);
+    router.refresh();
+  }, [router]);
+
+  async function send(text: string) {
+    const message = text.trim();
+    if (!message || sending || !configured || left === 0) return;
+    setError(null);
+    setDraft("");
+    if (input.current) input.current.style.height = "auto";
+    setLive({ text: message, reply: "", activity: null });
+    setUsedToday((n) => n + 1);
+
+    let chatId = chat?.id;
+    try {
+      const response = await fetch("/api/assistant", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ chatId, text: message }),
+      });
+      if (response.status === 401) throw new Error("signed_out");
+      if (!response.ok || !response.body) throw new Error("failed");
+
+      const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+      let buffer = "";
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += value;
+        const lines = buffer.split("\n");
+        buffer = lines.pop() ?? "";
+        for (const line of lines) {
+          if (!line.trim()) continue;
+          const event = JSON.parse(line) as AssistantEvent;
+          if (event.type === "turn") {
+            chatId = event.chatId;
+            // The URL follows the Chat without a navigation, so this state is kept.
+            window.history.replaceState(null, "", `/assistant?chat=${event.chatId}`);
+          } else if (event.type === "text") {
+            setLive((l) => (l ? { ...l, reply: l.reply + event.text, activity: null } : l));
+          } else if (event.type === "activity") {
+            setLive((l) => (l ? { ...l, activity: event } : l));
+          } else if (event.type === "error") {
+            setError(event.code);
+            if (event.code === "usage_limit") setUsedToday(limit);
+            if (event.code === "not_configured" || event.code === "chat_full") setUsedToday((n) => Math.max(0, n - 1));
+          }
+        }
+      }
+    } catch (err) {
+      setError(err instanceof Error && err.message === "signed_out" ? "signed_out" : "offline");
+    }
+    if (chatId) await reload(chatId);
+    setLive(null);
+    input.current?.focus();
+  }
+
+  const undo = (turnId: string) =>
+    startTransition(async () => {
+      if (!chat) return;
+      setBusyTurn(turnId);
+      await undoTurnAction(turnId).catch(() => null);
+      await reload(chat.id);
+      setBusyTurn(null);
+    });
+
+  const decide = (turnId: string) => (suggestionId: string, accept: boolean) =>
+    startTransition(async () => {
+      if (!chat) return;
+      setBusyTurn(turnId);
+      await decideSuggestionAction(suggestionId, accept).catch(() => null);
+      await reload(chat.id);
+      setBusyTurn(null);
+    });
+
+  const newChat = () => {
+    if (sending) return;
+    setChat(null);
+    setError(configured ? null : "not_configured");
+    window.history.replaceState(null, "", "/assistant?chat=new");
+    input.current?.focus();
+  };
+
+  const empty = !chat?.turns.length && !live;
+  const blocked = error === "usage_limit" || left === 0;
+
+  return (
+    <section className={s.panel} aria-labelledby="assistant-h">
+      <header className={s.head}>
+        <h1 id="assistant-h" className={s.title}>
+          <Sign {...title} />
+        </h1>
+        <span className={s.usage} title={t("leftTitle", { left, limit })}>
+          {t("left", { left, limit })}
+        </span>
+        <button type="button" className={s.ghost} onClick={newChat} disabled={sending}>
+          <Icon name="plus" size={18} />
+          <span>{t("newChat")}</span>
+        </button>
+        <Link href="/" className={s.close} aria-label={t("close")}>
+          <Icon name="close" size={20} />
+        </Link>
+      </header>
+
+      <div className={s.thread} ref={thread} aria-live="polite">
+        {empty ? (
+          <div className={s.intro}>
+            <h2>{t("introTitle")}</h2>
+            <p>{t("introMsg")}</p>
+            <ul className={s.starters}>
+              {(["starter1", "starter2", "starter3"] as const).map((key) => (
+                <li key={key}>
+                  <button
+                    type="button"
+                    className={s.starter}
+                    disabled={!configured || blocked}
+                    onClick={() => {
+                      setDraft(t(key));
+                      input.current?.focus();
+                    }}
+                  >
+                    {t(key)}
+                    <Icon name="arrow" size={18} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : (
+          <>
+            {chat?.turns.map((turn) => (
+              <Fragment key={turn.id}>
+                <article className={s.msgUser}>
+                  <div className={s.who}>{t("you")}</div>
+                  <div className={s.userBody}>
+                    <p>{turn.userText}</p>
+                  </div>
+                </article>
+                <article className={s.msgAsst}>
+                  <div className={s.who}>
+                    <Emblem size={18} />
+                    {t("title")}
+                  </div>
+                  <div className={s.asstBody}>
+                    {turn.replyText && <ReplyText text={turn.replyText} />}
+                    {turn.status === "error" && <p className={s.turnError}>{t("turnError")}</p>}
+                    <ChangesBoard
+                      turn={turn}
+                      from={from}
+                      busy={busyTurn === turn.id}
+                      onUndo={undo}
+                      onDecide={decide(turn.id)}
+                    />
+                  </div>
+                </article>
+              </Fragment>
+            ))}
+            {live && (
+              <>
+                <article className={s.msgUser}>
+                  <div className={s.who}>{t("you")}</div>
+                  <div className={s.userBody}>
+                    <p>{live.text}</p>
+                  </div>
+                </article>
+                <article className={s.msgAsst}>
+                  <div className={s.who}>
+                    <Emblem size={18} />
+                    {t("title")}
+                  </div>
+                  <div className={s.asstBody}>
+                    {live.reply && <ReplyText text={live.reply} />}
+                    <p className={s.writing}>
+                      <span className={s.writingLine} aria-hidden="true" />
+                      {live.activity
+                        ? t(`activity.${live.activity.tool}`, { count: live.activity.count })
+                        : t("writing")}
+                    </p>
+                  </div>
+                </article>
+              </>
+            )}
+          </>
+        )}
+        {error && error !== "usage_limit" && (
+          <p className={s.error} role="alert">
+            {t(`errors.${error}`, { limit })}
+          </p>
+        )}
+      </div>
+
+      {blocked ? (
+        <aside className={s.limit} role="status">
+          <Icon name="notice" size={22} />
+          <div>
+            <b>{t("limitTitle")}</b>
+            <p>{t("errors.usage_limit", { limit })}</p>
+          </div>
+        </aside>
+      ) : (
+        <form
+          className={s.composer}
+          onSubmit={(e) => {
+            e.preventDefault();
+            void send(draft);
+          }}
+        >
+          <div className={s.composerRow}>
+            <textarea
+              ref={input}
+              rows={1}
+              value={draft}
+              placeholder={t("ask")}
+              aria-label={t("ask")}
+              disabled={!configured}
+              onChange={(e) => {
+                setDraft(e.target.value);
+                autosize(e.target);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  void send(draft);
+                }
+              }}
+            />
+            <button type="submit" className={s.send} aria-label={t("send")} disabled={sending || !draft.trim() || !configured}>
+              <Icon name="arrow" size={22} />
+            </button>
+          </div>
+        </form>
+      )}
+    </section>
+  );
+}
