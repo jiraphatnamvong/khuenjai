@@ -293,7 +293,7 @@ The rest of the system is enamel signage: cool enamel-white ground, white sign p
 State is printed, not glowing: marks are thin at rest, filled solid when pressed, and struck through with a 2px line when done. Motion is one authored moment, the rated Card departing along the line axis while the next one arrives. The system rejects the category default of a white list of rounded deck cards with a green progress ring.
 
 **Key Characteristics:**
-- One dark LED platform board per screen at most (the Assistant's changes boards are the permitted exception, beside Home); its big numeral drawn as amber 5×7 dot-matrix with dim unlit dots.
+- One dark LED platform board per screen at most; its big numeral drawn as amber 5×7 dot-matrix with dim unlit dots. The Assistant's Cards pane head is a slim board strip with an amber count, not a platform board.
 - Decks as lines: round code badges, 6px route lines, hollow station stops that fill when done.
 - The Card as a platform-screen door in the Deck's line colour.
 - Bilingual stacked signs: chosen language large, the other small beneath.
@@ -313,7 +313,7 @@ A cool, near-neutral enamel palette carrying saturated transit line colours and 
 
 ### Tertiary
 - **Platform LED Amber** (led): the lit dots of the drawn dot-matrix numerals, the departure-list counts on the platform board, and the focus ring on the board's Study button. Its ghost (led-ghost) fills the unlit dots of each drawn digit.
-- **Board Black** (board, board-2, board-rule, board-ink, board-ink-2): the LED platform board on Home, the end-of-line panel and the Assistant's changes board. It stays dark in both themes.
+- **Board Black** (board, board-2, board-rule, board-ink, board-ink-2): the LED platform board on Home, the end-of-line panel and the head strip of the Assistant's Cards pane. It stays dark in both themes.
 - **Board Marks** (board-good, board-bad): a light signal green and a light signal red, used only on a board surface for Suggestion marks: the ✓ stroke and its fill as an accept lands, the printed "Accepted" (board-good) and "Rejected" (board-bad). Shared by both themes, because the board is dark in both.
 
 ### Neutral
@@ -434,8 +434,11 @@ Frame in the Deck's line colour (6px radius, 10px sides and bottom), a 44px sign
 ### Notice
 Notice-cream block, 4px radius, 16px padding, a stroke icon beside a stacked-sign heading, body in label size and a bold action link with an arrow.
 
-### Assistant panel
-- **Header:** stacked sign (Assistant), the Usage left as a visible label ("เหลือ 18/20" / "18/20 left", the number bold in ink, the rest caption ink-3), a New Chat ghost button with a plus ("แชทใหม่"), and a close button on laptops only. A 1px rule beneath.
+### Assistant (full page, two halves)
+Redesigned 2026-10-02 (the user: a side panel "feels not very serious"; wanted it like Claude, split in halves like Claude Code). The Assistant is a page of its own beside the rail, no longer a panel over Home.
+- **Laptop:** two equal halves, each scrolling on its own. Left, the Chat on the white panel (thread and composer at a 720px measure, replies at 1.0625rem). Right, the Cards pane on the ground.
+- **Phone:** one half at a time under a segmented "Chat | Cards" sign (1px ink outline; chosen fills ink), the Cards side carrying its count in an amber count pill. "See cards" in a reply switches to the Cards side.
+- **Header:** the Chat's title (700, one line) or, for a new Chat, the stacked sign (Assistant); the Usage left as a visible label ("เหลือ 18/20" / "18/20 left"); the earlier-Chats button; and New Chat as a ghost button with a plus ("แชทใหม่"; icon only below 420px). No close button: it is a page. A 1px rule beneath.
 - **Earlier Chats** (built 2026-10-02): a 36px outlined history button left of New Chat; pressed (filled ink) it swaps the thread and composer for a ruled list of every Chat, most recent first: title (600, one line; "Untitled Chat" when it has none), when it was last used (caption, ink-3: the time today, else the date) and an arrow; the open Chat says "Open now" in forget-me-not and its title is 700. A row opens that Chat. Esc or the button again returns to the thread.
 - **Thread messages** are signage rows, never bubbles: a speaker label (caption, 700, ink-3; the Assistant's label carries the forget-me-not emblem at 18px) above the text. The User's message sits on a sunk-panel strip with a 1px rule and 4px corners; the Assistant's reply is plain text on the panel.
 - **Source chip:** 36px, 1px rule outline, 4px corners, doc icon, name (truncated, label 600) and page count in ink-3. The reuse chip ("use again") is dashed ink-3 at rest and fills ink with ground text when pressed; an attached Source shows filled ink with a remove button.
@@ -443,6 +446,8 @@ Notice-cream block, 4px radius, 16px padding, a stroke icon beside a stacked-sig
 - **New Chat intro:** stacked-sign title (Title size), a short explanation in ink-2 (max 44ch), and starter rows in a 1px-ruled list (56px, 600, arrow in ink-3, sunk on hover).
 - **Composer:** a 1px ink-outlined row (`rule-strong`) holding attach (clip icon, 44px, ink-2), an autosizing textarea and send as a 44px forget-me-not square with 4px corners (not a circle: it is a control, not a line thing). Focus puts a 2px forget-me-not outline around the whole row. Chips sit above the row.
 - **Usage Limit reached:** the Notice component, square to the panel edge (0 radius, 1px rule on top), replaces the composer; the thread stays readable.
+- **Changes line** (replaces the changes board, 2026-10-02): what a request changed is one quiet line under the reply, above a 1px rule: a ✓ in Good green, the kinds in ink-2 600 joined by " · " ("Created 1 Deck · Added 6 Notes · Tagged 3 Notes") as a button that folds out the full list (Notes as links to the editor), and at the right two text buttons: **See cards →** (jumps the Cards pane to that request) and **Undo** (undo icon). After Undo the line reads "Undone ·" with the kinds struck through, and anything Undo kept is listed with its reason.
+- **Delete Suggestions** are the one boxed thing in a reply, because they need an answer: a 1px Again-tinted outline on a 5% Again wash, a bin in Again red, "Delete Note: delay?" (700) and the reason in ink-2, then **Keep** (outline) and **Delete** (filled Again red), 36px. Decided, the box goes neutral and prints Deleted / Kept / Changed since.
 
 ### Browse
 Built 2026-10-02. One row per Note (Anki's Notes mode); Decks and Tags are managed here.
@@ -463,13 +468,13 @@ Built 2026-10-02.
 - A picture that can't be added says why under its field in the error style (not a picture, too big, offline, signed out).
 - **On the Card:** pictures in any field stay inside the window and below a third of the screen's height; the Vocabulary picture keeps its 180px.
 
-### Changes board (signature)
-Redesigned 2026-10-02 for [ADR 0006](docs/adr/0006-assistant-acts-directly-with-undo.md): the Assistant makes changes itself, so its reply ends with a departure board of what it changed, grouped, with one Undo. Board-black, 4px corners, board-edge in dark theme, the panel shadow.
-- **Head:** "Changes" (700) at left; at right the number of changes and Suggestions as an amber Board Count (Anuphan 700, 1.75rem, tabular). No drawn LED numeral on this board.
-- **Change rows,** one per kind in the order they happened ("Added 20 Notes", "Created 1 Deck", "Moved 30 Notes"): a 28px / 1fr / auto grid separated by board-rule lines. Column one is a 24px printed outline square with a ✓ stroked in board-good. The title is 700; below it, until opened, a two-line preview of the items' labels in board-ink-2 joined by " · " (wraps, never truncates mid-word). The whole row is a button with a chevron: open, it lists every item below a board-rule line, Notes as links to the Note editor.
-- **Delete Suggestions** come after the changes, marked with a bin in the same printed square: "Delete Note: fabulus" and the Assistant's one-line reason, with **Keep** and **Delete** as 40px outline buttons (Delete in board-bad). Decided, they print "Deleted" (board-bad, the target struck through), "Kept" (board-good) or "Changed since, not deleted".
-- **Footer:** **Undo all**, a full-width 48px plain board button (1px board-rule edge, board-2 on hover). After an Undo it prints "✓ Undone" in board-ink-2, the undone rows strike through with a 2px line, and anything Undo kept is listed with its reason ("you edited it since").
-- The board appears under the reply only when the request changed something.
+### Cards pane (signature)
+The right half of the Assistant: every Note the Chat made or changed, as the Cards they are, so the work is checked where it is made.
+- **Head:** a slim board-black strip (56px): "Cards from this Chat" (700) and the number of Cards as an amber Board Count (1.75rem, tabular); "Adding…" in board-ink-2 while the Assistant works. Cards fill in live during a request (refreshed at most about once a second).
+- **Groups,** newest request first: an ink number chip ("Request 2", forget-me-not when jumped to by See cards) and the request's text or its Source's file name (one line).
+- **Tiles** in a grid (min 240px): marks above the Card in printed chips (New filled ink; Edited, Moved, Tagged outlined; "Delete?" in Again red, which also rings the Card in Again red), the compact Card door at 176px with a smaller headline, and **Flip** / **Edit** text buttons under it. Flip shows the answer in the door.
+- **Gone:** a Note that was undone or deleted stays as a dashed tile with its label struck through and "Undone" or "Deleted", so the record is whole.
+- **Empty:** three small empty platform doors and "Cards the Assistant makes or changes in this Chat appear here".
 
 ### Keyboard labels
 `kbd` chips (0.6875rem, 700, 1px currentColor outline, 3px radius, 70% opacity) are shown only on hover-capable fine-pointer devices. Keys: Space shows the answer and rates Good, 1–4 rate, Z (or Ctrl/Cmd+Z) undoes the last Rating, E edits the Note in place, Esc ends the Study Session.
@@ -478,7 +483,7 @@ Redesigned 2026-10-02 for [ADR 0006](docs/adr/0006-assistant-acts-directly-with-
 Built 2026-10-02. Once a Card has been rated, an outlined "Undo" sign with the `Z` key label joins the Study bar before the counts (icon only below 420px). It brings the last rated Card straight back, question side up, and the ride steps back one station; the server restores its schedule exactly. Each press goes back one more Rating. The end-of-line screen offers "Undo the last Rating" as a quiet text button under Back to Home.
 
 ### Motion
-One authored moment: on a Rating the Card departs along the line axis (translateX(-56px) with fade, 200ms ease-in `cubic-bezier(0.55, 0, 1, 0.45)`) and the next arrives from the other side (translateX(72px) with fade, 320ms ease-out `cubic-bezier(0.16, 1, 0.3, 1)`), no overshoot, while the train moves one station. State transitions elsewhere use 160ms ease-out. A reply's Suggestion rows arrive like a board filling in: each drops in from translateY(-8px) with a fade, 360ms ease-out, staggered 40ms per row, single axis, no overshoot. Reduced motion replaces the ride with 120ms fades, shortens transitions to 1ms, drops the row arrival entirely and holds the writing train still.
+One authored moment: on a Rating the Card departs along the line axis (translateX(-56px) with fade, 200ms ease-in `cubic-bezier(0.55, 0, 1, 0.45)`) and the next arrives from the other side (translateX(72px) with fade, 320ms ease-out `cubic-bezier(0.16, 1, 0.3, 1)`), no overshoot, while the train moves one station. State transitions elsewhere use 160ms ease-out. Reduced motion replaces the ride with 120ms fades, shortens transitions to 1ms and holds the writing train still.
 
 ## Do's and Don'ts
 
@@ -496,7 +501,7 @@ One authored moment: on a Rating the Card departs along the line axis (translate
 - **Don't** add a line colour that cannot carry white text at 4.5:1.
 - **Don't** set dot-matrix numerals in a font, draw them below LED Display size, or use amber anywhere off a board surface.
 - **Don't** use Rating or count colours as decoration or for other meanings.
-- **Don't** introduce a second dark board-style surface on a screen that already has one. The one exception is the Assistant's changes board, allowed beside the Home platform board when the Assistant panel docks; it carries no drawn LED numeral (its count is an amber Board Count). No other second board.
+- **Don't** introduce a second dark board-style surface on a screen that already has one. No exceptions since the Assistant became its own page (2026-10-02).
 - **Don't** use board-good or board-bad off a board surface, as Ratings, or in place of Anki's Again and Good colours.
 - **Don't** render Chat messages as bubbles; they are signage rows with a speaker label.
 - **Don't** add elevation levels beyond the single panel shadow.
