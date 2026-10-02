@@ -186,7 +186,9 @@
     "undo": "Undo",
     "undoTitle": "Undo the last Rating (Z)",
     "undoLast": "Undo the last Rating",
-    "cannotUndo": "That Rating can’t be undone any more. The list is up to date."
+    "cannotUndo": "That Rating can’t be undone any more. The list is up to date.",
+    "loadingNote": "Loading the Note…",
+    "openFullEditor": "Deck, Tags and more in the full editor"
   },
   "settings": {
     "title": "Settings",

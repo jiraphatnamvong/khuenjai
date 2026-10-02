@@ -79,24 +79,24 @@ export async function addNoteAction(input: z.input<typeof addInput>): Promise<Sa
   }
 }
 
-const saveInput = z.object({ noteId: id, deckName: z.string().max(500), fields, tags });
+const saveInput = z.object({ noteId: id, deckName: z.string().max(500).optional(), fields, tags: tags.optional() });
 
-/** Saves an edited Note. */
+/** Saves an edited Note. Leaving out deckName or tags keeps them as they are (the Study Session's edit panel). */
 export async function saveNoteAction(input: z.input<typeof saveInput>): Promise<SaveResult> {
   const user = await getCurrentUser();
   if (!user) return { ok: false, error: "signed-out" };
   const parsed = saveInput.safeParse(input);
   if (!parsed.success) return { ok: false, error: "failed" };
-  const name = deckName.safeParse(parsed.data.deckName);
-  if (!name.success) return { ok: false, error: "deck-invalid" };
+  const name = parsed.data.deckName === undefined ? null : deckName.safeParse(parsed.data.deckName);
+  if (name && !name.success) return { ok: false, error: "deck-invalid" };
 
   try {
     const { note } = await getDb().transaction(async (tx) => {
-      const deck = await createDeckPath(tx, user.id, name.data);
+      const deck = name?.success ? await createDeckPath(tx, user.id, name.data) : null;
       return updateNote(tx, {
         userId: user.id,
         noteId: parsed.data.noteId,
-        deckId: deck.id,
+        deckId: deck?.id,
         fields: parsed.data.fields as NoteFields,
         tags: parsed.data.tags,
       });

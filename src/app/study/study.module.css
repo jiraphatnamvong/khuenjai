@@ -529,3 +529,191 @@
   background: var(--panel-sunk);
   color: var(--ink);
 }
+
+.edit {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+/* ── Edit in the Study Session: a panel from the right (laptop), a sheet from the bottom (phone) ── */
+.editBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: color-mix(in srgb, var(--ink) 32%, transparent);
+  animation: fadeIn var(--dur-fast) var(--ease-out);
+}
+.editPanel {
+  position: fixed;
+  z-index: 41;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-height: 88dvh;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  background: var(--panel);
+  border-top: 1px solid var(--rule);
+  border-radius: 6px 6px 0 0;
+  box-shadow: 0 -12px 32px -12px rgba(20, 23, 28, 0.35);
+  animation: sheetIn var(--dur) var(--ease-out);
+  outline: none;
+}
+@media (min-width: 1024px) {
+  .editBackdrop {
+    display: none;
+  }
+  .editPanel {
+    left: auto;
+    top: 0;
+    width: min(460px, 42vw);
+    max-height: none;
+    border-top: 0;
+    border-left: 1px solid var(--rule);
+    border-radius: 0;
+    box-shadow: var(--shadow-panel);
+    animation-name: panelIn;
+  }
+  /* The Card stays in view, beside the panel. */
+  .study[data-editing] {
+    padding-right: min(460px, 42vw);
+  }
+}
+@keyframes sheetIn {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+@keyframes panelIn {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+}
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .editPanel,
+  .editBackdrop {
+    animation: none;
+  }
+}
+.editHead {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s3) var(--s3) var(--s3) var(--s4);
+  border-bottom: 1px solid var(--rule);
+}
+.editTitle {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  margin: 0;
+  font-size: var(--t-lg);
+  font-weight: 700;
+  line-height: var(--lh-tight);
+}
+.editTitle small {
+  margin-top: 2px;
+  font-size: var(--t-xs);
+  font-weight: 600;
+  color: var(--ink-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.editClose {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: var(--r-sign);
+  background: transparent;
+  color: var(--ink-2);
+}
+.editClose:hover {
+  background: var(--panel-sunk);
+}
+.editBody {
+  display: grid;
+  align-content: start;
+  gap: var(--s4);
+  padding: var(--s4);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.editField {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.editLabel {
+  font-size: var(--t-sm);
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.editError {
+  margin: 0;
+  font-size: var(--t-sm);
+  font-weight: 600;
+  color: var(--again);
+}
+.editFull {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  font-size: var(--t-sm);
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.editFoot {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--s2);
+  padding: var(--s3) var(--s4) calc(var(--s3) + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--rule);
+}
+.editCancel,
+.editSave {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 44px;
+  padding: 0 var(--s4);
+  border-radius: var(--r-sign);
+  font-size: var(--t-sm);
+  font-weight: 700;
+}
+.editCancel {
+  border: 1px solid var(--rule-strong);
+  background: transparent;
+}
+.editCancel:hover {
+  background: var(--panel-sunk);
+}
+.editSave {
+  border: 0;
+  background: var(--ink);
+  color: var(--ground);
+}
+.editSave:hover {
+  filter: brightness(1.15);
+}
+.editSave:disabled {
+  opacity: 0.5;
+  filter: none;
+}
+.rate:disabled,
+.edit:disabled {
+  opacity: 0.45;
+  cursor: default;
+}

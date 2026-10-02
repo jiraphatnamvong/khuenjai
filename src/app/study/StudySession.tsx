@@ -9,11 +9,20 @@ import { Icon } from "@/components/Icon";
 import { LedNumber } from "@/components/LedNumber";
 import { LineBadge } from "@/components/LineBadge";
 import { Sign } from "@/components/Sign";
-import { CardState, DECK_NAME_SEPARATOR, Rating, type FieldName, type NoteType } from "@/lib/core";
+import { CardState, DECK_NAME_SEPARATOR, Rating, renderCard, type FieldName, type NoteType } from "@/lib/core";
 import { deckLine } from "@/lib/deck-lines";
 import type { StudyCard } from "@/lib/data/study";
 import { StudyButton } from "../home/StudyButton";
-import { arriveAction, queueAction, reviewAction, undoReviewAction, type ArriveInfo, type QueueResult } from "./actions";
+import {
+  arriveAction,
+  queueAction,
+  reviewAction,
+  undoReviewAction,
+  type ArriveInfo,
+  type EditableNote,
+  type QueueResult,
+} from "./actions";
+import { EditPanel } from "./EditPanel";
 import s from "./study.module.css";
 
 type SignLabel = { primary: string; secondary: string; otherLocale: string };
@@ -89,6 +98,8 @@ export function StudySession({
   // The Ratings of this Study Session, newest last, for Undo (Z). logId arrives once the Rating is saved.
   const history = useRef<{ card: StudyCard; rating: Rating; logId: string | null }[]>([]);
   const [undoable, setUndoable] = useState(0);
+  // The Note being edited in the panel (E), if any.
+  const [editing, setEditing] = useState<string | null>(null);
 
   const current = queue[0];
   const shown = departing ?? current;
@@ -152,7 +163,7 @@ export function StudySession({
 
   const rate = useCallback(
     (rating: Rating) => {
-      if (!current || !revealed || departing || error === "signed-out") return;
+      if (!current || !revealed || departing || editing || error === "signed-out") return;
       const card = current;
       const durationMs = Math.max(0, Date.now() - shownAt.current);
       const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -198,7 +209,7 @@ export function StudySession({
         if (pending.current === 0) setSyncing(false);
       });
     },
-    [current, revealed, departing, error, deck.id, settle]
+    [current, revealed, departing, editing, error, deck.id, settle]
   );
 
   /**
@@ -207,7 +218,7 @@ export function StudySession({
    */
   const undo = useCallback(() => {
     const entry = history.current.at(-1);
-    if (!entry || departing || error === "signed-out") return;
+    if (!entry || departing || editing || error === "signed-out") return;
     history.current = history.current.slice(0, -1);
     setUndoable(history.current.length);
     setError(null);
@@ -240,15 +251,34 @@ export function StudySession({
       }
       if (pending.current === 0) setSyncing(false);
     });
-  }, [departing, error, deck.id, reconcile, settle]);
+  }, [departing, editing, error, deck.id, reconcile, settle]);
+
+  /** A saved edit redraws every queued Card of that Note (its Siblings too). */
+  const applyEdit = useCallback((note: EditableNote) => {
+    const redraw = <C extends StudyCard>(c: C): C => {
+      if (c.noteId !== note.id) return c;
+      try {
+        return { ...c, ...renderCard(note.noteType, note.fields, c.ord) };
+      } catch {
+        return c; // That Card no longer exists for the Note; the next queue refresh drops it.
+      }
+    };
+    setQueue((q) => q.map(redraw));
+    history.current = history.current.map((h) => ({ ...h, card: redraw(h.card) }));
+  }, []);
 
   const editHref = shown ? `/notes/${shown.noteId}?from=${encodeURIComponent(`/study/${deck.id}`)}` : "/";
 
   // The keyboard grammar of the Study Session.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
+      const target = e.target instanceof HTMLElement ? e.target : null;
       if (target?.closest("input, textarea, select, [contenteditable='true']")) return;
+      // While the edit panel is open, keys belong to it; Esc closes it wherever the focus is.
+      if (editing) {
+        if (e.key === "Escape") setEditing(null);
+        return;
+      }
       // Undo: Z, or Ctrl/Cmd+Z as in Anki. Works on the end-of-line screen too.
       if ((e.key === "z" || e.key === "Z") && !e.altKey && !e.shiftKey) {
         e.preventDefault();
@@ -272,12 +302,12 @@ export function StudySession({
         rate(Number(e.key) as Rating);
       } else if (e.key === "e" || e.key === "E") {
         e.preventDefault();
-        router.push(editHref);
+        if (shown) setEditing(shown.noteId);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [current, revealed, reveal, rate, router, editHref, undo]);
+  }, [current, revealed, reveal, rate, router, undo, editing, shown]);
 
   const line = deckLine(deck.fullName);
   const parts = deck.fullName.split(DECK_NAME_SEPARATOR);
@@ -322,7 +352,11 @@ export function StudySession({
   const pct = total ? progress.passed / total : 0;
 
   return (
-    <div className={s.study} style={{ "--line": `var(${line})` } as React.CSSProperties}>
+    <div
+      className={s.study}
+      data-editing={editing ? "" : undefined}
+      style={{ "--line": `var(${line})` } as React.CSSProperties}
+    >
       <header className={s.bar}>
         <Link href="/" className={s.end}>
           <Icon name="close" size={20} />
@@ -411,11 +445,11 @@ export function StudySession({
             anim={departing ? "depart" : arriving ? "arrive" : undefined}
             onAnimationEnd={() => setArriving(false)}
             action={
-              <Link href={editHref} className={s.edit}>
+              <button type="button" className={s.edit} onClick={() => setEditing(shown.noteId)} disabled={!!editing}>
                 <Icon name="edit" size={18} />
                 <span>{t("edit")}</span>
                 <kbd>E</kbd>
-              </Link>
+              </button>
             }
           />
         ) : (
@@ -445,6 +479,7 @@ export function StudySession({
                     data-r={rating}
                     data-pressed={pressed === rating ? "" : undefined}
                     onClick={() => rate(rating)}
+                    disabled={!!editing}
                     autoFocus={rating === Rating.Good}
                   >
                     <span className={`${s.ivl} num`}>{preview ? formatInterval(preview.intervalMs) : ""}</span>
@@ -457,6 +492,16 @@ export function StudySession({
           )}
         </div>
       </footer>
+
+      {editing && (
+        <EditPanel
+          key={editing}
+          noteId={editing}
+          fullEditorHref={editHref}
+          onClose={() => setEditing(null)}
+          onSaved={applyEdit}
+        />
+      )}
     </div>
   );
 }

@@ -4,9 +4,9 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { getCurrentUser } from "@/lib/auth/session";
-import { RATINGS, type DeckTreeNode, type Rating } from "@/lib/core";
+import { RATINGS, type DeckTreeNode, type NoteFields, type NoteType, type Rating } from "@/lib/core";
 import { getDeckTree, type DeckWithCounts } from "@/lib/data/decks";
-import { NotFoundError } from "@/lib/data/notes";
+import { NotFoundError, getNoteForEdit } from "@/lib/data/notes";
 import { UndoError, getStudyQueue, recordReview, undoReview, type StudyCard } from "@/lib/data/study";
 
 // Like the Note actions: never redirect from here, so a lapsed session shows a
@@ -137,4 +137,25 @@ export async function arriveAction(deckId: string): Promise<ArriveInfo | null> {
         }
       : null,
   };
+}
+
+export type EditableNote = { id: string; noteType: NoteType; fields: NoteFields; deckName: string; tags: string[] };
+
+/** One Note for the Study Session's edit panel: its fields, Deck and Tags. */
+export async function noteForEditAction(
+  noteId: string
+): Promise<{ ok: true; note: EditableNote } | { ok: false; error: "signed-out" | "not-found" }> {
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, error: "signed-out" };
+  if (!z.uuid().safeParse(noteId).success) return { ok: false, error: "not-found" };
+  try {
+    const note = await getNoteForEdit(getDb(), { userId: user.id, noteId });
+    return {
+      ok: true,
+      note: { id: note.id, noteType: note.noteType, fields: note.fields, deckName: note.deckName, tags: note.tags },
+    };
+  } catch (error) {
+    if (error instanceof NotFoundError) return { ok: false, error: "not-found" };
+    throw error;
+  }
 }
