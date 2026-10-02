@@ -224,6 +224,16 @@
     font-size: var(--t-xs);
     color: var(--ink-3);
   }
+  /* Extra rail content (the Assistant's Chats) takes the room between the menu and the foot and scrolls. */
+  .railExtra {
+    flex: 1;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin: 0 calc(var(--s2) * -1);
+    padding: 0 var(--s2);
+  }
   .railFoot {
     margin-top: auto;
     display: flex;

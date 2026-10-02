@@ -344,7 +344,8 @@
       "move_note": "ย้าย",
       "tag_note": "ติดแท็ก",
       "ask": "ลบไหม?"
-    }
+    },
+    "recentChats": "แชทล่าสุด"
   },
   "browse": {
     "title": "เรียกดู",

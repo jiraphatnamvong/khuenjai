@@ -9,6 +9,7 @@ import { getChatView, getUsage, listChats, type ChatView } from "@/lib/data/assi
 import { NotFoundError, getNoteCards } from "@/lib/data/notes";
 import { getSignTranslations } from "@/lib/i18n/sign";
 import { AssistantPanel } from "./AssistantPanel";
+import { ChatRail } from "./ChatRail";
 import { turnNoteIds } from "./turn-notes";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -51,6 +52,7 @@ export default async function AssistantPage({ searchParams }: PageProps<"/assist
     <AppShell
       current="assistant"
       user={user}
+      railExtra={<ChatRail chats={chats} openId={chat?.id ?? null} />}
       panel={
         <AssistantPanel
           key={chat?.id ?? "new"}

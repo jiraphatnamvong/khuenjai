@@ -40,6 +40,7 @@ export async function AppShell({
   user,
   dock,
   panel,
+  railExtra,
   children,
 }: {
   current: Section;
@@ -48,6 +49,8 @@ export async function AppShell({
   dock?: React.ReactNode;
   /** The Assistant panel: a third column on laptops; on phones it replaces the top bar and content. */
   panel?: React.ReactNode;
+  /** Laptop only: more under the rail's menu, e.g. the Assistant's Chats (as in Claude's sidebar). */
+  railExtra?: React.ReactNode;
   children: React.ReactNode;
 }) {
   const t = await getTranslations("shell");
@@ -88,6 +91,7 @@ export async function AppShell({
             )
           )}
         </nav>
+        {railExtra && <div className={s.railExtra}>{railExtra}</div>}
         <div className={s.railFoot}>
           <LangSwitch label={t("language")} className={s.railLang} />
           <span className={s.avatar} aria-hidden="true">

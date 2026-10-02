@@ -344,7 +344,8 @@
       "move_note": "Moved",
       "tag_note": "Tagged",
       "ask": "Delete?"
-    }
+    },
+    "recentChats": "Recent Chats"
   },
   "browse": {
     "title": "Browse",
