@@ -99,7 +99,8 @@ Rules the code applies:
 - **Fuzz**: FSRS interval fuzz is on, as in Anki, so **Siblings** and same-day **Cards** don't all come back on the same day.
 - The pure logic for all of the above lives in `src/lib/core/`, with tests.
 - Studying a **Deck** loads the **Due** **Cards** of the **Deck** and all its **Subdecks** (one recursive query), and applies the daily new and review limits by counting today's `review_logs` rows.
-- Search inside **Notes** uses Postgres `pg_trgm`, because Thai has no spaces between words and normal full-text search cannot split it.
+- Search inside **Notes** (Browse, 2026-10-02) speaks a small part of Anki's search syntax (`deck:`, `tag:`, `is:new` / `is:due` / `is:suspended`, quotes, `-`) and matches words with `ILIKE` on each field with its HTML tags stripped, which works for Thai because it needs no word splitting. It scans the **User**'s **Notes** on every search: fine for a few thousand, the first thing to slow down past about 10,000. The fix then is a plain-text `search_text` column written on save with a `pg_trgm` GIN index (which also decodes entities, so `&` finds `&amp;`).
+- Hand edits in Browse bump versions like the **Assistant**'s do: moving **Notes** bumps the **Decks** they left and joined, and tagging bumps the **Tag**, so a pending delete **Suggestion** sees the change (ADR 0006).
 - Row Level Security is turned on for every table with no policies. The browser never talks to the database directly (only our server does, through Drizzle), so the public Supabase key cannot read anything.
 
 ## Top 5 technical risks

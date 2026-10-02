@@ -428,7 +428,7 @@ Frame in the Deck's line colour (6px radius, 10px sides and bottom), a 44px sign
 ### Navigation
 - **Phone tab bar**: four entries (Home, Browse, Assistant, Settings) with 22px stroke icons and caption labels in ink-3; current is ink, 700, with a 3px ink bar on the top edge.
 - **Laptop rail**: 248px panel with emblem and wordmark, station-sign nav items (52px, stacked sign, 4px radius; hover sunk; current filled ink with ground text), language switch and account at the foot.
-- Browse and the Assistant show as "Coming soon" entries (ink-3, not links) until they are built. Settings holds the language switch and the account with Sign out.
+- Every entry is live (Browse since 2026-10-02). An entry without a page would show as "Coming soon" (ink-3, not a link). Settings holds the language switch and the account with Sign out.
 - **Add** is an ink button in the phone top bar and at the top of the laptop rail (key `A`).
 
 ### Notice
@@ -442,6 +442,17 @@ Notice-cream block, 4px radius, 16px padding, a stroke icon beside a stacked-sig
 - **New Chat intro:** stacked-sign title (Title size), a short explanation in ink-2 (max 44ch), and starter rows in a 1px-ruled list (56px, 600, arrow in ink-3, sunk on hover).
 - **Composer:** a 1px ink-outlined row (`rule-strong`) holding attach (clip icon, 44px, ink-2), an autosizing textarea and send as a 44px forget-me-not square with 4px corners (not a circle: it is a control, not a line thing). Focus puts a 2px forget-me-not outline around the whole row. Chips sit above the row.
 - **Usage Limit reached:** the Notice component, square to the panel edge (0 radius, 1px rule on top), replaces the composer; the thread stays readable.
+
+### Browse
+Built 2026-10-02. One row per Note (Anki's Notes mode); Decks and Tags are managed here.
+- **Layout:** from 760px of main width, a 272px sidebar panel (sticky, scrolls on its own) beside the results; narrower, the sidebar folds into a "Decks & Tags" disclosure row above the search that shows the current pick.
+- **Sidebar:** the Decks drawn as lines, as on the route map: a top-level Deck is its 28px badge, its Subdecks are hollow stops on a 6px line in the Deck's colour (deeper Subdecks indent their name; the stop stays on the line), and the line ends at the last stop. Then the Tags (tag icon). Each row: name, Note count (caption, tabular, Subdecks included) and a 36px ⋯ menu. Picking a row searches for it (`deck:"English::B2"`, `tag:verb`), as Anki's sidebar does; the current one is washed 14% in its line colour, name 700.
+- **⋯ menu:** a small panel popover (1px rule, panel shadow, 44px items, Delete in Again red; arrow keys move, Esc returns to the button). Rename, Move (a select of Decks, "Top level" first) and Delete open **inline under the row** in a sunk panel, never in a dialog. Delete says what goes with it ("…and its 2 Subdecks? Its 142 Notes and their Cards will be deleted. This can't be undone.").
+- **Search:** a 52px panel field with a 1px ink edge, search icon and the `/` key label (a clear button once typed). It speaks Anki's syntax: words, `deck:`, `tag:`, `is:new` / `is:due` / `is:suspended`, quotes, a leading `-`. While searching, a 22px forget-me-not line segment breathes at the right. Beneath, quick filters as printed toggles, each with a 10px square colour key (New blue, Due green, Suspended ink-3, Leech Again red); pressed fills ink.
+- **List head:** a tick-all box, "Showing 100 of 243" (ink-2, tabular) and the sort select (Newest added, Word A–Z, Next due).
+- **Rows:** a ruled panel list. A 48px column holds the printed tick box (22px, 1.5px ink-3 outline; ticked fills ink); the rest of the row links to the Edit Note screen, which returns to the same search. Word (700) over meaning (ink-2, two lines at most) over meta (a 10px line-colour dot, the Deck path 600, `#tags`, a Leech chip outlined in Again red); from 620px the meaning takes its own column. Status at right: Due (Due green), New (New blue), "in 12 days" (ink-2, 500), or Suspended as an outlined mark with a pause glyph, with the word and meaning dimmed. Ticked rows wash 9% forget-me-not. Shift-click ticks a range.
+- **Selection board (signature):** once a Note is ticked, a board-black bar sticks to the bottom of the list, above the phone tab bar: the count as an amber Board Count and "selected", then Move, Tags, Suspend/Unsuspend and Delete as plain board buttons (a 4-column grid with stacked icon and caption on phones), and a close. Move and Tags open a panel above the buttons with a dark input suggesting Deck names or Tags; Delete opens a confirmation with a board-bad button. The board rises in from 8px (240ms ease-out). Esc closes the panel, then clears the selection.
+- **Feedback:** a done line (check in Good green, gone after 6s) or an error in the Notice colours, above the list.
 
 ### Changes board (signature)
 Redesigned 2026-10-02 for [ADR 0006](docs/adr/0006-assistant-acts-directly-with-undo.md): the Assistant makes changes itself, so its reply ends with a departure board of what it changed, grouped, with one Undo. Board-black, 4px corners, board-edge in dark theme, the panel shadow.
