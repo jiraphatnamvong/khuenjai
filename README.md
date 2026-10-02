@@ -24,7 +24,7 @@ npm run dev                  # http://localhost:3000
 | `npm run typecheck` / `npm run lint` | Type and lint checks, also run by CI on every push |
 | `npm run db:generate` | Write a new SQL migration after changing `src/db/schema.ts` |
 | `npm run db:migrate` | Apply migrations to `DATABASE_URL` |
-| `npm run invite` | Print a one-time Invite Link (until the Admin page exists) |
+| `npm run invite` | Print a one-time Invite Link from the terminal (the Admin page does the same) |
 
 **Windows: `Failed to load next.config.ts` with `ERR_SWC_NATIVE_CACHE`.** The `@swc/core` used by next-intl copies its compiler into `%LOCALAPPDATA%\swc` and refuses that folder when another account or app sandbox can write to `AppData\Local`. Set `SWC_NATIVE_BINDING_CACHE=C:\Users\YOU\.cache\swc` in `.env.local`.
 
@@ -42,4 +42,4 @@ Everything below is free for a small group. Choose Singapore wherever a region i
 
 ## Signing up
 
-Nobody can sign up without an Invite Link (ADR 0005). The person whose email is `ADMIN_EMAIL` becomes the Admin on first sign-in. After that, `npm run invite` prints a link that works once, for 7 days. Someone who signs in without a valid link is signed out and their account is removed.
+Nobody can sign up without an Invite Link (ADR 0005). The person whose email is `ADMIN_EMAIL` becomes the Admin on first sign-in. After that, the Admin creates Invite Links on the Admin page (Settings → Admin), each working once, for 7 days, and can revoke one that hasn't been used. The same page sets each User's daily Usage Limit. `npm run invite` still prints a link from the terminal. Someone who signs in without a valid link is signed out and their account is removed.
