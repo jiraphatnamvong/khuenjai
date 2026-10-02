@@ -1,12 +1,14 @@
 "use client";
 
 import { Extension } from "@tiptap/core";
+import Image from "@tiptap/extension-image";
 import { Placeholder } from "@tiptap/extensions";
 import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
-import { fieldText } from "@/lib/core";
+import { MEDIA_ROUTE, fieldText, mediaToDisplay, mediaToStored } from "@/lib/core";
+import { imageFrom, uploadImage, type ImageError } from "./upload-image";
 import s from "./note-editor.module.css";
 
 /**
@@ -14,7 +16,7 @@ import s from "./note-editor.module.css";
  * them, as inline HTML with <br> between lines. An empty editor is "".
  */
 export function toFieldHtml(html: string): string {
-  const inline = html
+  const inline = mediaToStored(html)
     .replace(/<\/p>\s*<p>/g, "<br>")
     .replace(/^<p>/, "")
     .replace(/<\/p>$/, "");
@@ -36,6 +38,10 @@ type Props = {
   autoFocus?: boolean;
   boldLabel: string;
   italicLabel: string;
+  /** The picture button's label; pictures can also be pasted or dropped. */
+  imageLabel: string;
+  uploadingLabel: string;
+  onImageError: (error: ImageError) => void;
   onChange: (html: string) => void;
   onSubmit: () => void;
 };
@@ -53,17 +59,33 @@ export function FieldEditor({
   autoFocus,
   boldLabel,
   italicLabel,
+  imageLabel,
+  uploadingLabel,
+  onImageError,
   onChange,
   onSubmit,
 }: Props) {
   // Callbacks change on every render; the editor is built once, so it reads them through refs.
   const submitRef = useRef(onSubmit);
   const changeRef = useRef(onChange);
+  const imageErrorRef = useRef(onImageError);
   useEffect(() => {
     submitRef.current = onSubmit;
     changeRef.current = onChange;
+    imageErrorRef.current = onImageError;
   });
   const [focused, setFocused] = useState(false);
+  const [uploading, setUploading] = useState(0);
+  const fileInput = useRef<HTMLInputElement>(null);
+  // Set once the editor exists; paste and drop handlers reach it through this.
+  const insertRef = useRef<(file: File) => void>(() => {});
+  /** Paste or drop: a picture is uploaded and inserted; anything else is left to the editor. */
+  const pasteOrDrop = (data: DataTransfer | null): boolean => {
+    const file = imageFrom(data);
+    if (!file) return false;
+    insertRef.current(file);
+    return true;
+  };
 
   const attributes = useMemo(
     () => ({
@@ -82,7 +104,7 @@ export function FieldEditor({
 
   const editor = useEditor({
     immediatelyRender: false,
-    content: value,
+    content: mediaToDisplay(value),
     autofocus: autoFocus ? "end" : false,
     extensions: [
       StarterKit.configure({
@@ -100,6 +122,8 @@ export function FieldEditor({
         trailingNode: false,
       }),
       Placeholder.configure({ placeholder: placeholder ?? "" }),
+      // Inline, so a picture sits in the field's line like Anki's <img>, not in a block of its own.
+      Image.configure({ inline: true, allowBase64: false }),
       Extension.create({
         name: "kjKeys",
         priority: 1000,
@@ -116,6 +140,8 @@ export function FieldEditor({
     ],
     editorProps: {
       attributes,
+      handlePaste: (_view, event) => pasteOrDrop(event.clipboardData),
+      handleDrop: (_view, event) => pasteOrDrop((event as DragEvent).dataTransfer),
     },
     onUpdate: ({ editor: e }) => changeRef.current(toFieldHtml(e.getHTML())),
     onFocus: () => setFocused(true),
@@ -125,8 +151,30 @@ export function FieldEditor({
   // aria-invalid and aria-describedby change after the editor is built.
   useEffect(() => {
     if (!editor) return;
-    editor.setOptions({ editorProps: { attributes } });
+    editor.setOptions({
+      editorProps: {
+        attributes,
+        handlePaste: (_view, event) => pasteOrDrop(event.clipboardData),
+        handleDrop: (_view, event) => pasteOrDrop((event as DragEvent).dataTransfer),
+      },
+    });
   }, [editor, attributes]);
+
+  useEffect(() => {
+    insertRef.current = async (file: File) => {
+      setUploading((n) => n + 1);
+      const result = await uploadImage(file);
+      setUploading((n) => n - 1);
+      if (!result.ok) return imageErrorRef.current(result.error);
+      // The field may have been reset (the Note was added) while the picture uploaded.
+      if (!editor || editor.isDestroyed) return;
+      editor
+        .chain()
+        .focus()
+        .setImage({ src: `${MEDIA_ROUTE}${result.fileName}` })
+        .run();
+    };
+  }, [editor]);
 
   const marks = useEditorState({
     editor,
@@ -134,8 +182,31 @@ export function FieldEditor({
   });
 
   return (
-    <div className={s.box} data-focused={focused ? "" : undefined} data-invalid={invalid ? "" : undefined} data-headline={headline ? "" : undefined}>
+    <div
+      className={s.box}
+      aria-busy={uploading > 0 || undefined}
+      data-focused={focused ? "" : undefined}
+      data-invalid={invalid ? "" : undefined}
+      data-headline={headline ? "" : undefined}
+    >
       <EditorContent editor={editor} className={s.content} />
+      {uploading > 0 && (
+        <span className={s.uploading} role="status">
+          <span className={s.uploadLine} aria-hidden="true" />
+          {uploadingLabel}
+        </span>
+      )}
+      <input
+        ref={fileInput}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (file) insertRef.current(file);
+        }}
+      />
       <div className={s.marks} data-visible={focused ? "" : undefined}>
         <button
           type="button"
@@ -160,6 +231,17 @@ export function FieldEditor({
           onClick={() => editor?.chain().focus().toggleItalic().run()}
         >
           <Icon name="italic" size={18} />
+        </button>
+        <button
+          type="button"
+          className={s.mark}
+          aria-label={imageLabel}
+          title={imageLabel}
+          tabIndex={-1}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => fileInput.current?.click()}
+        >
+          <Icon name="image" size={18} />
         </button>
       </div>
     </div>

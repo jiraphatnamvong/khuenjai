@@ -126,7 +126,19 @@
     "deleteYes": "Delete",
     "cancel": "Cancel",
     "shortcutAdd": "Ctrl+Enter",
-    "signedOut": "You’ve been signed out. Sign in again in another tab, then press Add or Save; what you typed is kept here."
+    "signedOut": "You’ve been signed out. Sign in again in another tab, then press Add or Save; what you typed is kept here.",
+    "insertImage": "Insert picture",
+    "uploading": "Adding picture…",
+    "photoAdd": "Add picture",
+    "photoHint": "Tap to choose or take a photo, or paste or drop one here",
+    "photoReplace": "Replace",
+    "photoRemove": "Remove",
+    "imageErrors": {
+      "not_image": "That isn't a picture this app can show. Use a JPEG, PNG, WebP or GIF.",
+      "too_large": "That picture is too big, even after shrinking (2 MB at most; GIFs are not shrunk).",
+      "failed": "The picture couldn't be added. Check your connection and try again.",
+      "signed-out": "You've been signed out. Sign in again, then add the picture once more."
+    }
   },
   "shell": {
     "home": "Home",

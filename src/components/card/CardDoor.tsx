@@ -1,5 +1,5 @@
 import type { CardPart, FieldName } from "@/lib/core";
-import { fieldText } from "@/lib/core";
+import { fieldText, mediaToDisplay } from "@/lib/core";
 import { Emblem } from "@/components/Emblem";
 import s from "./CardDoor.module.css";
 
@@ -37,7 +37,8 @@ type Props = {
 };
 
 function Part({ part, side }: { part: CardPart; side: "q" | "a" }) {
-  const html = { __html: part.html };
+  // Stored picture names point at /media/<name> on screen.
+  const html = { __html: mediaToDisplay(part.html) };
   const field = part.field;
   if (EXTRAS.has(field) && side === "a") return null;
 
@@ -79,7 +80,7 @@ function Extras({ parts, labels }: { parts: CardPart[]; labels: Props["labels"] 
             {p.field === "mnemonic" && <Emblem size={16} />}
             {labels[p.field as FieldName]}
           </dt>
-          <dd data-script={scriptOf(p.html)} dangerouslySetInnerHTML={{ __html: p.html }} />
+          <dd data-script={scriptOf(p.html)} dangerouslySetInnerHTML={{ __html: mediaToDisplay(p.html) }} />
         </div>
       ))}
     </dl>

@@ -26,6 +26,8 @@ import {
 import { deckCode, deckLine } from "@/lib/deck-lines";
 import { addNoteAction, checkDuplicatesAction, deleteNoteAction, saveNoteAction, type SaveResult } from "./actions";
 import { FieldEditor } from "./FieldEditor";
+import { PhotoBox } from "./PhotoBox";
+import type { ImageError } from "./upload-image";
 import s from "./note-editor.module.css";
 
 export type CardStatus = { ord: number; status: string };
@@ -45,7 +47,16 @@ type Props = {
 const LAYOUT: Record<NoteType, (FieldName | [FieldName, FieldName])[]> = {
   basic: ["front", "back"],
   basic_reversed: ["front", "back"],
-  vocabulary: ["word", ["part_of_speech", "pronunciation"], "meaning_th", "meaning", "example", "collocations", "mnemonic"],
+  vocabulary: [
+    "word",
+    ["part_of_speech", "pronunciation"],
+    "meaning_th",
+    "meaning",
+    "example",
+    "collocations",
+    "mnemonic",
+    "image",
+  ],
 };
 const SINGLE_LINE = new Set<FieldName>(["word", "part_of_speech", "pronunciation"]);
 const HEADLINE = new Set<FieldName>(["front", "word"]);
@@ -94,6 +105,8 @@ export function NoteEditor({ mode, decks, tagNames, initial }: Props) {
   const [previewOrd, setPreviewOrd] = useState<CardOrd>(0);
   const [showAnswer, setShowAnswer] = useState(true);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  // A picture that couldn't be added, shown under its field until the next one is.
+  const [imageError, setImageError] = useState<{ field: FieldName; error: ImageError } | null>(null);
   const [pending, startTransition] = useTransition();
 
   // Add remembers the last Deck, Note Type, Tags and Production choice.
@@ -221,30 +234,68 @@ export function NoteEditor({ mode, decks, tagNames, initial }: Props) {
     const hintId = `${uid}-${name}-hint`;
     const showBold = name === "example" && needsBold;
     const showDup = name === first && shownDuplicates.length > 0;
-    const describedBy = [isMissing && errorId, (showBold || showDup) && hintId].filter(Boolean).join(" ") || undefined;
+    const imageErrorId = `${uid}-${name}-image-error`;
+    const showImageError = imageError?.field === name;
+    const describedBy =
+      [isMissing && errorId, (showBold || showDup) && hintId, showImageError && imageErrorId]
+        .filter(Boolean)
+        .join(" ") || undefined;
+    const onImageError = (error: ImageError) => setImageError({ field: name, error });
     return (
       <div className={s.field} key={name}>
         {/* Not a <label>: the editor is a contenteditable, named through aria-labelledby. */}
         <span className={s.label} id={labelId} onClick={() => document.getElementById(`${uid}-${name}`)?.focus()}>
           {labels[name]}
         </span>
-        <FieldEditor
-          key={`${name}-${resetKey}`}
-          id={`${uid}-${name}`}
-          labelId={labelId}
-          value={fields[name] ?? ""}
-          placeholder={t(`placeholders.${name}`)}
-          multiline={!SINGLE_LINE.has(name)}
-          headline={HEADLINE.has(name)}
-          lang={name === "meaning_th" ? "th" : undefined}
-          invalid={isMissing}
-          describedBy={describedBy}
-          autoFocus={autoFocus}
-          boldLabel={t("bold")}
-          italicLabel={t("italic")}
-          onChange={(html) => setField(name, html)}
-          onSubmit={submit}
-        />
+        {name === "image" ? (
+          <PhotoBox
+            key={`${name}-${resetKey}`}
+            id={`${uid}-${name}`}
+            labelId={labelId}
+            value={fields[name] ?? ""}
+            labels={{
+              add: t("photoAdd"),
+              hint: t("photoHint"),
+              replace: t("photoReplace"),
+              remove: t("photoRemove"),
+              uploading: t("uploading"),
+            }}
+            onChange={(html) => {
+              setImageError(null);
+              setField(name, html);
+            }}
+            onImageError={onImageError}
+          />
+        ) : (
+          <FieldEditor
+            key={`${name}-${resetKey}`}
+            id={`${uid}-${name}`}
+            labelId={labelId}
+            value={fields[name] ?? ""}
+            placeholder={t(`placeholders.${name}`)}
+            multiline={!SINGLE_LINE.has(name)}
+            headline={HEADLINE.has(name)}
+            lang={name === "meaning_th" ? "th" : undefined}
+            invalid={isMissing}
+            describedBy={describedBy}
+            autoFocus={autoFocus}
+            boldLabel={t("bold")}
+            italicLabel={t("italic")}
+            imageLabel={t("insertImage")}
+            uploadingLabel={t("uploading")}
+            onImageError={onImageError}
+            onChange={(html) => {
+              if (showImageError) setImageError(null);
+              setField(name, html);
+            }}
+            onSubmit={submit}
+          />
+        )}
+        {showImageError && (
+          <p className={s.error} id={imageErrorId} role="alert">
+            {t(`imageErrors.${imageError.error}`)}
+          </p>
+        )}
         {isMissing && (
           <p className={s.error} id={errorId}>
             {name === "meaning_th" ? t("missingMeaning") : t("missing")}
@@ -255,7 +306,9 @@ export function NoteEditor({ mode, decks, tagNames, initial }: Props) {
             <Icon name="notice" size={18} />
             <span>
               {t("duplicate", { deck: shownDuplicates[0].deckName })}{" "}
-              <Link href={`/notes/${shownDuplicates[0].id}?from=${encodeURIComponent(isAdd ? "/notes/new" : mode.returnTo)}`}>
+              <Link
+                href={`/notes/${shownDuplicates[0].id}?from=${encodeURIComponent(isAdd ? "/notes/new" : mode.returnTo)}`}
+              >
                 {t("showDuplicate")}
               </Link>
             </span>
