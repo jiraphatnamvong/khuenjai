@@ -472,7 +472,10 @@ Redesigned 2026-10-02 for [ADR 0006](docs/adr/0006-assistant-acts-directly-with-
 - The board appears under the reply only when the request changed something.
 
 ### Keyboard labels
-`kbd` chips (0.6875rem, 700, 1px currentColor outline, 3px radius, 70% opacity) are shown only on hover-capable fine-pointer devices. Keys: Space shows the answer and rates Good, 1–4 rate, E edits the Note in place, Esc ends the Study Session.
+`kbd` chips (0.6875rem, 700, 1px currentColor outline, 3px radius, 70% opacity) are shown only on hover-capable fine-pointer devices. Keys: Space shows the answer and rates Good, 1–4 rate, Z (or Ctrl/Cmd+Z) undoes the last Rating, E edits the Note in place, Esc ends the Study Session.
+
+### Undo a Rating
+Built 2026-10-02. Once a Card has been rated, an outlined "Undo" sign with the `Z` key label joins the Study bar before the counts (icon only below 420px). It brings the last rated Card straight back, question side up, and the ride steps back one station; the server restores its schedule exactly. Each press goes back one more Rating. The end-of-line screen offers "Undo the last Rating" as a quiet text button under Back to Home.
 
 ### Motion
 One authored moment: on a Rating the Card departs along the line axis (translateX(-56px) with fade, 200ms ease-in `cubic-bezier(0.55, 0, 1, 0.45)`) and the next arrives from the other side (translateX(72px) with fade, 320ms ease-out `cubic-bezier(0.16, 1, 0.3, 1)`), no overshoot, while the train moves one station. State transitions elsewhere use 160ms ease-out. A reply's Suggestion rows arrive like a board filling in: each drops in from translateY(-8px) with a fade, 360ms ease-out, staggered 40ms per row, single axis, no overshoot. Reduced motion replaces the ride with 120ms fades, shortens transitions to 1ms, drops the row arrival entirely and holds the writing train still.
