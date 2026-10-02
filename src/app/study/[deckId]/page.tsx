@@ -21,17 +21,19 @@ export default async function StudyPage({ params }: PageProps<"/study/[deckId]">
   if (!z.uuid().safeParse(deckId).success) notFound();
 
   const db = getDb();
-  const decks = await listDeckNames(db, user.id);
-  const deck = decks.find((d) => d.id === deckId);
-  if (!deck) notFound();
-
-  let queue;
+  // Both at once: the queue refuses a Deck that isn't the User's anyway.
+  let decks, queue;
   try {
-    queue = await getStudyQueue(db, { userId: user.id, timeZone: user.timeZone, now: new Date(), deckId });
+    [decks, queue] = await Promise.all([
+      listDeckNames(db, user.id),
+      getStudyQueue(db, { userId: user.id, timeZone: user.timeZone, now: new Date(), deckId }),
+    ]);
   } catch (error) {
     if (error instanceof NotFoundError) notFound();
     throw error;
   }
+  const deck = decks.find((d) => d.id === deckId);
+  if (!deck) notFound();
 
   const study = await getSignTranslations("study");
   const home = await getSignTranslations("home");

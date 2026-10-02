@@ -30,14 +30,17 @@ export default async function EditNotePage({ params, searchParams }: PageProps<"
   const returnTo = safeReturnTo((await searchParams).from);
 
   const db = getDb();
-  let note;
+  let note, decks, tagNames;
   try {
-    note = await getNoteForEdit(db, { userId: user.id, noteId: id });
+    [note, decks, tagNames] = await Promise.all([
+      getNoteForEdit(db, { userId: user.id, noteId: id }),
+      listDeckNames(db, user.id),
+      listTagNames(db, user.id),
+    ]);
   } catch (error) {
     if (error instanceof NotFoundError) notFound();
     throw error;
   }
-  const [decks, tagNames] = await Promise.all([listDeckNames(db, user.id), listTagNames(db, user.id)]);
   const t = await getTranslations("note");
   const sign = await getSignTranslations("note");
 

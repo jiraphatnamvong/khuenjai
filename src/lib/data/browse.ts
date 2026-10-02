@@ -118,24 +118,30 @@ export async function browseNotes(
   }
 ): Promise<{ total: number; rows: BrowseRow[] }> {
   const today = studyDay(now, timeZone);
-  const deckRows = await db
+  // The Decks are needed first only when the search names one; otherwise they load with the rows.
+  const terms = parseBrowseSearch(query);
+  const decksLoaded = db
     .select({ id: decks.id, parentId: decks.parentId, name: decks.name })
     .from(decks)
-    .where(eq(decks.userId, userId));
-  const fullNames = buildFullNames(deckRows);
-  const deckIdsFor = (name: string) => {
-    const key = name
-      .split("::")
-      .map((p) => p.trim())
-      .join("::")
-      .toLocaleLowerCase();
-    const found = deckRows.find((d) => fullNames.get(d.id)?.toLocaleLowerCase() === key);
-    return found ? deckAndSubdeckIds(deckRows, found.id) : [];
+    .where(eq(decks.userId, userId))
+    .then((rows) => rows);
+  const deckIdsFor = (deckRows: Awaited<typeof decksLoaded>) => {
+    const fullNames = buildFullNames(deckRows);
+    return (name: string) => {
+      const key = name
+        .split("::")
+        .map((p) => p.trim())
+        .join("::")
+        .toLocaleLowerCase();
+      const found = deckRows.find((d) => fullNames.get(d.id)?.toLocaleLowerCase() === key);
+      return found ? deckAndSubdeckIds(deckRows, found.id) : [];
+    };
   };
+  const lookup = terms.some((t) => t.kind === "deck") ? deckIdsFor(await decksLoaded) : () => [];
 
   const where = and(
     eq(notes.userId, userId),
-    ...parseBrowseSearch(query).map((term) => termCondition(term, { userId, dayEnd: today.end, deckIdsFor }))
+    ...terms.map((term) => termCondition(term, { userId, dayEnd: today.end, deckIdsFor: lookup }))
   );
 
   // Each Note's Cards, summed up: how many, how many suspended, the soonest review Due, and any New left.
@@ -165,7 +171,7 @@ export async function browseNotes(
 
   const take = Math.min(Math.max(Math.trunc(limit) || BROWSE_PAGE_SIZE, 1), MAX_BULK_NOTES);
   const skip = Math.max(Math.trunc(offset) || 0, 0);
-  const [[{ total }], rows] = await Promise.all([
+  const [[{ total }], rows, deckRows] = await Promise.all([
     db.select({ total: count() }).from(notes).where(where),
     db
       .select({
@@ -177,6 +183,9 @@ export async function browseNotes(
         suspendedCount: agg.suspendedCount,
         nextDue: agg.nextDue,
         hasNew: agg.hasNew,
+        // The Note's Tags in the same query, not a second round trip.
+        tagNames: sql<string[]>`coalesce((select array_agg(t.name) from ${noteTags} nt
+          join ${tags} t on t.id = nt.tag_id where nt.note_id = ${notes.id}), '{}')`,
       })
       .from(notes)
       .leftJoin(agg, eq(agg.noteId, notes.id))
@@ -184,24 +193,14 @@ export async function browseNotes(
       .orderBy(...order)
       .limit(take)
       .offset(skip),
+    decksLoaded,
   ]);
-
-  const ids = rows.map((r) => r.id);
-  const tagRows =
-    ids.length === 0
-      ? []
-      : await db
-          .select({ noteId: noteTags.noteId, name: tags.name })
-          .from(noteTags)
-          .innerJoin(tags, eq(tags.id, noteTags.tagId))
-          .where(inArray(noteTags.noteId, ids));
-  const tagsOf = new Map<string, string[]>();
-  for (const t of tagRows) tagsOf.set(t.noteId, [...(tagsOf.get(t.noteId) ?? []), t.name]);
+  const fullNames = buildFullNames(deckRows);
 
   return {
     total,
     rows: rows.map((r) => {
-      const noteTagList = (tagsOf.get(r.id) ?? []).sort((a, b) => a.localeCompare(b));
+      const noteTagList = [...(r.tagNames ?? [])].sort((a, b) => a.localeCompare(b));
       // The aggregate comes back as text when it isn't mapped by a column; normalize to a Date.
       const nextDue = r.nextDue ? new Date(r.nextDue) : null;
       let status: NoteStatus;

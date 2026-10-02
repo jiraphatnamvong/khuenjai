@@ -28,21 +28,24 @@ export default async function AssistantPage({ searchParams }: PageProps<"/assist
   const now = new Date();
   const requested = (await searchParams).chat;
 
-  const [tree, chats, used] = await Promise.all([
+  const loadChat = async (chatId: string | undefined): Promise<ChatView | null> => {
+    if (!chatId) return null;
+    try {
+      return await getChatView(db, { userId: user.id, chatId });
+    } catch (error) {
+      if (error instanceof NotFoundError) return null;
+      throw error;
+    }
+  };
+  // A Chat named in the URL loads together with the rest; the latest one needs the list first.
+  const named = typeof requested === "string" && requested !== "new" ? requested : undefined;
+  const [tree, chats, used, namedChat] = await Promise.all([
     getDeckTree(db, { userId: user.id, timeZone: user.timeZone, now }),
     listChats(db, user.id),
     getUsage(db, { userId: user.id, day: usageDay(now, user.timeZone).key }),
+    loadChat(named),
   ]);
-
-  const chatId = requested === "new" ? undefined : typeof requested === "string" ? requested : chats[0]?.id;
-  let chat: ChatView | null = null;
-  if (chatId) {
-    try {
-      chat = await getChatView(db, { userId: user.id, chatId });
-    } catch (error) {
-      if (!(error instanceof NotFoundError)) throw error;
-    }
-  }
+  const chat = named ? namedChat : requested === "new" ? null : await loadChat(chats[0]?.id);
   const sign = await getSignTranslations("assistant");
 
   return (
