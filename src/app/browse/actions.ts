@@ -15,6 +15,7 @@ import {
   setDeckLimits,
 } from "@/lib/data/decks";
 import { NotFoundError, listDeckNames } from "@/lib/data/notes";
+import { shareDeck, stopSharingDeck } from "@/lib/data/share";
 import { TagNameError, deleteTag, renameTag } from "@/lib/data/tags";
 
 // Every action checks the User itself and never redirects: a lapsed session
@@ -145,6 +146,20 @@ const limitsInput = z.object({
 export async function setDeckLimitsAction(input: z.input<typeof limitsInput>) {
   return run(input, limitsInput, async (userId, data) => {
     await setDeckLimits(getDb(), { userId, ...data });
+    return {};
+  });
+}
+
+const shareInput = z.object({ deckId: z.uuid() });
+/** Turns on a Deck's Share Link and returns its token. */
+export async function shareDeckAction(input: z.input<typeof shareInput>) {
+  return run(input, shareInput, async (userId, data) => ({ token: await shareDeck(getDb(), { userId, deckId: data.deckId }) }));
+}
+
+/** Turns a Deck's Share Link off. */
+export async function stopSharingAction(input: z.input<typeof shareInput>) {
+  return run(input, shareInput, async (userId, data) => {
+    await stopSharingDeck(getDb(), { userId, deckId: data.deckId });
     return {};
   });
 }

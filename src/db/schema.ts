@@ -195,6 +195,30 @@ export const noteTags = pgTable(
   (t) => [primaryKey({ columns: [t.noteId, t.tagId] }), index("note_tags_tag").on(t.tagId)]
 ).enableRLS();
 
+/**
+ * Share Link: gives another User their own copy of a Deck (its Subdecks and
+ * Notes, no Review Log). One per Deck; turning it off keeps the row so the
+ * same link can be turned on again. The token is stored as is, so the owner
+ * can copy the link again later (unlike Invite Links, it only copies Notes
+ * the owner chose to share, to people who already have an account).
+ */
+export const shareLinks = pgTable(
+  "share_links",
+  {
+    id: id(),
+    userId: userId(),
+    deckId: uuid("deck_id")
+      .notNull()
+      .references(() => decks.id, { onDelete: "cascade" }),
+    token: text("token").notNull().unique(),
+    enabled: boolean("enabled").notNull().default(true),
+    /** How many copies were made through it. */
+    copies: integer("copies").notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [unique("share_links_deck").on(t.deckId)]
+).enableRLS();
+
 /** Media: an image in a Note's fields, stored once per User (by SHA-256) in private Storage. */
 export const media = pgTable(
   "media",

@@ -30,6 +30,8 @@ async function ensureBucket() {
 export type MediaStore = {
   put: (path: string, bytes: Uint8Array, type: MediaType) => Promise<void>;
   signedUrl: (path: string) => Promise<string>;
+  /** Copies a stored file to another path (a shared Deck's pictures into the new owner's folder). */
+  copy: (from: string, to: string) => Promise<void>;
 };
 
 export const supabaseMediaStore: MediaStore = {
@@ -40,6 +42,12 @@ export const supabaseMediaStore: MediaStore = {
       .storage.from(MEDIA_BUCKET)
       .upload(path, bytes, { contentType: type, upsert: true, cacheControl: "31536000" });
     if (error) throw error;
+  },
+  async copy(from, to) {
+    await ensureBucket();
+    const { error } = await createSupabaseAdminClient().storage.from(MEDIA_BUCKET).copy(from, to);
+    // Already there (the same picture copied before) is fine: names are content hashes.
+    if (error && !/exists/i.test(error.message)) throw error;
   },
   async signedUrl(path) {
     const { data, error } = await createSupabaseAdminClient()

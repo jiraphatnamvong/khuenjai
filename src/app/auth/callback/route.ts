@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getDb } from "@/db";
-import { INVITE_COOKIE } from "@/lib/auth/cookies";
+import { INVITE_COOKIE, RETURN_COOKIE, safeReturnPath } from "@/lib/auth/cookies";
 import { ensureUser } from "@/lib/auth/invites";
 import { serverEnv } from "@/lib/env";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -18,6 +18,7 @@ export async function GET(request: NextRequest) {
   const finish = (path: string) => {
     const response = NextResponse.redirect(new URL(path, request.url));
     response.cookies.delete(INVITE_COOKIE);
+    response.cookies.delete(RETURN_COOKIE);
     return response;
   };
 
@@ -41,5 +42,6 @@ export async function GET(request: NextRequest) {
     return finish(`/sign-in?error=${result.reason}`);
   }
 
-  return finish("/");
+  // Back to the Share Link that sent them to sign in, if any.
+  return finish(safeReturnPath(request.cookies.get(RETURN_COOKIE)?.value));
 }

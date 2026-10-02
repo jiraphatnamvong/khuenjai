@@ -1083,3 +1083,30 @@
   font-size: var(--t-xs);
   color: var(--board-ink-2);
 }
+
+/* Share Link: the link in a read-only field, then Copy (and the phone's share sheet). */
+.linkInput {
+  font-size: var(--t-sm);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+}
+.textDanger {
+  margin-right: auto;
+  min-height: 40px;
+  padding: 0 var(--s2);
+  border: 0;
+  border-radius: var(--r-sign);
+  background: transparent;
+  color: var(--again);
+  font-size: var(--t-sm);
+  font-weight: 700;
+}
+.textDanger:hover {
+  background: color-mix(in srgb, var(--again) 8%, transparent);
+}
+.sharedMark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--ink-3);
+}

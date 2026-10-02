@@ -1,0 +1,144 @@
+/* A Share Link: one panel, the shared Deck as the start of a line (its badge and a stub), then Add. */
+
+.page {
+  display: grid;
+  place-items: start center;
+  padding: var(--s6) var(--s4) var(--s7);
+}
+.panel {
+  --line: var(--line-kj);
+  display: grid;
+  justify-items: start;
+  gap: var(--s3);
+  width: min(100%, 520px);
+  padding: var(--s5);
+  background: var(--panel);
+  border-radius: var(--r-sign);
+  box-shadow: var(--shadow-panel);
+}
+.terminus {
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+.line {
+  flex: 1;
+  height: var(--line-w);
+  margin-left: -3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--line);
+}
+.from {
+  margin: var(--s2) 0 0;
+  font-size: var(--t-sm);
+  font-weight: 600;
+  color: var(--ink-3);
+}
+.title {
+  margin: 0;
+  font-size: var(--t-xl);
+  font-weight: 700;
+  line-height: var(--lh-tight);
+  overflow-wrap: anywhere;
+}
+.stats {
+  display: flex;
+  gap: var(--s6);
+  margin: var(--s1) 0;
+}
+.stats div {
+  display: grid;
+  gap: 2px;
+}
+.stats dt {
+  font-size: var(--t-xs);
+  font-weight: 600;
+  color: var(--ink-3);
+}
+.stats dd {
+  margin: 0;
+  font-size: var(--t-xl);
+  font-weight: 700;
+  line-height: 1;
+}
+.text {
+  margin: 0;
+  max-width: 52ch;
+  color: var(--ink-2);
+  font-size: var(--t-sm);
+}
+.own {
+  display: flex;
+  gap: var(--s2);
+  margin: 0;
+  padding: var(--s3);
+  border-radius: var(--r-sign);
+  background: var(--notice);
+  color: var(--notice-ink);
+  font-size: var(--t-sm);
+  font-weight: 600;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  margin-top: var(--s2);
+}
+.primary,
+.ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 0 var(--s4);
+  border-radius: var(--r-sign);
+  font-size: var(--t-md);
+  font-weight: 700;
+  text-decoration: none;
+}
+.primary {
+  border: 0;
+  background: var(--line);
+  color: #fff;
+}
+.primary:hover {
+  filter: brightness(1.08);
+}
+.primary:disabled {
+  opacity: 0.6;
+}
+.ghost {
+  border: 1px solid var(--rule-strong);
+  background: transparent;
+  color: var(--ink);
+}
+.ghost:hover {
+  background: var(--panel-sunk);
+}
+.added {
+  display: grid;
+  gap: var(--s2);
+  width: 100%;
+  padding-top: var(--s3);
+  border-top: 1px solid var(--rule);
+}
+.addedText {
+  display: flex;
+  gap: var(--s2);
+  margin: 0;
+  font-weight: 700;
+}
+.addedText svg {
+  flex: none;
+  color: var(--good);
+}
+.error {
+  flex: 1 1 100%;
+  margin: 0;
+  padding: var(--s2) var(--s3);
+  border-radius: var(--r-sign);
+  background: var(--notice);
+  color: var(--notice-ink);
+  font-size: var(--t-sm);
+}

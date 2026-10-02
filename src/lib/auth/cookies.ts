@@ -5,3 +5,15 @@
  */
 export const INVITE_COOKIE = "kj-invite";
 export const INVITE_COOKIE_MAX_AGE = 60 * 60;
+
+/**
+ * Where to go after signing in, when a signed-out person opened a Share Link.
+ * Only /share/ paths are accepted when it is read back.
+ */
+export const RETURN_COOKIE = "kj-return";
+export const RETURN_COOKIE_MAX_AGE = 60 * 60;
+
+/** A safe place to return to after sign-in: a Share Link path, else Home. */
+export function safeReturnPath(value: string | undefined): string {
+  return value && /^\/share\/[A-Za-z0-9_-]{16,64}$/.test(value) ? value : "/";
+}

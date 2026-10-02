@@ -17,6 +17,7 @@ const store: MediaStore = {
     puts.push(path);
   },
   signedUrl: async (path) => `https://storage.example/${path}?token=t`,
+  copy: async () => {},
 };
 
 beforeEach(async () => {

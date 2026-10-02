@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, inArray, ne, sql, type SQL } from "drizzle-orm";
 import type { Db } from "@/db";
-import { cards, decks, notes, noteTags, tags } from "@/db/schema";
+import { cards, decks, notes, noteTags, shareLinks, tags } from "@/db/schema";
 import {
   BROWSE_PAGE_SIZE,
   MAX_BULK_NOTES,
@@ -233,6 +233,8 @@ export type BrowseDeck = {
   /** Notes in this Deck and all its Subdecks. */
   noteCount: number;
   hasChildren: boolean;
+  /** The Deck's Share Link token while the link is on. */
+  shareToken: string | null;
   newPerDay: number;
   reviewsPerDay: number;
 };
@@ -248,8 +250,10 @@ export async function browseSidebar(db: Db, userId: string): Promise<{ decks: Br
         name: decks.name,
         newPerDay: decks.newPerDay,
         reviewsPerDay: decks.reviewsPerDay,
+        shareToken: sql<string | null>`case when ${shareLinks.enabled} then ${shareLinks.token} end`,
       })
       .from(decks)
+      .leftJoin(shareLinks, eq(shareLinks.deckId, decks.id))
       .where(eq(decks.userId, userId)),
     db
       .select({ deckId: notes.deckId, n: count() })
@@ -278,6 +282,7 @@ export async function browseSidebar(db: Db, userId: string): Promise<{ decks: Br
         depth: node.depth,
         noteCount: 0,
         hasChildren: node.children.length > 0,
+        shareToken: node.deck.shareToken ?? null,
         newPerDay: node.deck.newPerDay,
         reviewsPerDay: node.deck.reviewsPerDay,
       });

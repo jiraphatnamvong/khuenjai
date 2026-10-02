@@ -35,7 +35,7 @@ export type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
  * Cleans and checks a Note's fields for saving: only its Note Type's fields,
  * sanitized, required ones filled. Also returns the first field's plain text.
  */
-function prepareFields(noteType: NoteType, fields: NoteFields): { fields: NoteFields; firstFieldText: string } {
+export function prepareFields(noteType: NoteType, fields: NoteFields): { fields: NoteFields; firstFieldText: string } {
   const clean = sanitizeNoteFields(normalizeNoteFields(noteType, fields));
   const missing = missingFields(noteType, clean);
   if (missing.length > 0) throw new MissingFieldsError(missing);

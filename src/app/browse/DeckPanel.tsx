@@ -14,6 +14,8 @@ import {
   renameDeckAction,
   renameTagAction,
   setDeckLimitsAction,
+  shareDeckAction,
+  stopSharingAction,
   type BrowseError,
 } from "./actions";
 import { OptionsMenu } from "./OptionsMenu";
@@ -29,7 +31,7 @@ const inside = (fullName: string, of: string) =>
   lower(fullName) === lower(of) || lower(fullName).startsWith(lower(of) + DECK_NAME_SEPARATOR);
 
 type Editing =
-  | { kind: "deck"; id: string; mode: "rename" | "move" | "limits" | "delete" }
+  | { kind: "deck"; id: string; mode: "rename" | "move" | "limits" | "share" | "delete" }
   | { kind: "tag"; id: string; mode: "rename" | "delete" }
   | null;
 
@@ -58,6 +60,11 @@ export function DeckPanel({
   const [draft, setDraft] = useState("");
   // The second number of the Daily limits editor (Reviews per day; draft holds New per day).
   const [draft2, setDraft2] = useState("");
+  // A link just turned on or off shows at once, before the refreshed list arrives.
+  const [tokens, setTokens] = useState<Record<string, string | null>>({});
+  const [copied, setCopied] = useState(false);
+  const tokenOf = (deck: BrowseDeck) => (deck.id in tokens ? tokens[deck.id] : deck.shareToken);
+  const linkFor = (token: string) => `${window.location.origin}/share/${token}`;
   const [editing, setEditing] = useState<Editing>(null);
   const [error, setError] = useState<{ at: string; error: BrowseError } | null>(null);
   const [pending, startTransition] = useTransition();
@@ -195,6 +202,12 @@ export function DeckPanel({
                 >
                   {deck.depth === 0 ? <LineBadge deckName={deck.fullName} small /> : <i className={s.stop} aria-hidden="true" />}
                   <span className={s.deckName}>{deck.name}</span>
+                  {tokenOf(deck) && (
+                    <span className={s.sharedMark} title={t("sharedNow")}>
+                      <Icon name="share" size={14} />
+                      <span className="visually-hidden">{t("sharedNow")}</span>
+                    </span>
+                  )}
                   <span className={s.count}>{deck.noteCount}</span>
                 </button>
                 <OptionsMenu
@@ -205,6 +218,14 @@ export function DeckPanel({
                       label: t("move"),
                       icon: "move",
                       onSelect: () => open({ kind: "deck", id: deck.id, mode: "move" }, parentPath(deck.fullName)),
+                    },
+                    {
+                      label: t("share"),
+                      icon: "share",
+                      onSelect: () => {
+                        setCopied(false);
+                        open({ kind: "deck", id: deck.id, mode: "share" });
+                      },
                     },
                     {
                       label: t("dailyLimits"),
@@ -303,6 +324,92 @@ export function DeckPanel({
                     </button>
                   </div>
                 </form>
+              )}
+
+              {isEditing === "share" && (
+                <div className={s.inline} role="group" aria-label={t("shareTitle", { name: deck.name })}>
+                  <span className={s.inlineLabel}>{t("shareTitle", { name: deck.name })}</span>
+                  <span className={s.caption}>{t("shareHelp")}</span>
+                  {tokenOf(deck) ? (
+                    <>
+                      <input
+                        className={`${s.input} ${s.linkInput}`}
+                        readOnly
+                        value={linkFor(tokenOf(deck)!)}
+                        aria-label={t("shareTitle", { name: deck.name })}
+                        onFocus={(e) => e.currentTarget.select()}
+                      />
+                      {errorAt(rowKey)}
+                      <div className={s.inlineActions}>
+                        <button
+                          type="button"
+                          className={s.textDanger}
+                          disabled={pending}
+                          onClick={() =>
+                            startTransition(async () => {
+                              const result = await stopSharingAction({ deckId: deck.id }).catch(failed);
+                              if (!result.ok) return setError({ at: rowKey, error: result.error });
+                              setTokens((m) => ({ ...m, [deck.id]: null }));
+                              onNotice({ kind: "done", text: t("done.shareOff", { deck: deck.fullName }) });
+                            })
+                          }
+                        >
+                          {t("stopSharing")}
+                        </button>
+                        {typeof navigator !== "undefined" && typeof navigator.share === "function" && (
+                          <button
+                            type="button"
+                            className={s.ghost}
+                            onClick={() =>
+                              navigator.share({ text: `${deck.name}: ${linkFor(tokenOf(deck)!)}` }).catch(() => {})
+                            }
+                          >
+                            <Icon name="share" size={16} />
+                            {t("shareVia")}
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className={s.primary}
+                          onClick={async () => {
+                            try {
+                              await navigator.clipboard.writeText(linkFor(tokenOf(deck)!));
+                              setCopied(true);
+                            } catch {
+                              // Clipboard can be blocked; the link stays selectable above.
+                            }
+                          }}
+                        >
+                          <Icon name={copied ? "check" : "copy"} size={16} />
+                          {copied ? t("copied") : t("copyLink")}
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      {errorAt(rowKey)}
+                      <div className={s.inlineActions}>
+                        {cancel}
+                        <button
+                          type="button"
+                          className={s.primary}
+                          disabled={pending}
+                          autoFocus
+                          onClick={() =>
+                            startTransition(async () => {
+                              const result = await shareDeckAction({ deckId: deck.id }).catch(failed);
+                              if (!result.ok) return setError({ at: rowKey, error: result.error });
+                              setTokens((m) => ({ ...m, [deck.id]: result.token }));
+                            })
+                          }
+                        >
+                          <Icon name="share" size={16} />
+                          {t("createLink")}
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </div>
               )}
 
               {isEditing === "limits" && (
