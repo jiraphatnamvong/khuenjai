@@ -8,6 +8,9 @@
  * verbatim and sent back unchanged, because Claude Sonnet 5.5 rejects edited
  * history (its thinking blocks are bound to the conversation). Every
  * tool_use therefore always gets a tool_result, even when a tool fails.
+ * The one exception is a Source: it is sent with its own request only and
+ * stored as a short note, so later requests ask the API to drop the
+ * reasoning tied to the old history (THINKING_BINDING_BETA).
  */
 import Anthropic from "@anthropic-ai/sdk";
 import type { Db } from "@/db";
@@ -33,9 +36,11 @@ import {
   MAX_STEPS,
   MAX_TOKENS_PER_STEP,
   MAX_TURNS_PER_CHAT,
+  THINKING_BINDING_BETA,
   TITLE_MODEL,
   assistantConfigured,
 } from "./config";
+import { sourceBlock, sourcePlaceholder, type ReadySource } from "./sources";
 import { SYSTEM_PROMPT } from "./prompt";
 import { TOOLS, WRITE_TOOLS, isToolName, runTool, toolActivity, type ToolName } from "./tools";
 
@@ -48,7 +53,15 @@ export type AssistantEvent =
   | { type: "done"; chatId: string; turnId: string }
   | {
       type: "error";
-      code: "not_configured" | "usage_limit" | "chat_full" | "refusal" | "failed";
+      code:
+        | "not_configured"
+        | "usage_limit"
+        | "chat_full"
+        | "refusal"
+        | "failed"
+        | "source_too_long"
+        | "source_too_large"
+        | "source_unreadable";
       used?: number;
       limit?: number;
     };
@@ -120,6 +133,7 @@ export async function runTurn({
   user,
   chatId: existingChatId,
   text,
+  source,
   emit,
   signal,
 }: {
@@ -127,6 +141,8 @@ export async function runTurn({
   user: CurrentUser;
   chatId?: string;
   text: string;
+  /** A PDF or photo for this request only (checked by the caller). */
+  source?: ReadySource;
   emit: Emit;
   signal?: AbortSignal;
 }): Promise<void> {
@@ -144,7 +160,13 @@ export async function runTurn({
   if (!claim.ok) return emit({ type: "error", code: "usage_limit", used: claim.used, limit: user.usageLimit });
 
   const chatId = existingChatId ?? (await createChat(db, { userId: user.id, now })).id;
-  const { turnId } = await startTurn(db, { userId: user.id, chatId, text, now });
+  const label = source ? { kind: source.kind, name: source.name, pages: source.kind === "pdf" ? source.pages : null } : null;
+  const { turnId } = await startTurn(db, { userId: user.id, chatId, text, source: label, now });
+  // The Source itself is never stored: the transcript keeps this note, and this request swaps the file in.
+  const placeholder = label ? sourcePlaceholder(label) : null;
+  if (placeholder) {
+    await appendMessage(db, { userId: user.id, chatId, turnId, role: "user", content: [{ type: "text", text: placeholder }] });
+  }
   // Consecutive user messages are one turn to the API; this one only adds today's context.
   await appendMessage(db, { userId: user.id, chatId, turnId, role: "user", content: [{ type: "text", text: turnContext(user, now) }] });
   emit({ type: "turn", chatId, turnId });
@@ -156,6 +178,12 @@ export async function runTurn({
     let jsonRetries = 0;
     for (let step = 0; step < MAX_STEPS; step++) {
       const messages = (await getTranscript(db, { userId: user.id, chatId })) as Anthropic.Beta.BetaMessageParam[];
+      if (source && placeholder) {
+        const at = messages.findLastIndex(
+          (m) => m.role === "user" && Array.isArray(m.content) && m.content.length === 1 && m.content[0].type === "text" && m.content[0].text === placeholder
+        );
+        if (at >= 0) messages[at] = { role: "user", content: [sourceBlock(source)] };
+      }
 
       const stream = anthropic().beta.messages.stream(
         {
@@ -165,9 +193,10 @@ export async function runTurn({
           tools: TOOLS,
           messages,
           output_config: { effort: ASSISTANT_EFFORT },
+          thinking: { type: "adaptive", block_binding: { prefix_mismatch_behavior: "drop_block" } },
           // Caches the system prompt, tools and the Chat so far; each step re-reads them at a tenth of the price.
           cache_control: { type: "ephemeral" },
-          betas: [FALLBACK_BETA],
+          betas: [FALLBACK_BETA, THINKING_BINDING_BETA],
           fallbacks: "default",
         },
         { signal }

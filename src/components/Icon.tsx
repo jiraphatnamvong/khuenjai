@@ -45,6 +45,20 @@ const PATHS = {
     </>
   ),
   share: <path d="M12 15V4M8 8l4-4 4 4M5 13v5.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V13" />,
+  clip: <path d="M19 11.5 12.2 18.3a4.6 4.6 0 0 1-6.5-6.5l7.1-7.1a3.1 3.1 0 0 1 4.4 4.4l-7 7a1.5 1.5 0 0 1-2.2-2.2l6.4-6.4" />,
+  doc: (
+    <>
+      <path d="M7 3.5h7l4.5 4.5v11.5a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1z" />
+      <path d="M13.5 3.5V8.5h5M9 13h6M9 16.5h4" />
+    </>
+  ),
+  image: (
+    <>
+      <rect x="3.5" y="5" width="17" height="14" rx="1.5" />
+      <circle cx="9" cy="10" r="1.6" />
+      <path d="m20.5 16-5-5-8 8" />
+    </>
+  ),
 } as const;
 
 export type IconName = keyof typeof PATHS;

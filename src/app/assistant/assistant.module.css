@@ -513,3 +513,93 @@ button.rowMain {
     transform: translateX(24px);
   }
 }
+
+/* ── Sources: chips on messages and above the composer ── */
+.userBody {
+  display: grid;
+  gap: var(--s2);
+  justify-items: start;
+}
+.chips {
+  display: flex;
+  gap: var(--s2);
+  min-width: 0;
+  margin-bottom: var(--s2);
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 0 var(--s3) 0 var(--s2);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-sign);
+  background: var(--panel);
+  color: var(--ink);
+  font-size: var(--t-sm);
+  font-weight: 600;
+}
+.chipName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chip small {
+  font-weight: 500;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+/* An attached file: filled ink, with a remove button. */
+.chip[data-on] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--ground);
+}
+/* "Use again": dashed at rest, filled when chosen. */
+.chip[data-reuse] {
+  border-style: dashed;
+  border-color: var(--ink-3);
+  cursor: pointer;
+}
+.chip[data-reuse]:hover {
+  background: var(--panel-sunk);
+}
+.chip[data-reuse][aria-pressed="true"] {
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: var(--ground);
+}
+.chip[data-reuse][aria-pressed="true"] small {
+  color: color-mix(in srgb, var(--ground) 70%, transparent);
+}
+.chipX {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-right: -6px;
+  border: 0;
+  border-radius: var(--r-sign);
+  background: transparent;
+  color: inherit;
+}
+.attach {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--r-sign);
+  background: transparent;
+  color: var(--ink-2);
+}
+.attach:hover {
+  background: var(--panel-sunk);
+}
+.attach:disabled {
+  opacity: 0.45;
+  cursor: default;
+}

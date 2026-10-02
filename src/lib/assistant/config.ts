@@ -24,6 +24,14 @@ export const MAX_TURNS_PER_CHAT = 40;
  */
 export const FALLBACK_BETA = "server-side-fallback-2026-07-01";
 
+/**
+ * A Source is never stored, so a later request sends a short note where the
+ * file was: earlier history changed. With this, the API drops the reasoning
+ * notes (thinking blocks) that were tied to the old history instead of
+ * refusing the request; text, tool calls and results all stay.
+ */
+export const THINKING_BINDING_BETA = "thinking-binding-controls-2026-08-01";
+
 /** Whether an Anthropic API key is set; the Assistant is off without one. */
 export function assistantConfigured(): boolean {
   return Boolean(process.env.ANTHROPIC_API_KEY?.trim());

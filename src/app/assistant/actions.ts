@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getDb } from "@/db";
+import { SOURCE_BUCKET, createSourceUpload } from "@/lib/assistant/sources";
 import { getCurrentUser } from "@/lib/auth/session";
 import { decideSuggestion, getChatView, undoTurn, type ChatView } from "@/lib/data/assistant";
 import { NotFoundError } from "@/lib/data/notes";
@@ -47,4 +48,12 @@ export async function decideSuggestionAction(suggestionId: string, accept: boole
     if (error instanceof NotFoundError) return null;
     throw error;
   }
+}
+
+/** A one-time upload URL for a PDF too big to send with the request. */
+export async function createSourceUploadAction(): Promise<{ bucket: string; path: string; token: string } | null> {
+  const user = await getCurrentUser();
+  if (!user) return null;
+  const { path, token } = await createSourceUpload(user.id);
+  return { bucket: SOURCE_BUCKET, path, token };
 }

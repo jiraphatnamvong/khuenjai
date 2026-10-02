@@ -292,9 +292,17 @@
       "refusal": "The Assistant couldn't help with that request.",
       "failed": "Something went wrong, so the Assistant stopped. Anything it changed is listed above and can be undone.",
       "signed_out": "You've been signed out. Sign in again to use the Assistant.",
-      "offline": "Couldn't reach the app. Check your connection and try again."
+      "offline": "Couldn't reach the app. Check your connection and try again.",
+      "source_too_long": "That PDF has more than 30 pages. Split it, or attach just the chapter you need.",
+      "source_too_large": "That file is too big (PDFs up to 20 MB).",
+      "source_unreadable": "That file can't be read. Attach a PDF or a photo (JPEG, PNG)."
     },
     "limitTitle": "Daily limit reached",
-    "turnError": "Stopped before finishing"
+    "turnError": "Stopped before finishing",
+    "attach": "Attach a PDF or photo",
+    "removeSource": "Remove the file",
+    "useAgain": "Use again",
+    "pages": "{count, plural, one {# page} other {# pages}}",
+    "readingSource": "Reading {name}…"
   }
 }

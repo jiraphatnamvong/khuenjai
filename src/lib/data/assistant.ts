@@ -24,6 +24,7 @@ import {
   SUGGESTION_STATUSES,
   tags,
   TURN_STATUSES,
+  type TurnSource,
 } from "@/db/schema";
 import {
   buildFullNames,
@@ -151,11 +152,20 @@ async function insertMessage(
  */
 export async function startTurn(
   db: Db,
-  { userId, chatId, text, now = new Date() }: { userId: string; chatId: string; text: string; now?: Date }
+  {
+    userId,
+    chatId,
+    text,
+    source = null,
+    now = new Date(),
+  }: { userId: string; chatId: string; text: string; source?: TurnSource | null; now?: Date }
 ): Promise<{ turnId: string }> {
   return db.transaction(async (tx) => {
     await lockChat(tx, userId, chatId);
-    const [turn] = await tx.insert(chatTurns).values({ chatId, userId, createdAt: now }).returning({ id: chatTurns.id });
+    const [turn] = await tx
+      .insert(chatTurns)
+      .values({ chatId, userId, source, createdAt: now })
+      .returning({ id: chatTurns.id });
     await insertMessage(tx, {
       chatId,
       turnId: turn.id,
@@ -256,6 +266,8 @@ export type TurnView = {
   status: TurnStatus;
   createdAt: Date;
   undoneAt: Date | null;
+  /** The Source attached to the request, by name only. */
+  source: TurnSource | null;
   /** The turn's first User text block. */
   userText: string;
   /** Every Assistant text block of the turn, in order, joined by a blank line. */
@@ -331,6 +343,7 @@ export async function getChatView(db: Db, { userId, chatId }: { userId: string; 
       status: turn.status,
       createdAt: turn.createdAt,
       undoneAt: turn.undoneAt,
+      source: turn.source ?? null,
       userText: firstUser ? (textBlocks(firstUser.content)[0] ?? "") : "",
       replyText: messages
         .filter((m) => m.role === "assistant")

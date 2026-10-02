@@ -231,6 +231,9 @@ export const chats = pgTable(
 export const TURN_STATUSES = ["running", "done", "error"] as const;
 
 /** One User request and everything the Assistant did for it. Undo works per turn. */
+/** What is kept of a Source after its request: a label for the Chat, never the file (docs/requirements.md). */
+export type TurnSource = { kind: "pdf" | "image"; name: string; pages: number | null };
+
 export const chatTurns = pgTable(
   "chat_turns",
   {
@@ -240,6 +243,8 @@ export const chatTurns = pgTable(
       .references(() => chats.id, { onDelete: "cascade" }),
     userId: userId(),
     status: text("status", { enum: TURN_STATUSES }).notNull().default("running"),
+    /** The Source the User attached to this request (its name only; the file itself is never stored). */
+    source: jsonb("source").$type<TurnSource>(),
     createdAt: createdAt(),
     undoneAt: timestamp("undone_at", { withTimezone: true }),
   },

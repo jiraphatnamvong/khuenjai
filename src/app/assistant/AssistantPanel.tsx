@@ -10,12 +10,30 @@ import { Sign } from "@/components/Sign";
 import type { AssistantEvent } from "@/lib/assistant/run-turn";
 import type { ChatView } from "@/lib/data/assistant";
 import { chatViewAction, decideSuggestionAction, undoTurnAction } from "./actions";
+import { prepareSource, sourceKind } from "./attach";
 import { ChangesBoard } from "./ChangesBoard";
 import s from "./assistant.module.css";
 
 type SignLabel = { primary: string; secondary: string; otherLocale: string };
 type ErrorCode = Extract<AssistantEvent, { type: "error" }>["code"] | "signed_out" | "offline";
-type Live = { text: string; reply: string; activity: Extract<AssistantEvent, { type: "activity" }> | null };
+type Live = {
+  text: string;
+  reply: string;
+  activity: Extract<AssistantEvent, { type: "activity" }> | null;
+  source: { kind: "pdf" | "image"; name: string } | null;
+};
+
+/** A Source chip: the file's name (and page count) on a message, signage style. */
+function SourceChip({ kind, name, pages }: { kind: "pdf" | "image"; name: string; pages?: number | null }) {
+  const t = useTranslations("assistant");
+  return (
+    <span className={s.chip}>
+      <Icon name={kind === "pdf" ? "doc" : "image"} size={18} />
+      <span className={s.chipName}>{name}</span>
+      {pages ? <small>{t("pages", { count: pages })}</small> : null}
+    </span>
+  );
+}
 
 /** Replies are short plain text; this keeps paragraphs, "- " lists and **bold** without rendering HTML. */
 function ReplyText({ text }: { text: string }) {
@@ -81,8 +99,13 @@ export function AssistantPanel({
   const [error, setError] = useState<ErrorCode | null>(configured ? null : "not_configured");
   const [busyTurn, setBusyTurn] = useState<string | null>(null);
   const [, startTransition] = useTransition();
+  // A Source goes with one message; the browser keeps the last one so "use again" can resend it.
+  const [attached, setAttached] = useState<File | null>(null);
+  const [lastSource, setLastSource] = useState<File | null>(null);
+  const [reuse, setReuse] = useState(false);
   const thread = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
 
   const left = Math.max(0, limit - usedToday);
   const sending = live !== null;
@@ -109,9 +132,25 @@ export function AssistantPanel({
     const message = text.trim();
     if (!message || sending || !configured || left === 0) return;
     setError(null);
+    const file = attached ?? (reuse ? lastSource : null);
+    const kind = file ? sourceKind(file) : null;
+    setLive({ text: message, reply: "", activity: null, source: file && kind ? { kind, name: file.name } : null });
+
+    let source;
+    if (file) {
+      const prepared = await prepareSource(file);
+      if ("error" in prepared) {
+        setError(prepared.error);
+        setLive(null);
+        return;
+      }
+      source = prepared;
+    }
     setDraft("");
     if (input.current) input.current.style.height = "auto";
-    setLive({ text: message, reply: "", activity: null });
+    if (file) setLastSource(file);
+    setAttached(null);
+    setReuse(false);
     setUsedToday((n) => n + 1);
 
     let chatId = chat?.id;
@@ -119,7 +158,7 @@ export function AssistantPanel({
       const response = await fetch("/api/assistant", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ chatId, text: message }),
+        body: JSON.stringify({ chatId, text: message, source }),
       });
       if (response.status === 401) throw new Error("signed_out");
       if (!response.ok || !response.body) throw new Error("failed");
@@ -146,7 +185,10 @@ export function AssistantPanel({
           } else if (event.type === "error") {
             setError(event.code);
             if (event.code === "usage_limit") setUsedToday(limit);
-            if (event.code === "not_configured" || event.code === "chat_full") setUsedToday((n) => Math.max(0, n - 1));
+            // These stop before the Usage Limit is counted.
+            if (event.code === "not_configured" || event.code === "chat_full" || event.code.startsWith("source_")) {
+              setUsedToday((n) => Math.max(0, n - 1));
+            }
           }
         }
       }
@@ -237,6 +279,7 @@ export function AssistantPanel({
                   <div className={s.who}>{t("you")}</div>
                   <div className={s.userBody}>
                     <p>{turn.userText}</p>
+                    {turn.source && <SourceChip {...turn.source} />}
                   </div>
                 </article>
                 <article className={s.msgAsst}>
@@ -264,6 +307,7 @@ export function AssistantPanel({
                   <div className={s.who}>{t("you")}</div>
                   <div className={s.userBody}>
                     <p>{live.text}</p>
+                    {live.source && <SourceChip {...live.source} />}
                   </div>
                 </article>
                 <article className={s.msgAsst}>
@@ -277,7 +321,9 @@ export function AssistantPanel({
                       <span className={s.writingLine} aria-hidden="true" />
                       {live.activity
                         ? t(`activity.${live.activity.tool}`, { count: live.activity.count })
-                        : t("writing")}
+                        : live.source && !live.reply
+                          ? t("readingSource", { name: live.source.name })
+                          : t("writing")}
                     </p>
                   </div>
                 </article>
@@ -308,7 +354,54 @@ export function AssistantPanel({
             void send(draft);
           }}
         >
+          {(attached || lastSource) && (
+            <div className={s.chips}>
+              {attached ? (
+                <span className={s.chip} data-on="">
+                  <Icon name={sourceKind(attached) === "pdf" ? "doc" : "image"} size={18} />
+                  <span className={s.chipName}>{attached.name}</span>
+                  <button type="button" className={s.chipX} aria-label={t("removeSource")} onClick={() => setAttached(null)}>
+                    <Icon name="close" size={16} />
+                  </button>
+                </span>
+              ) : (
+                lastSource && (
+                  <button type="button" className={s.chip} data-reuse="" aria-pressed={reuse} onClick={() => setReuse((r) => !r)}>
+                    <Icon name={reuse ? "check" : sourceKind(lastSource) === "pdf" ? "doc" : "image"} size={18} />
+                    <span className={s.chipName}>{lastSource.name}</span>
+                    <small>{t("useAgain")}</small>
+                  </button>
+                )
+              )}
+            </div>
+          )}
           <div className={s.composerRow}>
+            <button
+              type="button"
+              className={s.attach}
+              aria-label={t("attach")}
+              title={t("attach")}
+              disabled={sending || !configured}
+              onClick={() => fileInput.current?.click()}
+            >
+              <Icon name="clip" size={22} />
+            </button>
+            <input
+              ref={fileInput}
+              type="file"
+              accept="application/pdf,image/*"
+              hidden
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (!file) return;
+                if (!sourceKind(file)) return setError("source_unreadable");
+                setError(null);
+                setAttached(file);
+                setReuse(false);
+                input.current?.focus();
+              }}
+            />
             <textarea
               ref={input}
               rows={1}
