@@ -200,7 +200,8 @@ export const media = pgTable(
     storagePath: text("storage_path").notNull(),
     createdAt: createdAt(),
   },
-  (t) => [unique("media_user_sha256").on(t.userId, t.sha256)]
+  // file_name is how /media/<name> finds an image, so it is unique per User too.
+  (t) => [unique("media_user_sha256").on(t.userId, t.sha256), unique("media_user_file_name").on(t.userId, t.fileName)]
 ).enableRLS();
 
 export const noteMedia = pgTable(

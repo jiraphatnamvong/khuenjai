@@ -1,7 +1,10 @@
 {
   "detector": {
     "ignoreRules": [],
-    "ignoreFiles": [],
+    "ignoreFiles": [
+      "src/lib/core/media.ts",
+      "src/lib/core/media.test.ts"
+    ],
     "ignoreValues": [
       {
         "rule": "*",

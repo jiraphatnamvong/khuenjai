@@ -103,3 +103,16 @@ export {
   type IsFilter,
   type SearchTerm,
 } from "./browse-search";
+
+export {
+  MAX_MEDIA_BYTES,
+  MEDIA_LONG_SIDE,
+  MEDIA_ROUTE,
+  MEDIA_TYPES,
+  isMediaFileName,
+  mediaFileName,
+  mediaToDisplay,
+  mediaToStored,
+  sniffMediaType,
+  type MediaType,
+} from "./media";

@@ -43,6 +43,13 @@
       "when": 1790939379891,
       "tag": "0005_note_tags_tag_index",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1790940200235,
+      "tag": "0006_media_file_name_unique",
+      "breakpoints": true
     }
   ]
 }

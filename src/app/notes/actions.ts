@@ -6,6 +6,7 @@ import { getDb } from "@/db";
 import { getCurrentUser } from "@/lib/auth/session";
 import {
   DeckNameError,
+  MAX_MEDIA_BYTES,
   NOTE_TYPES,
   cardOrdsFor,
   fieldText,
@@ -17,6 +18,8 @@ import {
   type NoteFields,
 } from "@/lib/core";
 import { createDeckPath } from "@/lib/data/decks";
+import { MediaError, saveMedia } from "@/lib/data/media";
+import { supabaseMediaStore } from "@/lib/media/storage";
 import {
   MissingFieldsError,
   NotFoundError,
@@ -144,4 +147,29 @@ export async function checkDuplicatesAction(
   if (!parsed.success) return [];
   const found = await findDuplicates(getDb(), { userId: user.id, ...parsed.data });
   return found.map(({ id: noteId, deckName: name }) => ({ id: noteId, deckName: name }));
+}
+
+export type UploadResult = { ok: true; fileName: string } | { ok: false; error: "not_image" | "too_large" | "failed" | "signed-out" };
+
+/**
+ * Stores one picture for a Note field (already shrunk in the browser) and
+ * returns its file name for the field HTML. The server checks the bytes itself.
+ */
+export async function uploadMediaAction(form: FormData): Promise<UploadResult> {
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, error: "signed-out" };
+  const file = form.get("file");
+  if (!(file instanceof File)) return { ok: false, error: "not_image" };
+  if (file.size > MAX_MEDIA_BYTES) return { ok: false, error: "too_large" };
+  try {
+    const { fileName } = await saveMedia(getDb(), supabaseMediaStore, {
+      userId: user.id,
+      bytes: new Uint8Array(await file.arrayBuffer()),
+    });
+    return { ok: true, fileName };
+  } catch (error) {
+    if (error instanceof MediaError) return { ok: false, error: error.code };
+    console.error(error);
+    return { ok: false, error: "failed" };
+  }
 }

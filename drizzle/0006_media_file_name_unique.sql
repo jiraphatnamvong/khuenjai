@@ -1,0 +1,1 @@
+ALTER TABLE "media" ADD CONSTRAINT "media_user_file_name" UNIQUE("user_id","file_name");
