@@ -454,6 +454,13 @@ Built 2026-10-02. One row per Note (Anki's Notes mode); Decks and Tags are manag
 - **Selection board (signature):** once a Note is ticked, a board-black bar sticks to the bottom of the list, above the phone tab bar: the count as an amber Board Count and "selected", then Move, Tags, Suspend/Unsuspend and Delete as plain board buttons (a 4-column grid with stacked icon and caption on phones), and a close. Move and Tags open a panel above the buttons with a dark input suggesting Deck names or Tags; Delete opens a confirmation with a board-bad button. The board rises in from 8px (240ms ease-out). Esc closes the panel, then clears the selection.
 - **Feedback:** a done line (check in Good green, gone after 6s) or an error in the Notice colours, above the list.
 
+### Pictures in Notes
+Built 2026-10-02.
+- **Any field:** a picture button joins Bold and Italic on the field being typed in; pasting or dropping a picture works too. It sits inline in the text (max 160px tall, 3px corners); a selected one gets the 2px forget-me-not outline. While it uploads, the field shows "Adding picture…" at its lower right with a 22px forget-me-not line segment breathing.
+- **The Vocabulary Image field** is a photo box, not a text field. Empty: a dashed 1.5px ink-3 box (at least 132px tall) with the image icon, "Add picture" (700) and the hint "Tap to choose or take a photo, or paste or drop one here" (caption, ink-3); hover or a dragged picture turns the dash forget-me-not with a 6% wash. Filled: the picture (max 320×200px) with Replace and Remove as 40px outline buttons.
+- A picture that can't be added says why under its field in the error style (not a picture, too big, offline, signed out).
+- **On the Card:** pictures in any field stay inside the window and below a third of the screen's height; the Vocabulary picture keeps its 180px.
+
 ### Changes board (signature)
 Redesigned 2026-10-02 for [ADR 0006](docs/adr/0006-assistant-acts-directly-with-undo.md): the Assistant makes changes itself, so its reply ends with a departure board of what it changed, grouped, with one Undo. Board-black, 4px corners, board-edge in dark theme, the panel shadow.
 - **Head:** "Changes" (700) at left; at right the number of changes and Suggestions as an amber Board Count (Anuphan 700, 1.75rem, tabular). No drawn LED numeral on this board.
