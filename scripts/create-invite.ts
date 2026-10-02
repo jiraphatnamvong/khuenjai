@@ -1,6 +1,6 @@
 /**
- * Creates one Invite Link from the command line, until the Admin page exists
- * (build step 8). Usage: `npm run invite`. Needs .env.local, and the Admin
+ * Creates one Invite Link from the command line, as the Admin page does.
+ * Usage: `npm run invite`. Needs .env.local, and the Admin
  * must have signed in once so their users row exists.
  */
 import { eq } from "drizzle-orm";

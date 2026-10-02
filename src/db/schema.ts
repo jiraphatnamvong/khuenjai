@@ -51,6 +51,10 @@ export const inviteLinks = pgTable("invite_links", {
   usedBy: uuid("used_by").references(() => users.id, { onDelete: "set null" }),
   usedAt: timestamp("used_at", { withTimezone: true }),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  /** Who the Admin made it for, e.g. "Mint" (optional, only the Admin sees it). */
+  note: text("note"),
+  /** Set when the Admin revokes a link that hasn't been used. */
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
   createdAt: createdAt(),
 }).enableRLS();
 

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Icon } from "@/components/Icon";
 import { Sign } from "@/components/Sign";
@@ -36,6 +37,16 @@ export default async function SettingsPage() {
             <LangSwitch label={shell("language")} />
           </div>
         </section>
+
+        {user.role === "admin" && (
+          <Link href="/admin" className={s.adminLink}>
+            <span>
+              <b>{t("admin")}</b>
+              <small>{t("adminHelp")}</small>
+            </span>
+            <Icon name="arrow" size={20} />
+          </Link>
+        )}
 
         <section className={s.group} aria-labelledby="account-h">
           <h2 id="account-h" className={s.heading}>

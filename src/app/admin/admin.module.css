@@ -1,0 +1,337 @@
+/* Admin (Operate): signage panels, 1px rules, printed-mark statuses. */
+
+.page {
+  display: grid;
+  gap: var(--s5);
+  max-width: 760px;
+  padding: var(--s4) var(--s4) var(--s7);
+}
+@media (min-width: 1024px) {
+  .page {
+    padding: var(--s6);
+  }
+}
+
+.back {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 var(--s2);
+  margin-bottom: calc(var(--s3) * -1);
+  border-radius: var(--r-sign);
+  color: var(--ink-2);
+  font-size: var(--t-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+.back:hover {
+  background: var(--panel);
+}
+.backIcon {
+  transform: rotate(180deg);
+}
+.title {
+  margin: 0;
+}
+.title :global(.sign-p) {
+  font-size: var(--t-xl);
+  font-weight: 700;
+}
+
+.panel {
+  display: grid;
+  gap: var(--s3);
+  padding: var(--s4);
+  background: var(--panel);
+  border-radius: var(--r-sign);
+  box-shadow: var(--shadow-panel);
+  min-width: 0;
+}
+@media (min-width: 640px) {
+  .panel {
+    padding: var(--s5);
+  }
+}
+.heading {
+  margin: 0;
+  font-size: var(--t-lg);
+  font-weight: 700;
+}
+.help {
+  margin: 0;
+  max-width: 60ch;
+  font-size: var(--t-sm);
+  color: var(--ink-2);
+}
+
+/* ── Create ── */
+.create {
+  display: grid;
+  gap: 6px;
+  padding-top: var(--s2);
+}
+.label {
+  font-size: var(--t-sm);
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.createRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.input {
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-sign);
+}
+.input::placeholder {
+  color: var(--ink-3);
+}
+.input:hover {
+  border-color: var(--ink-3);
+}
+.input:focus {
+  outline: 2px solid var(--line-kj);
+  outline-offset: -1px;
+  border-color: var(--line-kj);
+}
+.input[aria-invalid="true"] {
+  border: 2px solid var(--rule-strong);
+}
+.createRow .input {
+  flex: 1 1 16ch;
+}
+
+.primary,
+.ghost,
+.danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 var(--s4);
+  border-radius: var(--r-sign);
+  font-size: var(--t-sm);
+  font-weight: 700;
+  white-space: nowrap;
+  transition:
+    background var(--dur-fast) var(--ease-out),
+    filter var(--dur-fast) var(--ease-out);
+}
+.primary,
+.danger {
+  border: 0;
+  background: var(--ink);
+  color: var(--ground);
+}
+.primary:hover,
+.danger:hover {
+  filter: brightness(1.15);
+}
+.ghost {
+  min-height: 40px;
+  padding: 0 var(--s3);
+  border: 1px solid var(--rule-strong);
+  background: transparent;
+  font-weight: 600;
+}
+.ghost:hover {
+  background: var(--panel-sunk);
+}
+.primary:disabled,
+.ghost:disabled,
+.danger:disabled {
+  opacity: 0.5;
+  cursor: default;
+  filter: none;
+}
+
+/* The new link, shown once: a sunk strip with the URL ready to copy. */
+.newLink {
+  display: grid;
+  gap: var(--s2);
+  padding: var(--s3);
+  background: var(--panel-sunk);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-sign);
+}
+.newLinkTitle {
+  margin: 0;
+  font-weight: 700;
+}
+.newLinkTitle span {
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.url {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-sign);
+  background: var(--panel);
+  font-size: var(--t-sm);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+}
+.newLinkActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s3);
+}
+
+.caption {
+  font-size: var(--t-xs);
+  color: var(--ink-3);
+  line-height: 1.5;
+}
+.error {
+  margin: 0;
+  padding: var(--s2) var(--s3);
+  background: var(--notice);
+  color: var(--notice-ink);
+  border-radius: var(--r-sign);
+  font-size: var(--t-sm);
+}
+.fieldError {
+  font-size: var(--t-xs);
+  font-weight: 600;
+  color: var(--ink);
+}
+.empty {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: var(--t-sm);
+}
+
+/* ── Lists ── */
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--rule);
+}
+.row,
+.user {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s3);
+  min-height: 60px;
+  padding: var(--s3) 0;
+  border-bottom: 1px solid var(--rule);
+}
+.rowMain {
+  flex: 1 1 18ch;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.rowTitle,
+.rowTitleMuted {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.rowTitleMuted {
+  font-weight: 500;
+  color: var(--ink-3);
+}
+/* Printed marks: waiting is an outline, used is filled, expired and revoked are struck through. */
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 26px;
+  padding: 0 var(--s2);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-sign);
+  font-size: var(--t-xs);
+  font-weight: 700;
+}
+.status[data-status="used"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--ground);
+}
+.status[data-status="expired"],
+.status[data-status="revoked"] {
+  border-color: var(--rule);
+  color: var(--ink-3);
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+.row[data-status="expired"] .rowTitle,
+.row[data-status="revoked"] .rowTitle {
+  color: var(--ink-3);
+}
+.confirm {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--s2);
+}
+.confirm p {
+  flex: 1 1 100%;
+  margin: 0;
+  font-size: var(--t-sm);
+  font-weight: 600;
+}
+
+/* ── Users ── */
+.avatar {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-round);
+  background: var(--line-kj);
+  color: var(--line-kj-ink);
+  font-size: var(--t-sm);
+  font-weight: 700;
+}
+.role {
+  padding: 0 6px;
+  border: 1px solid var(--ink-3);
+  border-radius: var(--r-sign);
+  font-size: var(--t-xs);
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.limit {
+  display: grid;
+  gap: 4px;
+  margin-left: auto;
+}
+.limitLabel {
+  font-size: var(--t-xs);
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.limitRow {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+.limitInput {
+  width: 5.5em;
+  text-align: right;
+}
+.perDay {
+  font-size: var(--t-sm);
+  color: var(--ink-2);
+}

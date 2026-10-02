@@ -16,14 +16,21 @@ export function hashInviteToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
 
+/** Longest note an Admin can put on an Invite Link ("For Mint, from class"). */
+export const INVITE_NOTE_MAX = 80;
+
 export async function createInviteLink(
   db: Db,
-  { createdBy, now = new Date() }: { createdBy: string; now?: Date }
-): Promise<{ token: string; expiresAt: Date }> {
+  { createdBy, note = null, now = new Date() }: { createdBy: string; note?: string | null; now?: Date }
+): Promise<{ id: string; token: string; expiresAt: Date }> {
   const { token, tokenHash } = newInviteToken();
   const expiresAt = new Date(now.getTime() + INVITE_TTL_DAYS * 24 * 60 * 60 * 1000);
-  await db.insert(inviteLinks).values({ tokenHash, createdBy, expiresAt, createdAt: now });
-  return { token, expiresAt };
+  const cleanNote = note?.trim().slice(0, INVITE_NOTE_MAX) || null;
+  const [row] = await db
+    .insert(inviteLinks)
+    .values({ tokenHash, createdBy, expiresAt, note: cleanNote, createdAt: now })
+    .returning({ id: inviteLinks.id });
+  return { id: row.id, token, expiresAt };
 }
 
 /** Who Supabase Auth says just signed in. */
@@ -65,7 +72,8 @@ export async function ensureUser(
       .from(inviteLinks)
       .where(eq(inviteLinks.tokenHash, hashInviteToken(inviteToken)))
       .for("update");
-    if (!invite) return { ok: false, reason: "invite-invalid" } as const;
+    // A revoked link reads as one that doesn't work, like a link never issued.
+    if (!invite || invite.revokedAt) return { ok: false, reason: "invite-invalid" } as const;
     if (invite.usedAt) return { ok: false, reason: "invite-used" } as const;
     if (invite.expiresAt <= now) return { ok: false, reason: "invite-expired" } as const;
 

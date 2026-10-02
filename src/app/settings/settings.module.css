@@ -66,3 +66,27 @@
 .signOut:hover {
   background: var(--panel-sunk);
 }
+
+/* For the Admin only: a signpost row to the Admin page. */
+.adminLink {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-height: 64px;
+  padding: var(--s3) var(--s4);
+  background: var(--panel);
+  border-radius: var(--r-sign);
+  box-shadow: var(--shadow-panel);
+  text-decoration: none;
+}
+.adminLink span {
+  flex: 1;
+  display: grid;
+}
+.adminLink small {
+  font-size: var(--t-sm);
+  color: var(--ink-2);
+}
+.adminLink:hover {
+  background: var(--panel-sunk);
+}

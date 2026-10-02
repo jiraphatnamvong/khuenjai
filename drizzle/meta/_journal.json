@@ -15,6 +15,13 @@
       "when": 1790928740190,
       "tag": "0001_first_field_text",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1790930342998,
+      "tag": "0002_invite_note_revoked",
+      "breakpoints": true
     }
   ]
 }

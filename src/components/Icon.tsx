@@ -38,6 +38,13 @@ const PATHS = {
   ),
   play: <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" />,
   signOut: <path d="M14 4.5h4a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-4M10 8l-4 4 4 4M6 12h9" />,
+  copy: (
+    <>
+      <rect x="8.5" y="8.5" width="11" height="11" rx="1.5" />
+      <path d="M15.5 8.5V5.5a1 1 0 0 0-1-1h-9a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h3" />
+    </>
+  ),
+  share: <path d="M12 15V4M8 8l4-4 4 4M5 13v5.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V13" />,
 } as const;
 
 export type IconName = keyof typeof PATHS;
