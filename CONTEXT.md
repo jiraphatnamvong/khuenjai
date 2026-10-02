@@ -107,8 +107,12 @@ Material a **User** gives the **Assistant** to write **Notes** from: a topic, pa
 _Avoid_: Input, attachment
 
 **Suggestion**:
-One change to a **Note**, **Deck** or **Tag** (create, edit, move, tag, or delete) that the **Assistant** offers and the **User** accepts or rejects.
+A deletion of a **Note**, **Deck** or **Tag** that the **Assistant** offers and the **User** accepts or rejects. All other changes the **Assistant** makes directly.
 _Avoid_: Proposal, action, operation
+
+**Undo**:
+Reversing everything one **Assistant** request changed, in one step.
+_Avoid_: Rollback, revert
 
 ## Relationships
 
@@ -131,24 +135,26 @@ _Avoid_: Proposal, action, operation
 - Each **Card** has its own schedule: a **Review**'s **Rating** decides when that **Card** is next **Due**, using the FSRS algorithm as in Anki
 - Each **Deck** limits new **Cards** and **Reviews** per day (Anki defaults: 20 new, 200 reviews)
 - A **Study Session** shows only **Due** **Cards**
-- A **Chat** belongs to one **User**; each **Assistant** reply can contain zero or more **Suggestions**
-- The **Assistant** never changes **Notes** or **Decks** directly; only **Suggestions** the **User** accepts take effect
-- The **User** accepts or rejects each **Suggestion** individually, and can edit a suggested **Note** before accepting it
-- A **Source** is used to write **Suggestions** and is not kept afterwards
+- A **Chat** belongs to one **User**; each **Assistant** reply lists the changes it made and can contain zero or more **Suggestions**
+- The **Assistant** creates, edits, moves and tags **Notes**, **Decks**, **Subdecks** and **Tags** directly; it deletes only through **Suggestions** the **User** accepts
+- The **User** accepts or rejects each **Suggestion** individually
+- Each **Assistant** reply has one **Undo** for all the changes it made; a change the **User** has since edited by hand, or a new **Note** whose **Cards** have since been reviewed, is skipped and named
+- The **Assistant** never suspends, forgets or reschedules a **Card**, and editing a **Note** keeps its **Cards**' schedules
+- A **Source** is used to write **Notes** and is not kept afterwards
 - The **Assistant** can read the **User**'s own **Decks**, **Notes**, **Cards** and **Review Log**, and nobody else's
 
 ## Example dialogue
 
 > **Dev:** "When the **User** asks the **Assistant** for vocabulary from a PDF, what does it create?"
-> **Domain expert:** "**Suggestions** — say 20 new **Notes** of **Note Type** 'Basic (and reversed card)'. Nothing is saved until the **User** accepts them."
-> **Dev:** "And once accepted, that's 40 **Cards**?"
+> **Domain expert:** "Say 20 new **Notes** of **Note Type** 'Basic (and reversed card)'. They are saved straight away, and the reply lists them with one **Undo** in case the **User** doesn't want them."
+> **Dev:** "So that's 40 **Cards**?"
 > **Domain expert:** "Yes — each **Note** makes two **Siblings**, like 'cat → แมว' and 'แมว → cat', each with its own schedule."
 > **Dev:** "What if one of them becomes a **Leech**?"
-> **Domain expert:** "The **Assistant** sees it in the **Review Log** and can suggest rewriting or splitting that **Note**."
+> **Domain expert:** "The **Assistant** sees it in the **Review Log** and can rewrite or split that **Note**. Removing the old **Note** after a split is a delete, so that part is a **Suggestion**."
 
 ## Flagged ambiguities
 
-- "organize" was used to mean both reorganizing existing content and writing new content — resolved: the **Assistant** does both, always through **Suggestions**.
+- "organize" was used to mean both reorganizing existing content and writing new content — resolved: the **Assistant** does both, directly, with **Undo**; only deletions go through **Suggestions** (changed 2026-10-02, [ADR 0006](docs/adr/0006-assistant-acts-directly-with-undo.md)).
 - "card" was used for both what you write and what you study — resolved: you write a **Note**; you study **Cards** (Anki's distinction).
 - "session" could mean a **Study Session** or talking to the **Assistant** — resolved: talking to the **Assistant** is a **Chat**.
 - "invite" could mean sharing a **Deck** or letting someone sign up — resolved: sharing a **Deck** uses a **Share Link**; signing up uses an **Invite Link**.

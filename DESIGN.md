@@ -443,6 +443,8 @@ Notice-cream block, 4px radius, 16px padding, a stroke icon beside a stacked-sig
 - **Usage Limit reached:** the Notice component, square to the panel edge (0 radius, 1px rule on top), replaces the composer; the thread stays readable.
 
 ### Suggestion board (signature)
+
+> **Needs a redesign (2026-10-02, [ADR 0006](docs/adr/0006-assistant-acts-directly-with-undo.md)).** The Assistant now makes changes directly, so most rows become a done list ("✓ Moved 300 Notes") with one **Undo** for the reply. Only delete Suggestions keep ✕ / ✓ and accept/reject. The spec below describes the old accept-each-row board and is kept for its look (board colours, rows, Board Marks) until the redesign.
 The Assistant's reply is a departure board of Suggestions: board-black, 4px corners, board-edge in dark theme, the panel shadow.
 - **Head:** stacked sign (Suggestions) at left; at right the waiting count as an amber Board Count (Anuphan 700, 1.75rem, tabular) with "waiting" in board-ink-2. No drawn LED numeral on this board.
 - **Meta line** (caption, board-ink-2): the destination shown once, "Into **Deck::Subdeck**" (the most common station), the accepted/rejected tally, and on fine pointers the key chips J K move, A accept, R reject, E edit.

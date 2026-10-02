@@ -22,12 +22,12 @@ KhuenJai (ขึ้นใจ, from จำขึ้นใจ, "to know by heart")
 
 ## Positioning
 
-Anki's proven study model (Notes → Cards, FSRS, Decks and Subdecks, `.apkg` compatibility) with an Assistant that turns a topic, pasted text, a PDF or a photo into Notes — always as Suggestions the User accepts or rejects one by one, never as silent changes.
+Anki's proven study model (Notes → Cards, FSRS, Decks and Subdecks, `.apkg` compatibility) with an Assistant that turns a topic, pasted text, a PDF or a photo into Notes and reorganizes Decks like an agent: it makes the changes itself, lists every one, and one Undo reverses a whole request. Only deleting asks first.
 
 ## Operating Context
 
 - Daily ritual: open the app, see what is Due, finish a Study Session, rate each Card Again / Hard / Good / Easy.
-- Creating: a Chat panel beside the main screen; the User gives a Source, reviews a list of Suggestions, edits some, accepts or rejects each.
+- Creating and organizing: a Chat panel beside the main screen; the User gives a Source or a request, the Assistant makes the changes and lists them, and the User keeps them, presses Undo, or accepts or rejects any delete Suggestions.
 - Moving from Anki: import `.apkg` Deck Packages with their Review Log; export back to Anki.
 - Admin work: create one-time Invite Links, change Users' daily Usage Limits.
 
@@ -54,7 +54,7 @@ No logo, illustrations, screenshots, testimonials or usage data exist yet. Do no
 ## Product Principles
 
 1. Studying comes first: the path from opening the app to rating the first Due Card is as short as possible.
-2. The Assistant suggests; the User decides. Nothing changes without an explicit accept.
+2. The Assistant acts; the User can always take it back. Every change is listed and one Undo reverses a request; nothing is deleted without an explicit accept.
 3. Speak Anki: use Anki and FSRS terms so Anki users feel at home and nothing needs re-learning.
 4. Works one-handed on a phone and fast with a keyboard on a laptop.
 5. Thai and English are equal citizens in the interface.

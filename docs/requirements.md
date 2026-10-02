@@ -29,7 +29,9 @@ Decided in a requirements session on 2026-09-30.
 - A **Chat** panel beside the main screen. Follow-up replies refine the result.
 - It writes new **Notes** and reorganizes existing **Notes**, **Decks**, **Subdecks** and **Tags**.
 - **Sources**: a topic, pasted text, a PDF, or a photo. **Sources** are not stored afterwards. The browser tab keeps an attached file while the **Chat** is open, so a follow-up message can use it again with one tap ("use same PDF"). The server never keeps it, and closing the tab drops it.
-- It never changes anything directly. It offers **Suggestions** that the **User** accepts or rejects one by one, and a suggested **Note** can be edited before accepting it.
+- It works like an agent: it creates, edits, moves and tags **Notes**, and creates, renames and moves **Decks**, **Subdecks** and **Tags**, directly, without asking first. Each reply lists what it changed, and one **Undo** reverses everything that request changed ([ADR 0006](adr/0006-assistant-acts-directly-with-undo.md), decided 2026-10-02).
+- Deleting is the exception: to delete a **Note**, **Deck** or **Tag** it offers a **Suggestion** that the **User** accepts or rejects.
+- It never changes how a **Card** is studied (no suspend, forget or set due date). Editing a **Note** keeps its **Cards**' schedules, as in Anki.
 - It can read the **User**'s own **Decks**, **Notes**, **Cards** and **Review Log**, for example to find and fix **Leeches**.
 - A daily **Usage Limit** per **User** resets at midnight, and the **Admin** can change it. Only **Assistant** requests count toward it.
 
