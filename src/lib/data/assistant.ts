@@ -146,6 +146,88 @@ async function insertMessage(
   await db.insert(chatMessages).values({ ...values, seq: last + 1 });
 }
 
+/** The reply stored for a request that never got one, hidden from the Chat view. */
+export const NO_REPLY_TEXT = "(No reply was saved for this request.)";
+
+async function hasReply(db: Db, turnId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: chatMessages.id })
+    .from(chatMessages)
+    .where(and(eq(chatMessages.turnId, turnId), eq(chatMessages.role, "assistant")))
+    .limit(1);
+  return row !== undefined;
+}
+
+/**
+ * If the Chat's last request never got a reply (it failed before the first
+ * answer, or a Claude Code request was never finished), stores NO_REPLY_TEXT
+ * as its reply. Otherwise the API would merge that request with the next one
+ * and might carry it out again.
+ */
+async function closeUnanswered(db: Db, userId: string, chatId: string) {
+  const [last] = await db
+    .select({ turnId: chatMessages.turnId, role: chatMessages.role })
+    .from(chatMessages)
+    .where(eq(chatMessages.chatId, chatId))
+    .orderBy(desc(chatMessages.seq))
+    .limit(1);
+  if (last?.role !== "user" || (await hasReply(db, last.turnId))) return;
+  await insertMessage(db, {
+    chatId,
+    turnId: last.turnId,
+    userId,
+    role: "assistant",
+    content: [{ type: "text", text: NO_REPLY_TEXT }],
+  });
+  await db
+    .update(chatTurns)
+    .set({ status: "error" })
+    .where(and(eq(chatTurns.id, last.turnId), eq(chatTurns.status, "running")));
+}
+
+/** A Claude Code request that was already answered, finished or undone. */
+export class TurnClosedError extends Error {}
+
+/**
+ * Checks that a Claude Code request (scripts/assistant.ts) is still open:
+ * running, never answered, not undone. A wrong turn ID, such as one of the
+ * app's own requests, is refused before anything is written to it.
+ */
+export async function assertOpenTurn(db: Db, { userId, turnId }: { userId: string; turnId: string }): Promise<void> {
+  const turn = await lockTurn(db, userId, turnId);
+  if (turn.status !== "running" || turn.undoneAt !== null || (await hasReply(db, turnId))) {
+    throw new TurnClosedError("This request is already finished.");
+  }
+}
+
+/** Ends a Claude Code request: its recap becomes the reply, in one step with the check. */
+export async function finishOpenTurn(
+  db: Db,
+  { userId, turnId, text, status }: { userId: string; turnId: string; text: string; status: "done" | "error" }
+): Promise<{ chatId: string }> {
+  if (!isUuid(turnId)) throw new NotFoundError("Turn not found.");
+  return db.transaction(async (tx) => {
+    // The Chat first, then the turn: the same order as startTurn.
+    const [turn] = await tx
+      .select({ chatId: chatTurns.chatId })
+      .from(chatTurns)
+      .where(and(eq(chatTurns.id, turnId), eq(chatTurns.userId, userId)));
+    if (!turn) throw new NotFoundError("Turn not found.");
+    await lockChat(tx, userId, turn.chatId);
+    await assertOpenTurn(tx, { userId, turnId });
+    await tx.update(chatTurns).set({ status }).where(eq(chatTurns.id, turnId));
+    await insertMessage(tx, {
+      chatId: turn.chatId,
+      turnId,
+      userId,
+      role: "assistant",
+      content: [{ type: "text", text }],
+      model: "claude-code",
+    });
+    return { chatId: turn.chatId };
+  });
+}
+
 /**
  * Starts one User request: a running turn, with the User's message appended
  * to the transcript. Changes, Suggestions and Undo all belong to the turn.
@@ -162,6 +244,7 @@ export async function startTurn(
 ): Promise<{ turnId: string }> {
   return db.transaction(async (tx) => {
     await lockChat(tx, userId, chatId);
+    await closeUnanswered(tx, userId, chatId);
     const [turn] = await tx
       .insert(chatTurns)
       .values({ chatId, userId, source, createdAt: now })
@@ -350,6 +433,7 @@ export async function getChatView(db: Db, { userId, chatId }: { userId: string; 
       replyText: messages
         .filter((m) => m.role === "assistant")
         .flatMap((m) => textBlocks(m.content))
+        .filter((text) => text !== NO_REPLY_TEXT)
         .join("\n\n"),
       changes: groups,
       suggestions: suggestionRows

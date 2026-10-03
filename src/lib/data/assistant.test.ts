@@ -5,9 +5,12 @@ import { assistantChanges, cards, decks, notes, suggestions, tags, users } from 
 import { createTestDb } from "@/db/test-db";
 import { CardState, Rating, createScheduler } from "@/lib/core";
 import {
+  NO_REPLY_TEXT,
+  TurnClosedError,
   TurnUndoneError,
   addUsageTokens,
   appendMessage,
+  assertOpenTurn,
   assistantCreateNotes,
   assistantDeckTree,
   assistantEditNotes,
@@ -20,6 +23,7 @@ import {
   claimUsage,
   createChat,
   decideSuggestion,
+  finishOpenTurn,
   finishTurn,
   getChatView,
   getTranscript,
@@ -101,6 +105,71 @@ describe("Chats and the transcript", () => {
     expect(view.turns[0]).toMatchObject({ userText: "make me some cards", replyText: "I'll add them.\n\nDone.", status: "running" });
     await finishTurn(db, { userId: ploy, turnId, status: "done" });
     expect((await getChatView(db, { userId: ploy, chatId })).turns[0].status).toBe("done");
+  });
+
+  it("closes a request that never got a reply before the next one, so the two are never read together", async () => {
+    const { chatId, turnId } = await newTurn();
+    const next = await startTurn(db, { userId: ploy, chatId, text: "something else", now: later });
+
+    expect(await getTranscript(db, { userId: ploy, chatId })).toEqual([
+      { role: "user", content: [{ type: "text", text: "make me some cards" }] },
+      { role: "assistant", content: [{ type: "text", text: NO_REPLY_TEXT }] },
+      { role: "user", content: [{ type: "text", text: "something else" }] },
+    ]);
+    const view = await getChatView(db, { userId: ploy, chatId });
+    expect(view.turns.map((t) => [t.id, t.status, t.replyText])).toEqual([
+      [turnId, "error", ""],
+      [next.turnId, "running", ""],
+    ]);
+
+    // A request that was answered is left alone.
+    await appendMessage(db, {
+      userId: ploy,
+      chatId,
+      turnId: next.turnId,
+      role: "assistant",
+      content: [{ type: "text", text: "Done." }],
+    });
+    await startTurn(db, { userId: ploy, chatId, text: "third", now: later });
+    expect((await getTranscript(db, { userId: ploy, chatId })).map((m) => m.role)).toEqual([
+      "user",
+      "assistant",
+      "user",
+      "assistant",
+      "user",
+    ]);
+  });
+
+  it("finishes a Claude Code request once, and refuses requests that are answered, finished or undone", async () => {
+    const { chatId, turnId } = await newTurn();
+    await assertOpenTurn(db, { userId: ploy, turnId });
+    await expect(finishOpenTurn(db, { userId: other, turnId, text: "x", status: "done" })).rejects.toThrow(
+      NotFoundError
+    );
+    expect(await finishOpenTurn(db, { userId: ploy, turnId, text: "Added 3 Notes.", status: "done" })).toEqual({
+      chatId,
+    });
+    const view = await getChatView(db, { userId: ploy, chatId });
+    expect(view.turns[0]).toMatchObject({ status: "done", replyText: "Added 3 Notes." });
+    await expect(finishOpenTurn(db, { userId: ploy, turnId, text: "again", status: "error" })).rejects.toThrow(
+      TurnClosedError
+    );
+    await expect(assertOpenTurn(db, { userId: ploy, turnId })).rejects.toThrow(TurnClosedError);
+
+    // An app request already answered by the model (still running) is refused too.
+    const app = await newTurn();
+    await appendMessage(db, {
+      userId: ploy,
+      chatId: app.chatId,
+      turnId: app.turnId,
+      role: "assistant",
+      content: [{ type: "text", text: "On it." }],
+    });
+    await expect(assertOpenTurn(db, { userId: ploy, turnId: app.turnId })).rejects.toThrow(TurnClosedError);
+
+    const undone = await newTurn();
+    await undoTurn(db, { userId: ploy, turnId: undone.turnId });
+    await expect(assertOpenTurn(db, { userId: ploy, turnId: undone.turnId })).rejects.toThrow(TurnClosedError);
   });
 
   it("lists Chats newest first and trims titles", async () => {

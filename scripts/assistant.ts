@@ -7,28 +7,34 @@
  *
  * Usage (prints JSON):
  *   npm run -s assistant -- rules                       the Assistant's rules and tool inputs
- *   npm run -s assistant -- start "<title>" "<request>" → { chatId, turnId }
+ *   npm run -s assistant -- start '<title>' <request | ->  → { chatId, turnId }
  *   npm run -s assistant -- <tool> [--turn <turnId>] <json | @file | ->
- *   npm run -s assistant -- finish <turnId> "<recap>" [--error]
+ *   npm run -s assistant -- finish <turnId> <recap | -> [--error]
+ * "-" reads that argument from stdin, so text never passes through shell quoting.
  *   npm run -s assistant -- undo <turnId>               the app's Undo for that request
  * Write tools (everything but get_deck_tree, search_notes, get_notes) need --turn.
  */
 import { readFileSync } from "node:fs";
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
-import { chatTurns, users } from "@/db/schema";
+import { users } from "@/db/schema";
 import { SYSTEM_PROMPT } from "@/lib/assistant/prompt";
 import { TOOLS, runTool } from "@/lib/assistant/tools";
-import { appendMessage, createChat, finishTurn, setChatTitle, startTurn, undoTurn } from "@/lib/data/assistant";
+import { assertOpenTurn, createChat, finishOpenTurn, setChatTitle, startTurn, undoTurn } from "@/lib/data/assistant";
 import { serverEnv } from "@/lib/env";
 
 const READ_TOOLS = new Set(["get_deck_tree", "search_notes", "get_notes"]);
 
 class UsageError extends Error {}
 
+/** The argument as text: "-" reads stdin. */
+function readText(arg: string | undefined): string {
+  return (arg === "-" ? readFileSync(0, "utf8") : (arg ?? "")).trim();
+}
+
 function readInput(arg: string | undefined): unknown {
   if (arg === undefined) return {};
-  const text = arg === "-" ? readFileSync(0, "utf8") : arg.startsWith("@") ? readFileSync(arg.slice(1), "utf8") : arg;
+  const text = arg.startsWith("@") ? readFileSync(arg.slice(1), "utf8") : readText(arg);
   try {
     return JSON.parse(text);
   } catch {
@@ -63,33 +69,27 @@ async function main(argv: string[]): Promise<unknown> {
   const now = new Date();
 
   if (command === "start") {
-    const [title, request] = args;
-    if (!title || !request) throw new UsageError('Usage: start "<title>" "<request>"');
+    const title = args[0];
+    const request = readText(args[1]);
+    if (!title || !request) throw new UsageError("Usage: start '<title>' <request | ->");
     const chat = await createChat(db, { userId: user.id, now });
-    await setChatTitle(db, { userId: user.id, chatId: chat.id, title });
     const { turnId } = await startTurn(db, { userId: user.id, chatId: chat.id, text: request, now });
+    await setChatTitle(db, { userId: user.id, chatId: chat.id, title });
     return { chatId: chat.id, turnId };
   }
 
   if (command === "finish") {
     const error = option(args, "error", false) === true;
-    const [turnId, recap] = args;
-    if (!turnId || !recap) throw new UsageError('Usage: finish <turnId> "<recap>" [--error]');
-    const [turn] = await db
-      .select({ chatId: chatTurns.chatId })
-      .from(chatTurns)
-      .where(and(eq(chatTurns.id, turnId), eq(chatTurns.userId, user.id)));
-    if (!turn) throw new UsageError("Turn not found.");
-    await appendMessage(db, {
+    const turnId = args[0];
+    const recap = readText(args[1]);
+    if (!turnId || !recap) throw new UsageError("Usage: finish <turnId> <recap | -> [--error]");
+    const { chatId } = await finishOpenTurn(db, {
       userId: user.id,
-      chatId: turn.chatId,
       turnId,
-      role: "assistant",
-      content: [{ type: "text", text: recap }],
-      model: "claude-code",
+      text: recap,
+      status: error ? "error" : "done",
     });
-    await finishTurn(db, { userId: user.id, turnId, status: error ? "error" : "done" });
-    return { ok: true, chatPath: `/assistant?chat=${turn.chatId}` };
+    return { ok: true, chatPath: `/assistant?chat=${chatId}` };
   }
 
   if (command === "undo") {
@@ -101,6 +101,7 @@ async function main(argv: string[]): Promise<unknown> {
   if (!READ_TOOLS.has(command) && typeof turn !== "string") {
     throw new UsageError(`${command} changes data: start a request first and pass --turn <turnId>.`);
   }
+  if (typeof turn === "string") await assertOpenTurn(db, { userId: user.id, turnId: turn });
   const outcome = await runTool(command, readInput(args[0]), {
     db,
     userId: user.id,
