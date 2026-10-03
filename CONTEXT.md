@@ -111,7 +111,7 @@ _Avoid_: Quiz, lesson
 ### Assistant
 
 **Assistant**:
-The AI that writes new **Notes** and reorganizes existing **Notes** and **Decks** on the **User**'s request.
+The AI that writes new **Notes** and reorganizes existing **Notes** and **Decks** on the **User**'s request, in the app or through Claude Code on the owner's own computer.
 _Avoid_: Bot, agent
 
 **Chat**:
@@ -158,6 +158,7 @@ _Avoid_: Rollback, revert
 - The **Assistant** never suspends, forgets or reschedules a **Card**, and editing a **Note** keeps its **Cards**' schedules
 - A **Source** is used to write **Notes** and is not kept afterwards
 - The **Assistant** can read the **User**'s own **Decks**, **Notes**, **Cards** and **Review Log**, and nobody else's
+- Each request made through Claude Code becomes a new **Chat** with one **Undo**, follows the same rules as in the app, and does not count toward the **Usage Limit**
 
 ## Example dialogue
 
@@ -171,6 +172,7 @@ _Avoid_: Rollback, revert
 ## Flagged ambiguities
 
 - "organize" was used to mean both reorganizing existing content and writing new content — resolved: the **Assistant** does both, directly, with **Undo**; only deletions go through **Suggestions** (changed 2026-10-02, [ADR 0006](docs/adr/0006-assistant-acts-directly-with-undo.md)).
+- Making Notes "through Claude Code instead of the API" could have been a separate tool — resolved: it is the same **Assistant** with the same rules, so its changes show as a **Chat** with **Undo** (2026-10-03).
 - "card" was used for both what you write and what you study — resolved: you write a **Note**; you study **Cards** (Anki's distinction).
 - "session" could mean a **Study Session** or talking to the **Assistant** — resolved: talking to the **Assistant** is a **Chat**.
 - "invite" could mean sharing a **Deck** or letting someone sign up — resolved: sharing a **Deck** uses a **Share Link**; signing up uses an **Invite Link**.

@@ -24,6 +24,7 @@ npm run dev                  # http://localhost:3000
 | `npm run typecheck` / `npm run lint` | Type and lint checks, also run by CI on every push |
 | `npm run db:generate` | Write a new SQL migration after changing `src/db/schema.ts` |
 | `npm run db:migrate` | Apply migrations to `DATABASE_URL` |
+| `npm run assistant -- <command>` | The Assistant's tools for Claude Code (the `/khuenjai` skill), with no API cost. `rules` lists them |
 | `npm run invite` | Print a one-time Invite Link from the terminal (the Admin page does the same) |
 
 **Windows: `Failed to load next.config.ts` with `ERR_SWC_NATIVE_CACHE`.** The `@swc/core` used by next-intl copies its compiler into `%LOCALAPPDATA%\swc` and refuses that folder when another account or app sandbox can write to `AppData\Local`. Set `SWC_NATIVE_BINDING_CACHE=C:\Users\YOU\.cache\swc` in `.env.local`.
