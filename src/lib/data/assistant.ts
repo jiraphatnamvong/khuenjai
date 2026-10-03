@@ -229,6 +229,31 @@ export async function finishOpenTurn(
 }
 
 /**
+ * Deletes the Chat a Claude Code request belongs to (its messages, changes and
+ * Undo go with it); the Notes it saved stay. Refused while a delete Suggestion
+ * is waiting, since that Suggestion would vanish unseen.
+ */
+export async function forgetChatOfTurn(db: Db, { userId, turnId }: { userId: string; turnId: string }): Promise<void> {
+  if (!isUuid(turnId)) throw new NotFoundError("Turn not found.");
+  await db.transaction(async (tx) => {
+    const [turn] = await tx
+      .select({ chatId: chatTurns.chatId })
+      .from(chatTurns)
+      .where(and(eq(chatTurns.id, turnId), eq(chatTurns.userId, userId)));
+    if (!turn) throw new NotFoundError("Turn not found.");
+    await lockChat(tx, userId, turn.chatId);
+    const [waiting] = await tx
+      .select({ id: suggestions.id })
+      .from(suggestions)
+      .innerJoin(chatTurns, eq(chatTurns.id, suggestions.turnId))
+      .where(and(eq(chatTurns.chatId, turn.chatId), eq(suggestions.status, "pending")))
+      .limit(1);
+    if (waiting) throw new TurnClosedError("This Chat has a delete Suggestion waiting; keep it.");
+    await tx.delete(chats).where(and(eq(chats.id, turn.chatId), eq(chats.userId, userId)));
+  });
+}
+
+/**
  * Starts one User request: a running turn, with the User's message appended
  * to the transcript. Changes, Suggestions and Undo all belong to the turn.
  */

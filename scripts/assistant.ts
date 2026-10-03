@@ -12,6 +12,7 @@
  *   npm run -s assistant -- finish <turnId> <recap | -> [--error]
  * "-" reads that argument from stdin, so text never passes through shell quoting.
  *   npm run -s assistant -- undo <turnId>               the app's Undo for that request
+ *   npm run -s assistant -- forget <turnId>             deletes that request's Chat (and its Undo); the Notes stay
  * Write tools (everything but get_deck_tree, search_notes, get_notes) need --turn.
  */
 import { readFileSync } from "node:fs";
@@ -20,7 +21,15 @@ import { getDb } from "@/db";
 import { users } from "@/db/schema";
 import { SYSTEM_PROMPT } from "@/lib/assistant/prompt";
 import { TOOLS, runTool } from "@/lib/assistant/tools";
-import { assertOpenTurn, createChat, finishOpenTurn, setChatTitle, startTurn, undoTurn } from "@/lib/data/assistant";
+import {
+  assertOpenTurn,
+  createChat,
+  finishOpenTurn,
+  forgetChatOfTurn,
+  setChatTitle,
+  startTurn,
+  undoTurn,
+} from "@/lib/data/assistant";
 import { serverEnv } from "@/lib/env";
 
 const READ_TOOLS = new Set(["get_deck_tree", "search_notes", "get_notes"]);
@@ -90,6 +99,12 @@ async function main(argv: string[]): Promise<unknown> {
       status: error ? "error" : "done",
     });
     return { ok: true, chatPath: `/assistant?chat=${chatId}` };
+  }
+
+  if (command === "forget") {
+    if (!args[0]) throw new UsageError("Usage: forget <turnId>");
+    await forgetChatOfTurn(db, { userId: user.id, turnId: args[0] });
+    return { ok: true };
   }
 
   if (command === "undo") {

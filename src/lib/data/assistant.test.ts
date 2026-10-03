@@ -25,6 +25,7 @@ import {
   decideSuggestion,
   finishOpenTurn,
   finishTurn,
+  forgetChatOfTurn,
   getChatView,
   getTranscript,
   getUsage,
@@ -170,6 +171,24 @@ describe("Chats and the transcript", () => {
     const undone = await newTurn();
     await undoTurn(db, { userId: ploy, turnId: undone.turnId });
     await expect(assertOpenTurn(db, { userId: ploy, turnId: undone.turnId })).rejects.toThrow(TurnClosedError);
+  });
+
+  it("forgets a Claude Code request's Chat but keeps the Notes it saved", async () => {
+    const { chatId, turnId } = await newTurn();
+    await assistantCreateNotes(db, {
+      userId: ploy,
+      turnId,
+      now,
+      notes: [{ deck: "English", noteType: "basic", fields: { front: "a", back: "b" } }],
+    });
+    await finishOpenTurn(db, { userId: ploy, turnId, text: "Added 1 Note.", status: "done" });
+    await expect(forgetChatOfTurn(db, { userId: other, turnId })).rejects.toThrow(NotFoundError);
+
+    await forgetChatOfTurn(db, { userId: ploy, turnId });
+    expect(await listChats(db, ploy)).toEqual([]);
+    expect(await db.select().from(assistantChanges)).toEqual([]);
+    expect(await db.select().from(notes)).toHaveLength(1);
+    await expect(getChatView(db, { userId: ploy, chatId })).rejects.toThrow(NotFoundError);
   });
 
   it("lists Chats newest first and trims titles", async () => {
