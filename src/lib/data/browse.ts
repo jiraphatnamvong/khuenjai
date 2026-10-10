@@ -84,7 +84,7 @@ function termCondition(
         term.value === "new"
           ? sql`c.state = ${CardState.New}`
           : term.value === "due"
-            ? sql`c.state <> ${CardState.New} and not c.suspended and c.due < ${dayEnd}`
+            ? sql`c.state <> ${CardState.New} and not c.suspended and c.due < ${dayEnd.toISOString()}`
             : sql`c.suspended`;
       condition = sql`exists (select 1 from ${cards} c where c.note_id = ${notes.id} and ${which})`;
       break;
