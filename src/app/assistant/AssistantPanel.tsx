@@ -10,7 +10,7 @@ import { Sign } from "@/components/Sign";
 import type { AssistantEvent } from "@/lib/assistant/run-turn";
 import type { ChatView } from "@/lib/data/assistant";
 import type { NoteCard } from "@/lib/data/notes";
-import { chatViewAction, decideSuggestionAction, noteCardsAction, undoTurnAction } from "./actions";
+import { chatViewAction, decideSuggestionAction, deleteChatAction, noteCardsAction, undoTurnAction } from "./actions";
 import { prepareSource, sourceKind } from "./attach";
 import { CardsPane } from "./CardsPane";
 import { ChangesLine, SuggestionRow } from "./ChangesLine";
@@ -162,6 +162,8 @@ export function AssistantPanel({
   const [lastSource, setLastSource] = useState<File | null>(null);
   const [reuse, setReuse] = useState(false);
   const [showChats, setShowChats] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [cards, setCards] = useState(() => new Map(initialCards.map((c) => [c.id, c])));
   const [focusTurn, setFocusTurn] = useState<{ id: string; at: number } | null>(null);
   // Phones show one half at a time.
@@ -327,12 +329,23 @@ export function AssistantPanel({
   const newChat = () => {
     if (sending || busyTurn) return;
     setShowChats(false);
+    setConfirmDelete(false);
     setView("chat");
     setCards(new Map());
     setChat(null);
     setError(configured ? null : "not_configured");
     window.history.replaceState(null, "", "/assistant?chat=new");
     input.current?.focus();
+  };
+
+  /** Deletes the open Chat, then opens the latest one left (or a new one). */
+  const deleteOpenChat = async () => {
+    if (!chat || deleting || sending || busyTurn) return;
+    setDeleting(true);
+    const done = await deleteChatAction(chat.id).catch(() => false);
+    setDeleting(false);
+    setConfirmDelete(false);
+    if (done) router.replace("/assistant");
   };
 
   const empty = !chat?.turns.length && !live;
@@ -352,35 +365,73 @@ export function AssistantPanel({
         </button>
       </div>
       <section className={s.panel} aria-labelledby="assistant-h">
-        <header className={s.head}>
-          <h1 id="assistant-h" className={s.title}>
-            {chat?.title ? <span className={s.chatName}>{chat.title}</span> : <Sign {...title} />}
-          </h1>
-          <span className={s.usage} title={t("leftTitle", { left, limit })}>
-            {t("left", { left, limit })}
-          </span>
-          <button
-            type="button"
-            className={s.iconButton}
-            aria-label={t("chats")}
-            title={t("chats")}
-            aria-pressed={showChats}
-            disabled={sending || busyTurn !== null}
-            onClick={() => setShowChats((v) => !v)}
-          >
-            <Icon name="history" size={20} />
-          </button>
-          <button
-            type="button"
-            className={s.ghost}
-            onClick={newChat}
-            disabled={sending || busyTurn !== null}
-            aria-label={t("newChat")}
-          >
-            <Icon name="plus" size={18} />
-            <span className={s.newChatLabel}>{t("newChat")}</span>
-          </button>
-        </header>
+        <div className={s.top}>
+          <header className={s.head}>
+            <h1 id="assistant-h" className={s.title}>
+              {chat?.title ? <span className={s.chatName}>{chat.title}</span> : <Sign {...title} />}
+            </h1>
+            <span className={s.usage} title={t("leftTitle", { left, limit })}>
+              {t("left", { left, limit })}
+            </span>
+            <button
+              type="button"
+              className={`${s.iconButton} ${s.chatsButton}`}
+              aria-label={t("chats")}
+              title={t("chats")}
+              aria-pressed={showChats}
+              disabled={sending || busyTurn !== null}
+              onClick={() => setShowChats((v) => !v)}
+            >
+              <Icon name="history" size={20} />
+            </button>
+            {chat && (
+              <button
+                type="button"
+                className={s.iconButton}
+                aria-label={t("deleteChat")}
+                title={t("deleteChat")}
+                aria-pressed={confirmDelete}
+                disabled={sending || busyTurn !== null || deleting}
+                onClick={() => setConfirmDelete((v) => !v)}
+              >
+                <Icon name="trash" size={20} />
+              </button>
+            )}
+            <button
+              type="button"
+              className={s.ghost}
+              onClick={newChat}
+              disabled={sending || busyTurn !== null}
+              aria-label={t("newChat")}
+            >
+              <Icon name="plus" size={18} />
+              <span className={s.newChatLabel}>{t("newChat")}</span>
+            </button>
+          </header>
+
+          {confirmDelete && chat && (
+            <div className={`${s.ask} ${s.deleteChat}`} role="group" aria-label={t("deleteChat")} data-status="pending">
+              <Icon name="trash" size={18} className={s.askMark} />
+              <div className={s.askText}>
+                <span className={s.askTitle}>{t("deleteChatConfirm")}</span>
+                <span className={s.askReason}>{t("deleteChatNote")}</span>
+              </div>
+              <div className={s.askButtons}>
+                <button type="button" className={s.keep} disabled={deleting} onClick={() => setConfirmDelete(false)}>
+                  {t("cancel")}
+                </button>
+                <button
+                  type="button"
+                  className={s.delete}
+                  disabled={deleting || sending || busyTurn !== null}
+                  onClick={deleteOpenChat}
+                >
+                  {t("delete")}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
 
         {showChats ? (
           <div

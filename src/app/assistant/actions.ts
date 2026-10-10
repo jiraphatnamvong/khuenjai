@@ -5,7 +5,7 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import { SOURCE_BUCKET, createSourceUpload } from "@/lib/assistant/sources";
 import { getCurrentUser } from "@/lib/auth/session";
-import { decideSuggestion, getChatView, undoTurn, type ChatView } from "@/lib/data/assistant";
+import { decideSuggestion, deleteChat, getChatView, undoTurn, type ChatView } from "@/lib/data/assistant";
 import { NotFoundError, getNoteCards, type NoteCard } from "@/lib/data/notes";
 
 // Like the other actions: check the User here and never redirect.
@@ -32,6 +32,20 @@ export async function undoTurnAction(turnId: string) {
     return result;
   } catch (error) {
     if (error instanceof NotFoundError) return null;
+    throw error;
+  }
+}
+
+/** Deletes one of the User's Chats; the Notes it made stay. */
+export async function deleteChatAction(chatId: string): Promise<boolean> {
+  const user = await getCurrentUser();
+  if (!user || !z.uuid().safeParse(chatId).success) return false;
+  try {
+    await deleteChat(getDb(), { userId: user.id, chatId });
+    revalidatePath("/assistant");
+    return true;
+  } catch (error) {
+    if (error instanceof NotFoundError) return false;
     throw error;
   }
 }

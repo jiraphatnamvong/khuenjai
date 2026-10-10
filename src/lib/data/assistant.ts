@@ -230,6 +230,17 @@ export async function finishOpenTurn(
 }
 
 /**
+ * Deletes a Chat the User chose to delete: its messages, changes, Undo and
+ * any waiting Suggestions go with it; the Notes it made stay.
+ */
+export async function deleteChat(db: Db, { userId, chatId }: { userId: string; chatId: string }): Promise<void> {
+  await db.transaction(async (tx) => {
+    await lockChat(tx, userId, chatId);
+    await tx.delete(chats).where(and(eq(chats.id, chatId), eq(chats.userId, userId)));
+  });
+}
+
+/**
  * Deletes the Chat a Claude Code request belongs to (its messages, changes and
  * Undo go with it); the Notes it saved stay. Refused while a delete Suggestion
  * is waiting, since that Suggestion would vanish unseen.

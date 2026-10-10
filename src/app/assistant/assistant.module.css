@@ -40,6 +40,10 @@
 }
 
 /* ── Header ── */
+/* The header and the Delete Chat confirm share the panel's first row. */
+.top {
+  min-width: 0;
+}
 .head {
   display: flex;
   align-items: center;
@@ -57,6 +61,9 @@
   color: var(--ink-2);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+.head > button {
+  flex-shrink: 0;
 }
 .ghost {
   display: inline-flex;
@@ -423,6 +430,9 @@
   border: 1px solid color-mix(in srgb, var(--again) 45%, var(--rule));
   border-radius: var(--r-sign);
   background: color-mix(in srgb, var(--again) 5%, var(--panel));
+}
+.deleteChat {
+  margin: var(--s3) var(--s3) 0;
 }
 .askMark {
   margin-top: 2px;
@@ -957,7 +967,7 @@
 
 /* ── Chats in the laptop rail (Claude-style): the earlier-Chats button is for phones then ── */
 @media (min-width: 1024px) {
-  .head .iconButton {
+  .head .chatsButton {
     display: none;
   }
 }

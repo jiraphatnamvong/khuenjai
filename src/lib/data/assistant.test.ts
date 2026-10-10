@@ -25,6 +25,7 @@ import {
   decideSuggestion,
   finishOpenTurn,
   finishTurn,
+  deleteChat,
   forgetChatOfTurn,
   getChatView,
   getTranscript,
@@ -185,6 +186,24 @@ describe("Chats and the transcript", () => {
     await expect(forgetChatOfTurn(db, { userId: other, turnId })).rejects.toThrow(NotFoundError);
 
     await forgetChatOfTurn(db, { userId: ploy, turnId });
+    expect(await listChats(db, ploy)).toEqual([]);
+    expect(await db.select().from(assistantChanges)).toEqual([]);
+    expect(await db.select().from(notes)).toHaveLength(1);
+    await expect(getChatView(db, { userId: ploy, chatId })).rejects.toThrow(NotFoundError);
+  });
+
+  it("deletes a Chat with its Undo, keeps its Notes, and only for its own User", async () => {
+    const { chatId, turnId } = await newTurn();
+    await assistantCreateNotes(db, {
+      userId: ploy,
+      turnId,
+      now,
+      notes: [{ deck: "English", noteType: "basic", fields: { front: "a", back: "b" } }],
+    });
+    await expect(deleteChat(db, { userId: other, chatId })).rejects.toThrow(NotFoundError);
+    await expect(deleteChat(db, { userId: ploy, chatId: "not-a-uuid" })).rejects.toThrow(NotFoundError);
+
+    await deleteChat(db, { userId: ploy, chatId });
     expect(await listChats(db, ploy)).toEqual([]);
     expect(await db.select().from(assistantChanges)).toEqual([]);
     expect(await db.select().from(notes)).toHaveLength(1);
