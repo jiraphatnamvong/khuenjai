@@ -36,8 +36,12 @@ _Avoid_: Model, template, card type
 A **Note Type** for learning a word, with the fields Word, Part of speech, Pronunciation, Meaning (Thai), Meaning, Example, Collocations, Mnemonic and Image. It always generates a **Recognition** **Card**, and a **Production** **Card** only when the **User** ticks it for that **Note**.
 _Avoid_: Word card, vocab card
 
+**Sense**:
+One meaning of a word; each **Vocabulary** **Note** holds exactly one **Sense** (e.g. *run* "to move fast" and *run* "to manage" are two **Notes**). On screen it is called a "meaning".
+_Avoid_: Meaning (the name of two fields), definition, usage
+
 **Recognition**:
-The **Card** that shows the word and asks for its meaning.
+The **Card** that shows the word and asks for its meaning; when the word has more than one **Sense**, it also shows the Example so the **User** knows which **Sense** is asked.
 _Avoid_: Forward card, front card
 
 **Production**:
@@ -147,6 +151,11 @@ _Avoid_: Rollback, revert
 - **Decks** are never edited by more than one **User**
 - Importing a **Deck Package** creates new **Decks** owned by the importing **User**, keeping each **Card**'s **Review Log** so its schedule continues
 - Exporting a **Deck** produces a **Deck Package** that opens in Anki
+- **Vocabulary** **Notes** of one **User** with the same Word (ignoring capitals), in any **Deck**, are the **Senses** of one word; nothing links them by hand
+- A word's number of **Senses** is how many such **Notes** the **User** has, not how many meanings a dictionary lists
+- A new **Vocabulary** **Note** is a duplicate only if it has the same Word and the same **Sense** as an existing one; a new **Sense** of an existing word is added, never skipped
+- Each **Sense**'s **Cards** are scheduled on their own, and a **Study Session** does not keep two **Senses** of one word apart the way it keeps **Siblings** apart
+- When the **Assistant** adds a word, it names the word's other common **Senses** and adds them only if the **User** asks
 - A **Note** can contain zero or more **Media**; in the first version **Media** is images only, and audio in an imported **Deck Package** is skipped with a warning
 - Each **Card** has its own schedule: a **Review**'s **Rating** decides when that **Card** is next **Due**, using the FSRS algorithm as in Anki
 - Each **Deck** limits new **Cards** and **Reviews** per day (Anki defaults: 20 new, 200 reviews)
@@ -173,6 +182,7 @@ _Avoid_: Rollback, revert
 
 - "organize" was used to mean both reorganizing existing content and writing new content — resolved: the **Assistant** does both, directly, with **Undo**; only deletions go through **Suggestions** (changed 2026-10-02, [ADR 0006](docs/adr/0006-assistant-acts-directly-with-undo.md)).
 - Making Notes "through Claude Code instead of the API" could have been a separate tool — resolved: it is the same **Assistant** with the same rules, so its changes show as a **Chat** with **Undo** (2026-10-03).
+- "meaning" was used both for the Meaning fields and for one of a word's meanings — resolved: one meaning of a word is a **Sense**; "Meaning" stays the field name (2026-10-10).
 - "card" was used for both what you write and what you study — resolved: you write a **Note**; you study **Cards** (Anki's distinction).
 - "session" could mean a **Study Session** or talking to the **Assistant** — resolved: talking to the **Assistant** is a **Chat**.
 - "invite" could mean sharing a **Deck** or letting someone sign up — resolved: sharing a **Deck** uses a **Share Link**; signing up uses an **Invite Link**.
