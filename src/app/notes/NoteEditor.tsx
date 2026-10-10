@@ -22,6 +22,7 @@ import {
   type FieldName,
   type NoteFields,
   type NoteType,
+  type OtherSense,
 } from "@/lib/core";
 import { deckCode, deckLine } from "@/lib/deck-lines";
 import { addNoteAction, checkDuplicatesAction, deleteNoteAction, saveNoteAction, type SaveResult } from "./actions";
@@ -101,7 +102,7 @@ export function NoteEditor({ mode, decks, tagNames, initial }: Props) {
   const [deckError, setDeckError] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [added, setAdded] = useState<{ noteId: string; label: string; cardCount: number } | null>(null);
-  const [duplicates, setDuplicates] = useState<{ id: string; deckName: string }[]>([]);
+  const [duplicates, setDuplicates] = useState<{ id: string; deckName: string; sense: OtherSense | null }[]>([]);
   const [previewOrd, setPreviewOrd] = useState<CardOrd>(0);
   const [showAnswer, setShowAnswer] = useState(true);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -137,6 +138,8 @@ export function NoteEditor({ mode, decks, tagNames, initial }: Props) {
     return () => clearTimeout(timer);
   }, [firstText, noteType, isAdd, mode]);
   const shownDuplicates = firstText === "" ? [] : duplicates;
+  // Vocabulary Notes with the same Word are the word's other Senses, not duplicates.
+  const senses = noteType === "vocabulary" ? shownDuplicates.filter((d) => d.sense !== null) : [];
 
   const typeFields = NOTE_TYPE_FIELDS[noteType] as readonly FieldName[];
   const noteFields = useMemo(
@@ -145,9 +148,10 @@ export function NoteEditor({ mode, decks, tagNames, initial }: Props) {
   );
   const ords = cardOrdsFor(noteType, noteFields);
   const activeOrd: CardOrd = ords.includes(previewOrd) ? previewOrd : 0;
-  const card = renderCard(noteType, noteFields, activeOrd);
+  const card = renderCard(noteType, noteFields, activeOrd, senses.flatMap((d) => (d.sense ? [d.sense] : [])));
   const production = noteType === "vocabulary" && wantsProduction(noteFields);
   const needsBold = production && fieldText(noteFields.example) !== "" && !exampleHasBlank(noteFields);
+  const needsExample = senses.length > 0 && fieldText(noteFields.example) === "";
   const losingProduction = !isAdd && mode.hadProduction && noteType === "vocabulary" && !production;
 
   const normalizedDeck = normalizeDeck(deckName);
@@ -233,11 +237,14 @@ export function NoteEditor({ mode, decks, tagNames, initial }: Props) {
     const errorId = `${uid}-${name}-error`;
     const hintId = `${uid}-${name}-hint`;
     const showBold = name === "example" && needsBold;
-    const showDup = name === first && shownDuplicates.length > 0;
+    const showExample = name === "example" && needsExample;
+    const showSenses = name === first && senses.length > 0;
+    const showDup = name === first && !showSenses && shownDuplicates.length > 0;
+    const showsHint = showBold || showExample || showSenses || showDup;
     const imageErrorId = `${uid}-${name}-image-error`;
     const showImageError = imageError?.field === name;
     const describedBy =
-      [isMissing && errorId, (showBold || showDup) && hintId, showImageError && imageErrorId]
+      [isMissing && errorId, showsHint && hintId, showImageError && imageErrorId]
         .filter(Boolean)
         .join(" ") || undefined;
     const onImageError = (error: ImageError) => setImageError({ field: name, error });
@@ -299,6 +306,38 @@ export function NoteEditor({ mode, decks, tagNames, initial }: Props) {
         {isMissing && (
           <p className={s.error} id={errorId}>
             {name === "meaning_th" ? t("missingMeaning") : t("missing")}
+          </p>
+        )}
+        {showSenses && (
+          <div className={s.hint}>
+            <Icon name="notice" size={18} />
+            <div>
+              <span id={hintId}>{t("otherSensesHint", { count: senses.length, word: firstText })}</span>
+              <ul className={s.senses}>
+                {senses.map((d) => (
+                  <li key={d.id}>
+                    {d.sense?.meaning_th ? (
+                      <>
+                        <span lang="th">{fieldText(d.sense.meaning_th)}</span>
+                        {d.sense.meaning && <span className={s.senseMeaning}> ({fieldText(d.sense.meaning)})</span>}
+                      </>
+                    ) : (
+                      fieldText(d.sense?.meaning)
+                    )}{" "}
+                    · {d.deckName}{" "}
+                    <Link href={`/notes/${d.id}?from=${encodeURIComponent(isAdd ? "/notes/new" : mode.returnTo)}`}>
+                      {t("showDuplicate")}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        )}
+        {showExample && (
+          <p className={s.hint} id={hintId}>
+            <Icon name="notice" size={18} />
+            <span>{t("exampleForSenses")}</span>
           </p>
         )}
         {showDup && (

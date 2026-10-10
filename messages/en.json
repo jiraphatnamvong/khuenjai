@@ -94,6 +94,8 @@
     "italic": "Italic",
     "preview": "Preview",
     "makesCards": "{count, plural, one {Makes # Card} other {Makes # Cards}}",
+    "senseCount": "{count, plural, one {# meaning} other {# meanings}}",
+    "otherSenses": "Other meanings",
     "cardNames": {
       "basic0": "Card 1",
       "basic1": "Card 2 (reversed)",
@@ -114,6 +116,8 @@
     "missingMeaning": "Fill in a meaning, in Thai or English.",
     "duplicate": "Already in {deck}",
     "showDuplicate": "Show",
+    "otherSensesHint": "You have {count, plural, one {# other meaning} other {# other meanings}} of “{word}”:",
+    "exampleForSenses": "This word has other meanings. Add an Example so the card shows which one it asks.",
     "failed": "Couldn’t save. Check your connection and try again.",
     "notFound": "This Note no longer exists.",
     "cards": "Cards",

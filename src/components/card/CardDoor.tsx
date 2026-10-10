@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import type { CardPart, FieldName } from "@/lib/core";
 import { fieldText, mediaToDisplay } from "@/lib/core";
 import { Emblem } from "@/components/Emblem";
@@ -12,7 +13,7 @@ export function scriptOf(html: string): "cjk" | "thai" | "latin" {
 }
 
 /** Fields that are read, not graded: shown as a labelled list under the meaning. */
-const EXTRAS = new Set<CardPart["field"]>(["example", "collocations", "mnemonic"]);
+const EXTRAS = new Set<CardPart["field"]>(["example", "collocations", "mnemonic", "other_senses"]);
 
 type Props = {
   /** The Deck's line colour token, e.g. "--line-green". */
@@ -36,7 +37,8 @@ type Props = {
   onAnimationEnd?: () => void;
 };
 
-function Part({ part, side }: { part: CardPart; side: "q" | "a" }) {
+function Part({ part, side, senseCount }: { part: CardPart; side: "q" | "a"; senseCount?: number }) {
+  const t = useTranslations("note");
   // Stored picture names point at /media/<name> on screen.
   const html = { __html: mediaToDisplay(part.html) };
   const field = part.field;
@@ -51,7 +53,15 @@ function Part({ part, side }: { part: CardPart; side: "q" | "a" }) {
   }
   switch (field) {
     case "part_of_speech":
-      return <div className={s.pos} dangerouslySetInnerHTML={html} />;
+    case "sense_count":
+      // A word with several Senses says how many beside its Part of speech, or alone without one.
+      if (field === "sense_count" && senseCount === undefined) return null;
+      return (
+        <div className={s.pos}>
+          {field === "part_of_speech" && <span dangerouslySetInnerHTML={html} />}
+          {senseCount !== undefined && <span className={s.senses}>{t("senseCount", { count: senseCount })}</span>}
+        </div>
+      );
     case "meaning_th":
       return <div className={side === "q" ? s.cue : s.meaning} lang="th" dangerouslySetInnerHTML={html} />;
     case "meaning":
@@ -70,6 +80,7 @@ function Part({ part, side }: { part: CardPart; side: "q" | "a" }) {
 
 /** The extras (Example, Collocations, Mnemonic) as a labelled list. */
 function Extras({ parts, labels }: { parts: CardPart[]; labels: Props["labels"] }) {
+  const t = useTranslations("note");
   const extras = parts.filter((p) => EXTRAS.has(p.field));
   if (extras.length === 0) return null;
   return (
@@ -78,13 +89,28 @@ function Extras({ parts, labels }: { parts: CardPart[]; labels: Props["labels"] 
         <div key={p.field} className={s.extra}>
           <dt>
             {p.field === "mnemonic" && <Emblem size={16} />}
-            {labels[p.field as FieldName]}
+            {p.field === "other_senses" ? t("otherSenses") : labels[p.field as FieldName]}
           </dt>
-          <dd data-script={scriptOf(p.html)} dangerouslySetInnerHTML={{ __html: mediaToDisplay(p.html) }} />
+          <dd
+            data-script={scriptOf(p.html)}
+            data-senses={p.field === "other_senses" ? "" : undefined}
+            dangerouslySetInnerHTML={{ __html: mediaToDisplay(p.html) }}
+          />
         </div>
       ))}
     </dl>
   );
+}
+
+/**
+ * The number of Senses, given to the part that shows it: the Part of speech,
+ * or the count itself when the Note has no Part of speech.
+ */
+function senseCountFor(question: CardPart[], part: CardPart): number | undefined {
+  const count = question.find((p) => p.field === "sense_count");
+  if (!count) return undefined;
+  const holder = question.find((p) => p.field === "part_of_speech") ?? count;
+  return part === holder ? Number(count.html) : undefined;
 }
 
 /**
@@ -129,7 +155,7 @@ export function CardDoor({
             <>
               <div className={s.question}>
                 {question.map((p, i) => (
-                  <Part key={`${p.field}-${i}`} part={p} side="q" />
+                  <Part key={`${p.field}-${i}`} part={p} side="q" senseCount={senseCountFor(question, p)} />
                 ))}
               </div>
               {answer && (

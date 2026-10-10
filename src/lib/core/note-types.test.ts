@@ -105,6 +105,58 @@ describe("renderCard: Vocabulary", () => {
     expect(unrelated.question.at(-1)?.field).toBe("blank");
   });
 
+  describe("a word with several Senses", () => {
+    const run: NoteFields = {
+      word: "run",
+      part_of_speech: "v.",
+      pronunciation: "RUN",
+      meaning_th: "จัดการ, บริหาร",
+      meaning: "to manage a business",
+      example: "She <b>runs</b> a small café.",
+      collocations: "run a business",
+    };
+    const move = { meaning_th: "วิ่ง", meaning: "to move fast on foot", part_of_speech: "v.", pronunciation: "RUN" };
+
+    it("Recognition shows the Example and the number of Senses in front, the other Senses last", () => {
+      const card = renderCard("vocabulary", run, 0, [move, { meaning_th: "ทำงาน" }]);
+      expect(card.question).toEqual([
+        { field: "word", html: "run" },
+        { field: "part_of_speech", html: "v." },
+        { field: "sense_count", html: "3" },
+        { field: "example", html: run.example },
+      ]);
+      expect(card.answer.map((p) => p.field)).toEqual([
+        "meaning_th",
+        "meaning",
+        "pronunciation",
+        "collocations",
+        "other_senses",
+      ]);
+      expect(card.answer.at(-1)?.html).toBe(
+        '<ul><li><span lang="th">วิ่ง</span> <span data-dim="">(to move fast on foot)</span></li><li><span lang="th">ทำงาน</span></li></ul>'
+      );
+    });
+
+    it("names an other Sense's Part of speech and Pronunciation only when they differ", () => {
+      const lead = { word: "lead", part_of_speech: "v.", pronunciation: "LEED", meaning_th: "นำ" };
+      const metal = { meaning_th: "ตะกั่ว", part_of_speech: "n.", pronunciation: "LED" };
+      expect(renderCard("vocabulary", lead, 0, [metal]).answer.at(-1)?.html).toBe(
+        '<ul><li><i>n.</i> <span lang="th">ตะกั่ว</span> <span data-dim="">LED</span></li></ul>'
+      );
+      const english = { meaning: "a soft grey metal" };
+      expect(renderCard("vocabulary", lead, 0, [english]).answer.at(-1)?.html).toBe("<ul><li>a soft grey metal</li></ul>");
+    });
+
+    it("without an Example, Recognition still shows the number of Senses", () => {
+      const card = renderCard("vocabulary", { ...run, example: "" }, 0, [move]);
+      expect(card.question.map((p) => p.field)).toEqual(["word", "part_of_speech", "sense_count"]);
+    });
+
+    it("Production is the same as for a word with one Sense", () => {
+      expect(renderCard("vocabulary", run, 1, [move])).toEqual(renderCard("vocabulary", run, 1));
+    });
+  });
+
   it("an image-only field still shows", () => {
     const card = renderCard("vocabulary", { ...fabulous, image: '<img src="media/a.png">' }, 0);
     expect(card.answer.at(-1)).toEqual({ field: "image", html: '<img src="media/a.png">' });

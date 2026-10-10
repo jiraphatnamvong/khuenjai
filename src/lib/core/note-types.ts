@@ -137,10 +137,19 @@ export function generatesOrd(noteType: NoteType, ord: number): ord is CardOrd {
 }
 
 /** One labelled piece of a rendered Card, as cleaned HTML. */
+/**
+ * One labelled piece of a Card. Besides fields: "blank" is the Production
+ * blank; "sense_count" (how many Senses the word has, as a number) and
+ * "other_senses" (a list of the word's other Senses) appear on a Recognition
+ * Card when the word has more than one Sense.
+ */
 export interface CardPart {
-  field: FieldName | "blank";
+  field: FieldName | "blank" | "sense_count" | "other_senses";
   html: string;
 }
+
+/** Another Sense of the same word: a Vocabulary Note of the User with the same Word. */
+export type OtherSense = Pick<NoteFields, "meaning_th" | "meaning" | "part_of_speech" | "pronunciation">;
 
 export interface RenderedCard {
   question: CardPart[];
@@ -221,7 +230,41 @@ function parts(fields: NoteFields, names: readonly FieldName[]): CardPart[] {
 const RECOGNITION_ANSWER = ["meaning_th", "meaning", "pronunciation", "example", "collocations", "mnemonic", "image"] as const;
 const PRODUCTION_ANSWER = ["word", "pronunciation", "example", "collocations", "mnemonic", "image"] as const;
 
-function renderVocabulary(fields: NoteFields, ord: CardOrd): RenderedCard {
+/**
+ * The other Senses, one line each: the Thai meaning with the English one in
+ * brackets, plus Part of speech and Pronunciation only where they differ
+ * from this Note's (lead /liːd/ v. and lead /lɛd/ n.).
+ */
+function otherSensesHtml(fields: NoteFields, others: readonly OtherSense[]): string {
+  const differs = (name: "part_of_speech" | "pronunciation", other: OtherSense) =>
+    hasContent(other[name]) && fieldText(other[name]).toLocaleLowerCase() !== fieldText(fields[name]).toLocaleLowerCase();
+  const items = others.map((o) => {
+    const pos = differs("part_of_speech", o) ? `<i>${o.part_of_speech}</i> ` : "";
+    const meaning = hasContent(o.meaning_th)
+      ? `<span lang="th">${o.meaning_th}</span>${hasContent(o.meaning) ? ` <span data-dim="">(${o.meaning})</span>` : ""}`
+      : (o.meaning ?? "");
+    const pron = differs("pronunciation", o) ? ` <span data-dim="">${o.pronunciation}</span>` : "";
+    return `<li>${pos}${meaning}${pron}</li>`;
+  });
+  return `<ul>${items.join("")}</ul>`;
+}
+
+function renderVocabulary(fields: NoteFields, ord: CardOrd, others: readonly OtherSense[]): RenderedCard {
+  if (ord === 0 && others.length > 0) {
+    // Several Senses: the Example on the front says which one is asked.
+    const exampleInFront = hasContent(fields.example);
+    return {
+      question: [
+        ...parts(fields, ["word", "part_of_speech"]),
+        { field: "sense_count", html: String(others.length + 1) },
+        ...(exampleInFront ? parts(fields, ["example"]) : []),
+      ],
+      answer: [
+        ...parts(fields, exampleInFront ? RECOGNITION_ANSWER.filter((f) => f !== "example") : RECOGNITION_ANSWER),
+        { field: "other_senses", html: otherSensesHtml(fields, others) },
+      ],
+    };
+  }
   if (ord === 0) {
     return {
       question: parts(fields, ["word", "part_of_speech"]),
@@ -242,13 +285,20 @@ function renderVocabulary(fields: NoteFields, ord: CardOrd): RenderedCard {
  * The question and answer shown for one Card, as labelled parts so the
  * Card can style each field. The answer leaves out what the question already
  * showed; showing the question above it (Anki's `{{FrontSide}}`) is a display
- * choice for the Study Session screen.
+ * choice for the Study Session screen. `otherSenses` are the word's other
+ * Senses, for a Vocabulary Recognition Card; Production Cards don't use them,
+ * since their question already names the meaning.
  */
-export function renderCard(noteType: NoteType, fields: NoteFields, ord: number): RenderedCard {
+export function renderCard(
+  noteType: NoteType,
+  fields: NoteFields,
+  ord: number,
+  otherSenses: readonly OtherSense[] = []
+): RenderedCard {
   if (!generatesOrd(noteType, ord)) {
     throw new RangeError(`Note Type "${noteType}" has no Card with ord ${ord}`);
   }
-  if (noteType === "vocabulary") return renderVocabulary(fields, ord);
+  if (noteType === "vocabulary") return renderVocabulary(fields, ord, otherSenses);
   const front = { field: "front", html: fields.front ?? "" } as const;
   const back = { field: "back", html: fields.back ?? "" } as const;
   return ord === 0 ? { question: [front], answer: [back] } : { question: [back], answer: [front] };

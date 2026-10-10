@@ -17,6 +17,12 @@ Decided in a requirements session on 2026-09-30.
 - **Vocabulary** (decided 2026-10-02) has the fields Word, Part of speech, Pronunciation, Meaning (Thai), Meaning, Example, Collocations, Mnemonic and Image. Only Word and one of the two Meanings are required, and empty fields are not shown on the **Card**.
   - It always makes a **Recognition** **Card**: the Word in front; the meanings first and largest on the back, then Pronunciation, Example, Collocations and Mnemonic.
   - A "Also make a Production Card" checkbox, off by default and remembered from the last **Note** added, adds a **Production** **Card**: the meanings and the Example with the word blanked and its first letter shown in front, the full **Note** on the back. The blank covers the **bold** text in the Example, or the Word itself when nothing is bold.
+  - A word with several meanings has one **Note** per **Sense** (decided 2026-10-10). **Notes** with the same Word, in any **Deck**, are counted together. When there are two or more:
+    - The **Recognition** **Card** shows the Example in front, so it's clear which meaning is asked, and a "3 meanings" label beside the Part of speech.
+    - Its back ends with "Other meanings": one line per other **Sense**, with the Part of speech and Pronunciation only when they differ.
+    - **Production** **Cards** are unchanged, since their question already names the meaning.
+    - The editor lists the word's other **Senses** under the Word, and reminds the **User** to add an Example when this **Note** has none.
+    - The **Assistant** adds a new meaning of a word the **User** already has, and skips only the same word with the same meaning.
   - Pronunciation is written as respelling with the stressed part in capitals (FAB-yuh-lus) by default; the **User** can type anything, for example kana or pinyin.
   - It exports to Anki as a **Note Type** with the same fields and both **Card** layouts.
 - **Decks** with **Subdecks** (`A::B::C`) and **Tags** on **Notes**.

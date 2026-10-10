@@ -325,7 +325,9 @@ describe("findDuplicates", () => {
 
     const find = (firstFieldHtml: string, excludeNoteId?: string) =>
       findDuplicates(db, { userId: ploy, noteType: "vocabulary", firstFieldHtml, excludeNoteId });
-    expect(await find("  fabulous ")).toEqual([{ id: note.id, deckId: deck.id, deckName: "English::Adjectives" }]);
+    expect(await find("  fabulous ")).toEqual([
+      { id: note.id, deckId: deck.id, deckName: "English::Adjectives", sense: expect.objectContaining({ meaning: "x" }) },
+    ]);
     expect(await find("fabulous", note.id)).toEqual([]);
     expect(await find("100%")).toEqual([]);
     expect(await findDuplicates(db, { userId: ploy, noteType: "basic", firstFieldHtml: "fabulous" })).toEqual([]);
@@ -335,6 +337,49 @@ describe("findDuplicates", () => {
     const deck = await createDeckPath(db, ploy, "Japanese");
     await createNote(db, { userId: ploy, deckId: deck.id, noteType: "basic", fields: { front: "猫", back: "แมว" }, now });
     expect(await findDuplicates(db, { userId: ploy, noteType: "basic_reversed", firstFieldHtml: "猫" })).toHaveLength(1);
+  });
+});
+
+describe("Senses", () => {
+  const vocab = (deckId: string, fields: Record<string, string>, seconds: number, userId = ploy) =>
+    createNote(db, {
+      userId,
+      deckId,
+      noteType: "vocabulary",
+      fields,
+      now: new Date(now.getTime() - seconds * 1000),
+    });
+
+  it("a Recognition Card lists the other Vocabulary Notes with the same Word, in any Deck, oldest first", async () => {
+    const business = await createDeckPath(db, ploy, "English::Business");
+    const daily = await createDeckPath(db, ploy, "Daily");
+    const manage = await vocab(business.id, { word: "run", meaning_th: "จัดการ", example: "She <b>runs</b> a café." }, 30);
+    await vocab(daily.id, { word: "Run", meaning_th: "วิ่ง" }, 20);
+    await vocab(daily.id, { word: "run", meaning_th: "ทำงาน", add_production: "y" }, 10);
+    await vocab(business.id, { word: "run out", meaning_th: "หมด" }, 5);
+    await createNote(db, { userId: ploy, deckId: business.id, noteType: "basic", fields: { front: "run", back: "x" }, now });
+    const theirs = await createDeckPath(db, other, "Theirs");
+    await vocab(theirs.id, { word: "run", meaning_th: "ไหล" }, 1, other);
+
+    const queue = await getStudyQueue(db, { userId: ploy, timeZone, now, deckId: business.id, scheduler });
+    const card = queue.find((c) => c.noteId === manage.note.id);
+    expect(card?.question.map((p) => p.field)).toEqual(["word", "sense_count", "example"]);
+    expect(card?.question[1].html).toBe("3");
+    expect(card?.otherSenses.map((o) => o.meaning_th)).toEqual(["วิ่ง", "ทำงาน"]);
+    expect(card?.answer.at(-1)?.html).toContain("วิ่ง");
+
+    const runOut = queue.find((c) => c.question[0].html === "run out");
+    expect(runOut?.otherSenses).toEqual([]);
+    expect(runOut?.question.map((p) => p.field)).toEqual(["word"]);
+  });
+
+  it("the duplicate check returns each Vocabulary match's Sense", async () => {
+    const deck = await createDeckPath(db, ploy, "English");
+    await vocab(deck.id, { word: "lead", part_of_speech: "n.", meaning_th: "ตะกั่ว", meaning: "a metal" }, 10);
+    const found = await findDuplicates(db, { userId: ploy, noteType: "vocabulary", firstFieldHtml: "Lead" });
+    expect(found.map((d) => d.sense)).toEqual([
+      { part_of_speech: "n.", pronunciation: "", meaning_th: "ตะกั่ว", meaning: "a metal" },
+    ]);
   });
 });
 

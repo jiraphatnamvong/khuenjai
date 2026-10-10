@@ -253,19 +253,31 @@ export function StudySession({
     });
   }, [departing, editing, error, deck.id, reconcile, settle]);
 
-  /** A saved edit redraws every queued Card of that Note (its Siblings too). */
-  const applyEdit = useCallback((note: EditableNote) => {
-    const redraw = <C extends StudyCard>(c: C): C => {
-      if (c.noteId !== note.id) return c;
-      try {
-        return { ...c, ...renderCard(note.noteType, note.fields, c.ord) };
-      } catch {
-        return c; // That Card no longer exists for the Note; the next queue refresh drops it.
-      }
-    };
-    setQueue((q) => q.map(redraw));
-    history.current = history.current.map((h) => ({ ...h, card: redraw(h.card) }));
-  }, []);
+  /**
+   * A saved edit redraws every queued Card of that Note (its Siblings too) at
+   * once, then refreshes the queue: the edit can change other Notes' Cards
+   * too, as a word's Senses list each other.
+   */
+  const applyEdit = useCallback(
+    (note: EditableNote) => {
+      const redraw = <C extends StudyCard>(c: C): C => {
+        if (c.noteId !== note.id) return c;
+        try {
+          return { ...c, ...renderCard(note.noteType, note.fields, c.ord, c.otherSenses) };
+        } catch {
+          return c; // That Card no longer exists for the Note; the next queue refresh drops it.
+        }
+      };
+      setQueue((q) => q.map(redraw));
+      history.current = history.current.map((h) => ({ ...h, card: redraw(h.card) }));
+      queueAction(deck.id)
+        .then((result) => {
+          if (result.ok && pending.current === 0) reconcile(result.queue);
+        })
+        .catch(() => {});
+    },
+    [deck.id, reconcile]
+  );
 
   const editHref = shown ? `/notes/${shown.noteId}?from=${encodeURIComponent(`/study/${deck.id}`)}` : "/";
 

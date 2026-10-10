@@ -1,4 +1,5 @@
-import { and, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import type { Db } from "@/db";
 import { cards, decks, notes, noteTags, tags } from "@/db/schema";
 import {
@@ -17,6 +18,7 @@ import {
   type FieldName,
   type NoteFields,
   type NoteType,
+  type OtherSense,
   wantsProduction,
 } from "@/lib/core";
 
@@ -258,14 +260,14 @@ export async function findDuplicates(
     firstFieldHtml,
     excludeNoteId,
   }: { userId: string; noteType: NoteType; firstFieldHtml: string; excludeNoteId?: string }
-): Promise<{ id: string; deckId: string; deckName: string }[]> {
+): Promise<{ id: string; deckId: string; deckName: string; sense: OtherSense | null }[]> {
   const text = fieldText(firstFieldHtml).toLocaleLowerCase();
   if (text === "") return [];
   const key = firstField(noteType);
   const sameKeyTypes = NOTE_TYPES.filter((t) => firstField(t) === key);
 
   const matches = await db
-    .select({ id: notes.id, deckId: notes.deckId })
+    .select({ id: notes.id, deckId: notes.deckId, noteType: notes.noteType, fields: notes.fields })
     .from(notes)
     .where(
       and(
@@ -274,7 +276,8 @@ export async function findDuplicates(
         excludeNoteId ? ne(notes.id, excludeNoteId) : undefined,
         sql`lower(${notes.firstFieldText}) = lower(${text})`
       )
-    );
+    )
+    .orderBy(asc(notes.createdAt), asc(notes.id));
   if (matches.length === 0) return [];
 
   const deckRows = await db
@@ -282,7 +285,60 @@ export async function findDuplicates(
     .from(decks)
     .where(eq(decks.userId, userId));
   const names = buildFullNames(deckRows);
-  return matches.map((m) => ({ id: m.id, deckId: m.deckId, deckName: names.get(m.deckId) ?? "" }));
+  return matches.map((m) => ({
+    id: m.id,
+    deckId: m.deckId,
+    deckName: names.get(m.deckId) ?? "",
+    // Vocabulary Notes with the same Word are Senses of one word.
+    sense: m.noteType === "vocabulary" ? toOtherSense(m.fields) : null,
+  }));
+}
+
+function toOtherSense(fields: NoteFields): OtherSense {
+  const { meaning_th, meaning, part_of_speech, pronunciation } = fields;
+  return { meaning_th, meaning, part_of_speech, pronunciation };
+}
+
+/**
+ * The other Senses of each given Note's word: the User's other Vocabulary
+ * Notes with the same Word, ignoring case, in any Deck, oldest first. Notes
+ * that aren't Vocabulary, or whose word has one Sense, are left out.
+ */
+export async function findOtherSenses(
+  db: Db,
+  { userId, noteIds }: { userId: string; noteIds: string[] }
+): Promise<Map<string, OtherSense[]>> {
+  const result = new Map<string, OtherSense[]>();
+  if (noteIds.length === 0) return result;
+
+  const given = alias(notes, "given");
+  const rows = await db
+    .select({ id: notes.id, fields: notes.fields, word: sql<string>`lower(${notes.firstFieldText})` })
+    .from(notes)
+    .where(
+      and(
+        eq(notes.userId, userId),
+        eq(notes.noteType, "vocabulary"),
+        inArray(
+          sql`lower(${notes.firstFieldText})`,
+          db
+            .select({ word: sql`lower(${given.firstFieldText})` })
+            .from(given)
+            .where(and(eq(given.userId, userId), eq(given.noteType, "vocabulary"), inArray(given.id, noteIds)))
+        )
+      )
+    )
+    .orderBy(asc(notes.createdAt), asc(notes.id));
+
+  const byWord = new Map<string, typeof rows>();
+  for (const row of rows) byWord.set(row.word, [...(byWord.get(row.word) ?? []), row]);
+  const wanted = new Set(noteIds);
+  for (const row of rows) {
+    if (!wanted.has(row.id)) continue;
+    const others = (byWord.get(row.word) ?? []).filter((r) => r.id !== row.id);
+    if (others.length > 0) result.set(row.id, others.map((r) => toOtherSense(r.fields)));
+  }
+  return result;
 }
 
 /** Every Deck and Subdeck of the User by full name ("English::Adjectives"), sorted. */

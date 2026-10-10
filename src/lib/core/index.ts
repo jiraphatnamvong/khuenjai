@@ -22,6 +22,7 @@ export {
   type FieldName,
   type NoteFields,
   type NoteType,
+  type OtherSense,
   type RenderedCard,
 } from "./note-types";
 

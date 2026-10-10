@@ -16,6 +16,7 @@ import {
   sanitizeNoteFields,
   type FieldName,
   type NoteFields,
+  type OtherSense,
 } from "@/lib/core";
 import { createDeckPath } from "@/lib/data/decks";
 import { MediaError, saveMedia } from "@/lib/data/media";
@@ -138,7 +139,7 @@ const duplicateInput = z.object({
 /** The User's Notes with the same first field (Anki's duplicate check). A warning only. */
 export async function checkDuplicatesAction(
   input: z.input<typeof duplicateInput>
-): Promise<{ id: string; deckName: string }[]> {
+): Promise<{ id: string; deckName: string; sense: OtherSense | null }[]> {
   // A background check: when the session has lapsed it finds nothing rather than
   // redirecting to sign-in in the middle of typing.
   const user = await getCurrentUser();
@@ -146,7 +147,7 @@ export async function checkDuplicatesAction(
   const parsed = duplicateInput.safeParse(input);
   if (!parsed.success) return [];
   const found = await findDuplicates(getDb(), { userId: user.id, ...parsed.data });
-  return found.map(({ id: noteId, deckName: name }) => ({ id: noteId, deckName: name }));
+  return found.map(({ id: noteId, deckName: name, sense }) => ({ id: noteId, deckName: name, sense }));
 }
 
 export type UploadResult = { ok: true; fileName: string } | { ok: false; error: "not_image" | "too_large" | "failed" | "signed-out" };

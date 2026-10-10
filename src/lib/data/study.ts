@@ -14,11 +14,12 @@ import {
   type CardSchedule,
   CardState,
   type NoteType,
+  type OtherSense,
   Rating,
   type RatingPreview,
   type Scheduler,
 } from "@/lib/core";
-import { NotFoundError } from "./notes";
+import { NotFoundError, findOtherSenses } from "./notes";
 
 type Who = { userId: string; timeZone: string; now: Date };
 
@@ -31,6 +32,8 @@ export type StudyCard = {
   noteType: NoteType;
   question: CardPart[];
   answer: CardPart[];
+  /** The word's other Senses, kept so the Card can be drawn again after an edit. */
+  otherSenses: OtherSense[];
   isLeech: boolean;
   previews: RatingPreview[];
 };
@@ -81,17 +84,26 @@ export async function getStudyQueue(
     timeZone,
   });
 
-  return queue.map(({ note, ...card }) => ({
-    id: card.id,
-    noteId: card.noteId,
-    ord: card.ord,
-    state: card.state,
-    deckId: note.deckId,
-    noteType: note.noteType,
-    ...renderCard(note.noteType, note.fields, card.ord),
-    isLeech: leeches.has(note.id),
-    previews: scheduler.preview(toSchedule(card), now),
-  }));
+  const senses = await findOtherSenses(db, {
+    userId,
+    noteIds: [...new Set(queue.filter((c) => c.ord === 0).map((c) => c.noteId))],
+  });
+
+  return queue.map(({ note, ...card }) => {
+    const otherSenses = senses.get(note.id) ?? [];
+    return {
+      id: card.id,
+      noteId: card.noteId,
+      ord: card.ord,
+      state: card.state,
+      deckId: note.deckId,
+      noteType: note.noteType,
+      ...renderCard(note.noteType, note.fields, card.ord, otherSenses),
+      otherSenses,
+      isLeech: leeches.has(note.id),
+      previews: scheduler.preview(toSchedule(card), now),
+    };
+  });
 }
 
 /**
