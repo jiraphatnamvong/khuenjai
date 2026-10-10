@@ -353,6 +353,22 @@ describe("assistantCreateNotes", () => {
     expect(result).toEqual({ undone: 1, skipped: [{ label: "Fresh", reason: "not_empty" }] });
     expect((await db.select().from(notes)).map((n) => n.firstFieldText)).toEqual(["mine"]);
   });
+
+  it("ticks Production on new Vocabulary Notes unless add_production is 'n'", async () => {
+    const { turnId } = await newTurn();
+    const { ok } = await assistantCreateNotes(db, {
+      userId: ploy,
+      turnId,
+      now,
+      notes: [vocab("both"), vocab("only", { add_production: "n" }), vocab("asked", { add_production: "y" })],
+    });
+    const cardsOf = async (i: number) =>
+      (await db.select().from(cards).where(eq(cards.noteId, ok[i].targetId))).map((c) => c.ord).sort();
+    expect(await cardsOf(0)).toEqual([0, 1]);
+    expect(await cardsOf(1)).toEqual([0]);
+    expect(await cardsOf(2)).toEqual([0, 1]);
+    expect((await noteRow(ok[1].targetId)).fields.add_production).toBe("");
+  });
 });
 
 describe("assistantEditNotes", () => {
