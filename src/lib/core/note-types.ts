@@ -20,6 +20,8 @@ export const NOTE_TYPE_FIELDS = {
     "word",
     "part_of_speech",
     "pronunciation",
+    "past_tense",
+    "past_participle",
     "meaning_th",
     "meaning",
     "example",
@@ -141,10 +143,11 @@ export function generatesOrd(noteType: NoteType, ord: number): ord is CardOrd {
  * One labelled piece of a Card. Besides fields: "blank" is the Production
  * blank; "sense_count" (how many Senses the word has, as a number) and
  * "other_senses" (a list of the word's other Senses) appear on a Recognition
- * Card when the word has more than one Sense.
+ * Card when the word has more than one Sense; "verb_forms" is the Word,
+ * Past tense and Past participle in one line ("run · ran · run").
  */
 export interface CardPart {
-  field: FieldName | "blank" | "sense_count" | "other_senses";
+  field: FieldName | "blank" | "sense_count" | "other_senses" | "verb_forms";
   html: string;
 }
 
@@ -222,13 +225,24 @@ export function exampleHasBlank(fields: NoteFields): boolean {
   return hasContent(fields.example) && blankExample(fields.example ?? "", fields.word ?? "") !== null;
 }
 
+/** A verb's forms in one line after the Pronunciation, when the Note has any. */
+function verbForms(fields: NoteFields): CardPart[] {
+  const forms = [fields.past_tense, fields.past_participle].filter(hasContent);
+  if (forms.length === 0) return [];
+  return [{ field: "verb_forms", html: [fields.word ?? "", ...forms].join(" · ") }];
+}
+
+function answerParts(fields: NoteFields, names: readonly (FieldName | "verb_forms")[]): CardPart[] {
+  return names.flatMap((name) => (name === "verb_forms" ? verbForms(fields) : parts(fields, [name])));
+}
+
 function parts(fields: NoteFields, names: readonly FieldName[]): CardPart[] {
   return names.filter((name) => hasContent(fields[name])).map((name) => ({ field: name, html: fields[name] ?? "" }));
 }
 
 /** What each Vocabulary Card shows after its question, most important first. */
-const RECOGNITION_ANSWER = ["meaning_th", "meaning", "pronunciation", "example", "collocations", "mnemonic", "image"] as const;
-const PRODUCTION_ANSWER = ["word", "pronunciation", "example", "collocations", "mnemonic", "image"] as const;
+const RECOGNITION_ANSWER = ["meaning_th", "meaning", "pronunciation", "verb_forms", "collocations", "mnemonic", "image"] as const;
+const PRODUCTION_ANSWER = ["word", "pronunciation", "verb_forms", "example", "collocations", "mnemonic", "image"] as const;
 
 /**
  * The other Senses, one line each: the Thai meaning with the English one in
@@ -250,25 +264,19 @@ function otherSensesHtml(fields: NoteFields, others: readonly OtherSense[]): str
 }
 
 function renderVocabulary(fields: NoteFields, ord: CardOrd, others: readonly OtherSense[]): RenderedCard {
-  if (ord === 0 && others.length > 0) {
-    // Several Senses: the Example on the front says which one is asked.
-    const exampleInFront = hasContent(fields.example);
+  if (ord === 0) {
+    // The Example is always in front: it shows the word in use, and says which Sense is asked.
+    const several = others.length > 0;
     return {
       question: [
         ...parts(fields, ["word", "part_of_speech"]),
-        { field: "sense_count", html: String(others.length + 1) },
-        ...(exampleInFront ? parts(fields, ["example"]) : []),
+        ...(several ? [{ field: "sense_count", html: String(others.length + 1) } as const] : []),
+        ...parts(fields, ["example"]),
       ],
       answer: [
-        ...parts(fields, exampleInFront ? RECOGNITION_ANSWER.filter((f) => f !== "example") : RECOGNITION_ANSWER),
-        { field: "other_senses", html: otherSensesHtml(fields, others) },
+        ...answerParts(fields, RECOGNITION_ANSWER),
+        ...(several ? [{ field: "other_senses", html: otherSensesHtml(fields, others) } as const] : []),
       ],
-    };
-  }
-  if (ord === 0) {
-    return {
-      question: parts(fields, ["word", "part_of_speech"]),
-      answer: parts(fields, RECOGNITION_ANSWER),
     };
   }
   const blanked = hasContent(fields.example) ? blankExample(fields.example ?? "", fields.word ?? "") : null;
@@ -277,7 +285,7 @@ function renderVocabulary(fields: NoteFields, ord: CardOrd, others: readonly Oth
       ...parts(fields, ["meaning_th", "meaning", "part_of_speech"]),
       blanked ? { field: "example", html: blanked } : { field: "blank", html: blankFor(fieldText(fields.word)) },
     ],
-    answer: parts(fields, PRODUCTION_ANSWER),
+    answer: answerParts(fields, PRODUCTION_ANSWER),
   };
 }
 

@@ -14,11 +14,12 @@ Decided in a requirements session on 2026-09-30.
 
 - **Notes** generate **Cards** ([ADR 0001](adr/0001-notes-generate-cards.md)).
 - **Note Types**: "Basic", "Basic (and reversed card)" and "Vocabulary". Cloze comes later.
-- **Vocabulary** (decided 2026-10-02) has the fields Word, Part of speech, Pronunciation, Meaning (Thai), Meaning, Example, Collocations, Mnemonic and Image. Only Word and one of the two Meanings are required, and empty fields are not shown on the **Card**.
-  - It always makes a **Recognition** **Card**: the Word in front; the meanings first and largest on the back, then Pronunciation, Example, Collocations and Mnemonic.
+- **Vocabulary** (decided 2026-10-02) has the fields Word, Part of speech, Pronunciation, Past tense, Past participle, Meaning (Thai), Meaning, Example, Collocations, Mnemonic and Image. Only Word and one of the two Meanings are required, and empty fields are not shown on the **Card**.
+  - It always makes a **Recognition** **Card**: the Word and its Example in front (since 2026-10-11); the meanings first and largest on the back, then Pronunciation, the verb forms, Collocations and Mnemonic.
+  - Past tense and Past participle (added 2026-10-11) are filled for irregular verbs and for regular verbs whose spelling changes. Both **Cards** show them after the Pronunciation as one line, "run · ran · run".
   - A "Also make a Production Card" checkbox, off by default and remembered from the last **Note** added, adds a **Production** **Card**: the meanings and the Example with the word blanked and its first letter shown in front, the full **Note** on the back. The blank covers the **bold** text in the Example, or the Word itself when nothing is bold.
   - A word with several meanings has one **Note** per **Sense** (decided 2026-10-10). **Notes** with the same Word, in any **Deck**, are counted together. When there are two or more:
-    - The **Recognition** **Card** shows the Example in front, so it's clear which meaning is asked, and a "3 meanings" label beside the Part of speech.
+    - The **Recognition** **Card**'s Example in front says which meaning is asked, and a "3 meanings" label sits beside the Part of speech.
     - Its back ends with "Other meanings": one line per other **Sense**, with the Part of speech and Pronunciation only when they differ.
     - **Production** **Cards** are unchanged, since their question already names the meaning.
     - The editor lists the word's other **Senses** under the Word, and reminds the **User** to add an Example when this **Note** has none.

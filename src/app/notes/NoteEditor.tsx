@@ -51,6 +51,7 @@ const LAYOUT: Record<NoteType, (FieldName | [FieldName, FieldName])[]> = {
   vocabulary: [
     "word",
     ["part_of_speech", "pronunciation"],
+    ["past_tense", "past_participle"],
     "meaning_th",
     "meaning",
     "example",
@@ -59,7 +60,7 @@ const LAYOUT: Record<NoteType, (FieldName | [FieldName, FieldName])[]> = {
     "image",
   ],
 };
-const SINGLE_LINE = new Set<FieldName>(["word", "part_of_speech", "pronunciation"]);
+const SINGLE_LINE = new Set<FieldName>(["word", "part_of_speech", "pronunciation", "past_tense", "past_participle"]);
 const HEADLINE = new Set<FieldName>(["front", "word"]);
 
 /** What the editor remembers between visits to Add, like Anki's Add window. */

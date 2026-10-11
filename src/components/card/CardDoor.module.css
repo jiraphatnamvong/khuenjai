@@ -214,6 +214,12 @@
   color: var(--ink-2);
 }
 
+/* A verb's forms, "run · ran · run", under the Pronunciation. */
+.forms {
+  font-size: var(--t-md);
+  color: var(--ink-2);
+}
+
 .sentence {
   max-width: 40ch;
   font-size: var(--t-lg);

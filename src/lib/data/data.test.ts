@@ -193,7 +193,7 @@ describe("Vocabulary Notes", () => {
     const deck = await createDeckPath(db, ploy, "English::Adjectives");
     const plain = await createNote(db, { userId: ploy, deckId: deck.id, noteType: "vocabulary", fields: fabulous, now });
     expect(plain.cards.map((c) => c.ord)).toEqual([0]);
-    expect(Object.keys(plain.note.fields)).toHaveLength(10);
+    expect(Object.keys(plain.note.fields)).toHaveLength(12);
 
     const both = await createNote(db, {
       userId: ploy,
@@ -204,6 +204,24 @@ describe("Vocabulary Notes", () => {
     });
     expect(both.cards.map((c) => c.ord).sort()).toEqual([0, 1]);
     expect(both.note.fields).not.toHaveProperty("front");
+  });
+
+  it("keeps a verb's Past tense and Past participle when it is saved and edited", async () => {
+    const deck = await createDeckPath(db, ploy, "English");
+    const run = { word: "run", meaning_th: "วิ่ง", past_tense: "<b>ran</b><script>x</script>", past_participle: "run" };
+    const { note } = await createNote(db, { userId: ploy, deckId: deck.id, noteType: "vocabulary", fields: run, now });
+    expect(note.fields).toMatchObject({ past_tense: "<b>ran</b>", past_participle: "run" });
+
+    await updateNote(db, {
+      userId: ploy,
+      noteId: note.id,
+      deckId: deck.id,
+      fields: { ...run, past_tense: "ran", past_participle: "run" },
+      tags: [],
+      now,
+    });
+    const saved = await getNoteForEdit(db, { userId: ploy, noteId: note.id });
+    expect(saved.fields).toMatchObject({ past_tense: "ran", past_participle: "run" });
   });
 
   it("refuses a Note without its required fields", async () => {

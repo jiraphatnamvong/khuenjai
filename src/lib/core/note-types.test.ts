@@ -71,17 +71,19 @@ describe("renderCard: Basic", () => {
 });
 
 describe("renderCard: Vocabulary", () => {
-  it("Recognition asks the word and answers meanings first, skipping empty fields", () => {
+  it("Recognition asks the word with its Example and answers meanings first, skipping empty fields", () => {
     const card = renderCard("vocabulary", fabulous, 0);
-    expect(card.question.map((p) => p.field)).toEqual(["word", "part_of_speech"]);
-    expect(card.answer.map((p) => p.field)).toEqual([
-      "meaning_th",
-      "meaning",
-      "pronunciation",
-      "example",
-      "collocations",
-      "mnemonic",
+    expect(card.question).toEqual([
+      { field: "word", html: "fabulous" },
+      { field: "part_of_speech", html: "adj." },
+      { field: "example", html: fabulous.example },
     ]);
+    expect(card.answer.map((p) => p.field)).toEqual(["meaning_th", "meaning", "pronunciation", "collocations", "mnemonic"]);
+  });
+
+  it("Recognition without an Example asks the word alone and shows nothing extra", () => {
+    const card = renderCard("vocabulary", { ...fabulous, example: "" }, 0);
+    expect(card.question.map((p) => p.field)).toEqual(["word", "part_of_speech"]);
   });
 
   it("Production asks the meanings and the Example with the word blanked", () => {
@@ -103,6 +105,41 @@ describe("renderCard: Vocabulary", () => {
     expect(card.question.at(-1)).toEqual({ field: "blank", html: BLANK_F });
     const unrelated = renderCard("vocabulary", { ...fabulous, example: "What a dress!" }, 1);
     expect(unrelated.question.at(-1)?.field).toBe("blank");
+  });
+
+  describe("verb forms", () => {
+    const run: NoteFields = {
+      word: "run",
+      part_of_speech: "v.",
+      pronunciation: "RUN",
+      past_tense: "ran",
+      past_participle: "run",
+      meaning_th: "วิ่ง",
+      example: "Yesterday she <b>ran</b> home.",
+      add_production: "y",
+    };
+
+    it("both Cards show the Word, Past tense and Past participle right after the Pronunciation", () => {
+      const forms = { field: "verb_forms", html: "run · ran · run" };
+      expect(renderCard("vocabulary", run, 0).answer).toEqual([
+        { field: "meaning_th", html: "วิ่ง" },
+        { field: "pronunciation", html: "RUN" },
+        forms,
+      ]);
+      expect(renderCard("vocabulary", run, 1).answer).toEqual([
+        { field: "word", html: "run" },
+        { field: "pronunciation", html: "RUN" },
+        forms,
+        { field: "example", html: run.example },
+      ]);
+    });
+
+    it("shows only the forms that are filled, and nothing for a word without them", () => {
+      const pastOnly = renderCard("vocabulary", { ...run, past_participle: "" }, 0);
+      expect(pastOnly.answer.find((p) => p.field === "verb_forms")?.html).toBe("run · ran");
+      const plain = renderCard("vocabulary", { ...run, past_tense: "", past_participle: " " }, 0);
+      expect(plain.answer.map((p) => p.field)).toEqual(["meaning_th", "pronunciation"]);
+    });
   });
 
   describe("a word with several Senses", () => {
@@ -234,7 +271,11 @@ describe("missingFields", () => {
 describe("fields", () => {
   it("normalizeNoteFields keeps exactly the Note Type's fields", () => {
     expect(normalizeNoteFields("basic", { front: "a", word: "x" } as NoteFields)).toEqual({ front: "a", back: "" });
-    expect(Object.keys(normalizeNoteFields("vocabulary", {}))).toHaveLength(10);
+    expect(Object.keys(normalizeNoteFields("vocabulary", {}))).toHaveLength(12);
+    expect(normalizeNoteFields("vocabulary", { past_tense: "ran", past_participle: "run" })).toMatchObject({
+      past_tense: "ran",
+      past_participle: "run",
+    });
   });
 
   it("firstField is the duplicate-check field", () => {

@@ -20,6 +20,8 @@ const FIELDS: Record<NoteType, FieldName[]> = {
     "word",
     "part_of_speech",
     "pronunciation",
+    "past_tense",
+    "past_participle",
     "meaning_th",
     "meaning",
     "example",
@@ -28,7 +30,7 @@ const FIELDS: Record<NoteType, FieldName[]> = {
     "image",
   ],
 };
-const SINGLE_LINE = new Set<FieldName>(["word", "part_of_speech", "pronunciation"]);
+const SINGLE_LINE = new Set<FieldName>(["word", "part_of_speech", "pronunciation", "past_tense", "past_participle"]);
 
 type Failure = "signed-out" | "not-found" | "failed" | "missing";
 

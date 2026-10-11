@@ -68,6 +68,8 @@ function Part({ part, side, senseCount }: { part: CardPart; side: "q" | "a"; sen
       return <div className={side === "q" ? s.cue2 : s.meaning2} dangerouslySetInnerHTML={html} />;
     case "pronunciation":
       return <div className={s.pron} dangerouslySetInnerHTML={html} />;
+    case "verb_forms":
+      return <div className={s.forms} dangerouslySetInnerHTML={html} />;
     case "image":
       return <div className={s.image} dangerouslySetInnerHTML={html} />;
     case "example":
