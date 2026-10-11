@@ -82,6 +82,18 @@ describe("runTool", () => {
     expect(badField.isError).toBe(true);
   });
 
+  it("accepts a verb's Past tense and Past participle when creating and editing Notes", async () => {
+    const forms = { word: "run", meaning_th: "วิ่ง", past_tense: "ran", past_participle: "run" };
+    const created = await runTool("create_notes", { notes: [{ deck: "English", note_type: "vocabulary", fields: forms }] }, ctx);
+    expect(created.isError).toBe(false);
+    expect(data.assistantCreateNotes).toHaveBeenCalledWith(
+      ctx.db,
+      expect.objectContaining({ notes: [expect.objectContaining({ fields: forms })] })
+    );
+    const edited = await runTool("edit_notes", { edits: [{ note_id: ctx.userId, fields: { past_tense: "ran" } }] }, ctx);
+    expect(edited.isError).toBe(false);
+  });
+
   it("accepts a tool name in the wrong letter case and names the tools for an unknown one", async () => {
     expect((await runTool("Get_Deck_Tree", {}, ctx)).isError).toBe(false);
     const unknown = await runTool("delete_everything", {}, ctx);

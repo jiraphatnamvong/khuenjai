@@ -28,6 +28,8 @@ const FIELD_NAMES = [
   "word",
   "part_of_speech",
   "pronunciation",
+  "past_tense",
+  "past_participle",
   "meaning_th",
   "meaning",
   "example",
@@ -42,7 +44,7 @@ const MAX_ITEMS = 200;
 const fieldsSchema = {
   type: "object",
   description:
-    'The Note\'s fields. basic / basic_reversed: front, back. vocabulary: word, part_of_speech, pronunciation, meaning_th, meaning, example, collocations, mnemonic, and add_production (new Notes get a Production Card unless it is "n"). Leave out fields you have nothing for.',
+    'The Note\'s fields. basic / basic_reversed: front, back. vocabulary: word, part_of_speech, pronunciation, past_tense, past_participle, meaning_th, meaning, example, collocations, mnemonic, and add_production (new Notes get a Production Card unless it is "n"). Leave out fields you have nothing for.',
   properties: Object.fromEntries(FIELD_NAMES.map((name) => [name, { type: "string" }])),
   additionalProperties: false,
 } as const;
