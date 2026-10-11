@@ -13,6 +13,8 @@
  * "-" reads that argument from stdin, so text never passes through shell quoting.
  *   npm run -s assistant -- undo <turnId>               the app's Undo for that request
  *   npm run -s assistant -- forget <turnId>             deletes that request's Chat (and its Undo); the Notes stay
+ *   npm run -s assistant -- list_chats                  every Chat, most recently used first
+ *   npm run -s assistant -- delete_chat <chatId>        the app's Delete Chat: messages, Undo and waiting Suggestions go; the Notes stay
  * Write tools (everything but get_deck_tree, search_notes, get_notes) need --turn.
  */
 import { readFileSync } from "node:fs";
@@ -24,8 +26,10 @@ import { TOOLS, runTool } from "@/lib/assistant/tools";
 import {
   assertOpenTurn,
   createChat,
+  deleteChat,
   finishOpenTurn,
   forgetChatOfTurn,
+  listChats,
   setChatTitle,
   startTurn,
   undoTurn,
@@ -104,6 +108,16 @@ async function main(argv: string[]): Promise<unknown> {
   if (command === "forget") {
     if (!args[0]) throw new UsageError("Usage: forget <turnId>");
     await forgetChatOfTurn(db, { userId: user.id, turnId: args[0] });
+    return { ok: true };
+  }
+
+  if (command === "list_chats") {
+    return listChats(db, user.id);
+  }
+
+  if (command === "delete_chat") {
+    if (!args[0]) throw new UsageError("Usage: delete_chat <chatId>");
+    await deleteChat(db, { userId: user.id, chatId: args[0] });
     return { ok: true };
   }
 
