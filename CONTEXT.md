@@ -33,7 +33,7 @@ The rule that decides which fields a **Note** has and which **Cards** it generat
 _Avoid_: Model, template, card type
 
 **Vocabulary** (Note Type):
-A **Note Type** for learning a word, with the fields Word, Part of speech, Pronunciation, Meaning (Thai), Meaning, Example, Collocations, Mnemonic and Image. It always generates a **Recognition** **Card**, and a **Production** **Card** only when the **User** ticks it for that **Note**.
+A **Note Type** for learning a word, with the fields Word, Part of speech, Pronunciation, Past tense, Past participle, Meaning (Thai), Meaning, Example, Collocations, Mnemonic and Image. It always generates a **Recognition** **Card**, and a **Production** **Card** only when the **User** ticks it for that **Note**.
 _Avoid_: Word card, vocab card
 
 **Sense**:
@@ -41,12 +41,16 @@ One meaning of a word; each **Vocabulary** **Note** holds exactly one **Sense** 
 _Avoid_: Meaning (the name of two fields), definition, usage
 
 **Recognition**:
-The **Card** that shows the word and asks for its meaning; when the word has more than one **Sense**, it also shows the Example so the **User** knows which **Sense** is asked.
+The **Card** that shows the word with its Example and asks for its meaning; the Example also tells the **User** which **Sense** is asked when the word has more than one.
 _Avoid_: Forward card, front card
 
 **Production**:
 The **Card** that shows the meaning and the Example with the word blanked, and asks for the word.
 _Avoid_: Reverse card, recall card
+
+**Past tense** / **Past participle**:
+Fields holding a verb's second and third forms (*ran*, *run*); the Word is the base form. Filled for irregular verbs and for regular verbs whose spelling changes (*stopped*, *studied*), and left empty for other words.
+_Avoid_: V2 / V3, verb forms 2 and 3
 
 **Mnemonic**:
 A field holding a short memory hook for the word (a similar sound, a story, an image).
