@@ -1,8 +1,9 @@
 /**
  * The Study Session queue and the Home screen counts, following Anki's
  * order: Due learning/relearning Cards first, then Due review Cards (up to
- * the Deck's review limit), then New Cards (up to the Deck's new limit).
- * Suspended Cards never appear.
+ * the Deck's review limit) mixed with New Cards (up to the Deck's new limit)
+ * in random order, so the order gives nothing away. Suspended Cards never
+ * appear.
  */
 import { CardState } from "./scheduler";
 import { DEFAULT_TIME_ZONE, isWithinDay, studyDay, type DayRange } from "./study-day";
@@ -62,6 +63,7 @@ interface QueueParts<T> {
   learningAhead: T[];
   reviews: T[];
   newCards: T[];
+  dayKey: string;
 }
 
 const isLearning = (card: QueueCard) =>
@@ -82,6 +84,30 @@ function compareIds(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
+/**
+ * A random order that stays the same for the whole study day, so the queue
+ * doesn't reshuffle every time it is reloaded after a Rating.
+ */
+function shuffleForDay<T extends QueueCard>(cards: readonly T[], dayKey: string): T[] {
+  const keys = new Map(cards.map((card) => [card.id, hash(`${dayKey}:${card.id}`)]));
+  return [...cards].sort((a, b) => keys.get(a.id)! - keys.get(b.id)! || compareIds(a.id, b.id));
+}
+
+/** FNV-1a with MurmurHash3's finalizer: a small, well-spread 32-bit string hash. */
+function hash(text: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  h ^= h >>> 16;
+  h = Math.imul(h, 0x85ebca6b);
+  h ^= h >>> 13;
+  h = Math.imul(h, 0xc2b2ae35);
+  h ^= h >>> 16;
+  return h >>> 0;
+}
+
 function remaining(limit: number, done: number): number {
   return Math.max(0, limit - done);
 }
@@ -99,7 +125,8 @@ function splitQueue<T extends QueueCard>(input: StudyQueueInput<T>): QueueParts<
   const learnAheadCutoff = nowMs + learnAheadMinutes * 60_000;
   // Anki counts a review Card as Due for the whole study day it falls in,
   // so one Due at 10:00 tomorrow becomes available when that day starts at 04:00.
-  const reviewCutoff = studyDay(now, timeZone).end.getTime();
+  const day = studyDay(now, timeZone);
+  const reviewCutoff = day.end.getTime();
 
   const active = cards.filter((card) => !card.suspended);
   const learning = active.filter(isLearning).sort(byDueThenId);
@@ -117,6 +144,7 @@ function splitQueue<T extends QueueCard>(input: StudyQueueInput<T>): QueueParts<
     learningAhead: learning.filter((card) => card.due.getTime() > nowMs && card.due.getTime() <= learnAheadCutoff),
     reviews,
     newCards,
+    dayKey: day.key,
   };
 }
 
@@ -137,10 +165,15 @@ export function spreadSiblings<T extends Pick<QueueCard, "noteId">>(queue: reado
   return result;
 }
 
-/** The ordered Study Session queue for a Deck (and its Subdecks). */
+/**
+ * The ordered Study Session queue for a Deck (and its Subdecks). Which
+ * reviews and New Cards make today's limits follows Anki (most overdue, order
+ * added); the order they are shown in is random.
+ */
 export function buildStudyQueue<T extends QueueCard>(input: StudyQueueInput<T>): T[] {
   const parts = splitQueue(input);
-  return spreadSiblings([...parts.learningDue, ...parts.reviews, ...parts.newCards, ...parts.learningAhead]);
+  const mixed = shuffleForDay([...parts.reviews, ...parts.newCards], parts.dayKey);
+  return spreadSiblings([...parts.learningDue, ...mixed, ...parts.learningAhead]);
 }
 
 /** The Home screen counts for a Deck (and its Subdecks), after the Deck's daily limits. */

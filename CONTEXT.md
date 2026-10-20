@@ -167,7 +167,7 @@ _Avoid_: Rollback, revert
 - A **Note** can contain zero or more **Media**; in the first version **Media** is images only, and audio in an imported **Deck Package** is skipped with a warning
 - Each **Card** has its own schedule: a **Review**'s **Rating** decides when that **Card** is next **Due**, using the FSRS algorithm as in Anki
 - Each **Deck** limits new **Cards** and **Reviews** per day (Anki defaults: 20 new, 200 reviews)
-- A **Study Session** shows only **Due** **Cards**
+- A **Study Session** shows only **Due** **Cards**, in random order apart from learning **Cards**
 - A **Chat** belongs to one **User**; each **Assistant** reply lists the changes it made and can contain zero or more **Suggestions**
 - The **Assistant** creates, edits, moves and tags **Notes**, **Decks**, **Subdecks** and **Tags** directly; it deletes only through **Suggestions** the **User** accepts
 - The **User** accepts or rejects each **Suggestion** individually

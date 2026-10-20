@@ -114,8 +114,9 @@ describe("Study Session", () => {
 
     const queue = await getStudyQueue(db, { userId: ploy, timeZone, now, deckId: deck.id, scheduler });
     expect(queue).toHaveLength(4);
-    expect(queue[0]).toMatchObject({ question: [{ field: "front", html: "猫" }], answer: [{ field: "back", html: "แมว" }], isLeech: false });
-    expect(queue[0].previews.map((p) => p.rating)).toEqual([1, 2, 3, 4]);
+    const cat = queue.find((c) => c.question[0].html === "猫");
+    expect(cat).toMatchObject({ question: [{ field: "front", html: "猫" }], answer: [{ field: "back", html: "แมว" }], isLeech: false });
+    expect(cat?.previews.map((p) => p.rating)).toEqual([1, 2, 3, 4]);
     for (let i = 1; i < queue.length; i++) expect(queue[i].noteId).not.toBe(queue[i - 1].noteId);
   });
 

@@ -22,16 +22,39 @@ function card(
 }
 
 const ids = (cards: readonly QueueCard[]) => cards.map((c) => c.id);
+const sortedIds = (cards: readonly QueueCard[]) => ids(cards).sort();
 
 describe("buildStudyQueue", () => {
-  it("shows Due learning Cards, then Due reviews, then New Cards", () => {
+  it("shows Due learning Cards first, then Due reviews mixed with New Cards", () => {
     const cards = [
       card("new1", CardState.New, "2026-09-01T00:00:00Z"),
       card("rev1", CardState.Review, "2026-09-29T00:00:00Z"),
       card("learn1", CardState.Learning, "2026-09-30T09:55:00+07:00"),
       card("relearn1", CardState.Relearning, "2026-09-30T09:50:00+07:00"),
     ];
-    expect(ids(buildStudyQueue({ cards, now }))).toEqual(["relearn1", "learn1", "rev1", "new1"]);
+    const queue = ids(buildStudyQueue({ cards, now }));
+    expect(queue.slice(0, 2)).toEqual(["relearn1", "learn1"]);
+    expect(queue.slice(2).sort()).toEqual(["new1", "rev1"]);
+  });
+
+  it("shows reviews and New Cards in a random order that stays the same all study day", () => {
+    const cards = [
+      ...Array.from({ length: 10 }, (_, i) =>
+        card(`n${i}`, CardState.New, new Date(Date.UTC(2026, 8, 1, 0, i)).toISOString()),
+      ),
+      ...Array.from({ length: 10 }, (_, i) =>
+        card(`r${i}`, CardState.Review, new Date(Date.UTC(2026, 8, 20, 0, i)).toISOString()),
+      ),
+    ];
+    const queue = ids(buildStudyQueue({ cards, now }));
+    expect([...queue].sort()).toEqual(ids(cards).sort());
+    expect(queue).not.toEqual(ids(cards));
+    expect(queue.slice(0, 10).some((id) => id.startsWith("r"))).toBe(true);
+
+    const laterToday = new Date("2026-09-30T22:00:00+07:00");
+    expect(ids(buildStudyQueue({ cards, now: laterToday }))).toEqual(queue);
+    const tomorrow = new Date("2026-10-01T10:00:00+07:00");
+    expect(ids(buildStudyQueue({ cards, now: tomorrow }))).not.toEqual(queue);
   });
 
   it("never shows suspended Cards", () => {
@@ -50,7 +73,7 @@ describe("buildStudyQueue", () => {
       card("before4am", CardState.Review, "2026-10-01T03:59:00+07:00"),
       card("after4am", CardState.Review, "2026-10-01T04:00:00+07:00"),
     ];
-    expect(ids(buildStudyQueue({ cards, now }))).toEqual(["tonight", "before4am"]);
+    expect(sortedIds(buildStudyQueue({ cards, now }))).toEqual(["before4am", "tonight"]);
   });
 
   it("uses the User's time zone for the study day", () => {
@@ -83,7 +106,7 @@ describe("buildStudyQueue", () => {
       limits: { newPerDay: 20, reviewsPerDay: 3 },
       doneToday: { newCards: 0, reviews: 1 },
     });
-    expect(ids(queue)).toEqual(["r1", "r2"]);
+    expect(sortedIds(queue)).toEqual(["r1", "r2"]);
   });
 
   it("applies the new limit in the order Cards were added (default 20 per day)", () => {
@@ -91,8 +114,7 @@ describe("buildStudyQueue", () => {
       card(`n${String(i).padStart(2, "0")}`, CardState.New, new Date(Date.UTC(2026, 8, 1, 0, i)).toISOString()),
     );
     const queue = buildStudyQueue({ cards, now });
-    expect(queue).toHaveLength(20);
-    expect(queue[0].id).toBe("n00");
+    expect(sortedIds(queue)).toEqual(ids(cards.slice(0, 20)));
     expect(buildStudyQueue({ cards, now, doneToday: { newCards: 18, reviews: 0 } })).toHaveLength(2);
     expect(buildStudyQueue({ cards, now, doneToday: { newCards: 30, reviews: 0 } })).toHaveLength(0);
   });
@@ -111,7 +133,9 @@ describe("buildStudyQueue", () => {
       card("a0", CardState.New, added, { noteId: "A", ord: 0 }),
       card("b0", CardState.New, added, { noteId: "B", ord: 0 }),
     ];
-    expect(ids(buildStudyQueue({ cards, now }))).toEqual(["a0", "b0", "a1", "b1"]);
+    const queue = buildStudyQueue({ cards, now });
+    expect(sortedIds(queue)).toEqual(["a0", "a1", "b0", "b1"]);
+    for (let i = 1; i < queue.length; i++) expect(queue[i].noteId).not.toBe(queue[i - 1].noteId);
   });
 });
 

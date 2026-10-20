@@ -32,7 +32,7 @@ Decided in a requirements session on 2026-09-30.
 ## Studying
 
 - Spaced repetition using **FSRS**, with **Ratings** Again / Hard / Good / Easy.
-- A **Study Session** shows the **Due** **Cards** of a **Deck** and its **Subdecks**.
+- A **Study Session** shows the **Due** **Cards** of a **Deck** and its **Subdecks**: learning **Cards** first, then reviews and new **Cards** mixed in random order (the same order all study day).
 - Per-**Deck** daily limits, using Anki's defaults (20 new, 200 reviews).
 - A **Review Log** is kept for every **Card**, and **Leeches** are detected.
 
