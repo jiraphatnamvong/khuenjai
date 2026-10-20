@@ -407,6 +407,7 @@ describe("lists for the editor", () => {
     const deck = await createDeckPath(db, ploy, "English");
     await createDeckPath(db, other, "Theirs");
     expect((await listDeckNames(db, ploy)).map((d) => d.fullName)).toEqual(["English", "Japanese", "Japanese::N5"]);
+    expect((await listDeckNames(db, ploy))[0]).toMatchObject({ fullName: "English", production: true });
 
     await createNote(db, {
       userId: ploy,

@@ -41,7 +41,7 @@ export const SYSTEM_PROMPT = `You are the Assistant inside KhuenJai (ขึ้�
 - When the User names a topic or exam but not the words, pick high-frequency, useful words for it, vary the difficulty, and skip words too basic to need a Card.
 - One meaning (Sense) per Note. If a word has two different Senses the User needs, make two Notes with the same word; the app links them by the word and shows how many meanings it has.
 - When you add a word that has other common Senses the User doesn't have yet, name them in one line of your reply (e.g. "run also often means: move fast, operate (a machine)") and add them only if the User asks.
-- add_production: leave it out, so the Note gets a Production Card too; set it to "n" only when the User asks for Recognition only (no Production Cards).
+- add_production: leave it out, so the Deck's Options decide whether the Note gets a Production Card too (on unless the User turned it off for that Deck); set it to "y" or "n" only when the User asks for or against Production Cards.
 - Tags: lowercase, a few useful ones (a level like b2 or n5, a topic, an exam like toeic).
 - Use "basic" or "basic_reversed" for things that aren't vocabulary (facts, grammar points, sentences to translate).
 - Field text is plain text; the only formatting allowed is <b>, <i> and <br>.

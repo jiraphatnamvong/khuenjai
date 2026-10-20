@@ -4,7 +4,7 @@ import type { Db } from "@/db";
 import { cards, decks, notes, tags, users } from "@/db/schema";
 import { createTestDb } from "@/db/test-db";
 import { browseNotes, browseSidebar, deleteNotes, moveNotesToDeck, setNotesSuspended, tagNotes } from "./browse";
-import { createDeckPath, setDeckLimits } from "./decks";
+import { createDeckPath, setDeckOptions } from "./decks";
 import { createNote } from "./notes";
 
 const timeZone = "Asia/Bangkok";
@@ -150,16 +150,16 @@ describe("browseSidebar", () => {
   });
 });
 
-describe("setDeckLimits", () => {
-  it("sets a Deck's daily limits within 0 to 9999, only for its owner", async () => {
+describe("setDeckOptions", () => {
+  it("sets a Deck's daily limits within 0 to 9999 and its Production option, only for its owner", async () => {
     const english = await createDeckPath(db, ploy, "English");
-    await setDeckLimits(db, { userId: ploy, deckId: english.id, newPerDay: 5, reviewsPerDay: 0 });
-    expect((await browseSidebar(db, ploy)).decks[0]).toMatchObject({ newPerDay: 5, reviewsPerDay: 0 });
-    await expect(setDeckLimits(db, { userId: ploy, deckId: english.id, newPerDay: -1, reviewsPerDay: 9 })).rejects.toThrow(
+    expect((await browseSidebar(db, ploy)).decks[0]).toMatchObject({ newPerDay: 20, reviewsPerDay: 200, production: true });
+    const options = { newPerDay: 5, reviewsPerDay: 0, production: false };
+    await setDeckOptions(db, { userId: ploy, deckId: english.id, ...options });
+    expect((await browseSidebar(db, ploy)).decks[0]).toMatchObject(options);
+    await expect(setDeckOptions(db, { userId: ploy, deckId: english.id, ...options, newPerDay: -1 })).rejects.toThrow(
       RangeError
     );
-    await expect(setDeckLimits(db, { userId: other, deckId: english.id, newPerDay: 1, reviewsPerDay: 1 })).rejects.toThrow(
-      "Deck not found."
-    );
+    await expect(setDeckOptions(db, { userId: other, deckId: english.id, ...options })).rejects.toThrow("Deck not found.");
   });
 });

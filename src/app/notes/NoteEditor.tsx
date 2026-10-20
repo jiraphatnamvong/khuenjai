@@ -39,7 +39,8 @@ type Mode =
 
 type Props = {
   mode: Mode;
-  decks: string[];
+  /** The User's Decks, with whether new Vocabulary Notes in each start with Production ticked. */
+  decks: { fullName: string; production: boolean }[];
   tagNames: string[];
   initial: { deckName: string; noteType: NoteType; fields: NoteFields; tags: string[] };
 };
@@ -65,7 +66,7 @@ const HEADLINE = new Set<FieldName>(["front", "word"]);
 
 /** What the editor remembers between visits to Add, like Anki's Add window. */
 const PREFS_KEY = "kj-add-prefs";
-type Prefs = { deckName?: string; noteType?: NoteType; tags?: string[]; production?: boolean };
+type Prefs = { deckName?: string; noteType?: NoteType; tags?: string[] };
 
 function readPrefs(): Prefs {
   try {
@@ -111,7 +112,13 @@ export function NoteEditor({ mode, decks, tagNames, initial }: Props) {
   const [imageError, setImageError] = useState<{ field: FieldName; error: ImageError } | null>(null);
   const [pending, startTransition] = useTransition();
 
-  // Add remembers the last Deck, Note Type, Tags and Production choice.
+  // On Add, Production starts as the Deck's Options say; a Deck that doesn't exist yet starts with it on, like a new Deck.
+  const deckProduction = (name: string) =>
+    decks.find((d) => d.fullName.toLocaleLowerCase() === normalizeDeck(name).toLocaleLowerCase())?.production;
+  const productionFields = (name: string): NoteFields =>
+    (deckProduction(name) ?? true) ? { add_production: ADD_PRODUCTION } : {};
+
+  // Add remembers the last Deck, Note Type and Tags.
   useEffect(() => {
     if (!isAdd) return;
     const prefs = readPrefs();
@@ -119,8 +126,9 @@ export function NoteEditor({ mode, decks, tagNames, initial }: Props) {
     if (prefs.deckName) setDeckName(prefs.deckName);
     if (prefs.noteType && NOTE_TYPES.includes(prefs.noteType)) setNoteType(prefs.noteType);
     if (prefs.tags) setTags(prefs.tags);
-    if (prefs.production) setFields((f) => ({ ...f, add_production: ADD_PRODUCTION }));
+    setFields((f) => ({ ...f, add_production: "", ...productionFields(prefs.deckName ?? initial.deckName) }));
     /* eslint-enable react-hooks/set-state-in-effect */
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, after hydration
   }, [isAdd]);
 
   // Anki's duplicate check on the first field, a moment after typing stops.
@@ -156,7 +164,7 @@ export function NoteEditor({ mode, decks, tagNames, initial }: Props) {
   const losingProduction = !isAdd && mode.hadProduction && noteType === "vocabulary" && !production;
 
   const normalizedDeck = normalizeDeck(deckName);
-  const isNewDeck = normalizedDeck !== "" && !decks.some((d) => d.toLocaleLowerCase() === normalizedDeck.toLocaleLowerCase());
+  const isNewDeck = normalizedDeck !== "" && deckProduction(normalizedDeck) === undefined;
   const station = normalizedDeck.split(DECK_NAME_SEPARATOR).at(-1) || "—";
   const line = normalizedDeck ? deckLine(normalizedDeck) : "--line-kj";
 
@@ -203,9 +211,9 @@ export function NoteEditor({ mode, decks, tagNames, initial }: Props) {
         }
         if (!handleResult(result) || !result.ok) return;
         setAdded({ noteId: result.noteId, label: result.label, cardCount: result.cardCount });
-        writePrefs({ deckName: normalizedDeck, noteType, tags, production });
-        // Like Anki: the fields clear, while Deck, Note Type, Tags and Production stay.
-        setFields(production ? { add_production: ADD_PRODUCTION } : {});
+        writePrefs({ deckName: normalizedDeck, noteType, tags });
+        // Like Anki: the fields clear, while Deck, Note Type and Tags stay; Production starts as the Deck's Options say.
+        setFields(productionFields(normalizedDeck));
         setMissing([]);
         setDuplicates([]);
         setResetKey((k) => k + 1);
@@ -462,11 +470,12 @@ export function NoteEditor({ mode, decks, tagNames, initial }: Props) {
                 onChange={(e) => {
                   setDeckName(e.target.value);
                   setDeckError(false);
+                  if (isAdd) setFields((f) => ({ ...f, add_production: "", ...productionFields(e.target.value) }));
                 }}
               />
               <datalist id={`${uid}-decks`}>
                 {decks.map((d) => (
-                  <option key={d} value={d} />
+                  <option key={d.fullName} value={d.fullName} />
                 ))}
               </datalist>
             </div>

@@ -667,15 +667,18 @@ async function recordCreatedDecks(sp: Db, record: Recorder, created: { deck: { i
   }
 }
 
-function withProductionByDefault({ add_production, ...rest }: NoteFields): NoteFields {
-  return add_production?.trim().toLowerCase() === "n" ? rest : { ...rest, add_production: add_production || ADD_PRODUCTION };
+/** add_production "n" leaves Production out, any other value ticks it, and none follows the Deck's option. */
+function withDeckProduction({ add_production, ...rest }: NoteFields, deckProduction: boolean): NoteFields {
+  const given = add_production?.trim().toLowerCase();
+  if (given === "n" || (!given && !deckProduction)) return rest;
+  return { ...rest, add_production: ADD_PRODUCTION };
 }
 
 /**
  * Creates Notes, each in its Deck (by full name, created along the path if
  * missing, as when adding a Note by hand). Each Note and each new Deck is
- * recorded for Undo. A Vocabulary Note gets its Production Card unless
- * add_production is "n".
+ * recorded for Undo. A Vocabulary Note gets its Production Card as its Deck's
+ * Production option says, unless add_production says otherwise.
  */
 export async function assistantCreateNotes(
   db: Db,
@@ -700,7 +703,7 @@ export async function assistantCreateNotes(
       userId,
       deckId: deck.id,
       noteType: item.noteType,
-      fields: item.noteType === "vocabulary" ? withProductionByDefault(item.fields) : item.fields,
+      fields: item.noteType === "vocabulary" ? withDeckProduction(item.fields, deck.production) : item.fields,
       tags: item.tags ?? [],
       now,
     });

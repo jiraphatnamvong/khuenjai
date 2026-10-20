@@ -237,6 +237,8 @@ export type BrowseDeck = {
   shareToken: string | null;
   newPerDay: number;
   reviewsPerDay: number;
+  /** New Vocabulary Notes in this Deck start with Production ticked. */
+  production: boolean;
 };
 export type BrowseTag = { id: string; name: string; noteCount: number };
 
@@ -250,6 +252,7 @@ export async function browseSidebar(db: Db, userId: string): Promise<{ decks: Br
         name: decks.name,
         newPerDay: decks.newPerDay,
         reviewsPerDay: decks.reviewsPerDay,
+        production: decks.production,
         shareToken: sql<string | null>`case when ${shareLinks.enabled} then ${shareLinks.token} end`,
       })
       .from(decks)
@@ -285,6 +288,7 @@ export async function browseSidebar(db: Db, userId: string): Promise<{ decks: Br
         shareToken: node.deck.shareToken ?? null,
         newPerDay: node.deck.newPerDay,
         reviewsPerDay: node.deck.reviewsPerDay,
+        production: node.deck.production,
       });
       const total = (own.get(node.deck.id) ?? 0) + walk(node.children);
       result[index].noteCount = total;

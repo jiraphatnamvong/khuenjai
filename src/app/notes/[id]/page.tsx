@@ -66,7 +66,7 @@ export default async function EditNotePage({ params, searchParams }: PageProps<"
           returnTo,
           hadProduction: note.noteType === "vocabulary" && wantsProduction(note.fields),
         }}
-        decks={decks.map((d) => d.fullName)}
+        decks={decks}
         tagNames={tagNames}
         initial={{ deckName: note.deckName, noteType: note.noteType, fields: note.fields, tags: note.tags }}
       />

@@ -341,15 +341,18 @@ export async function findOtherSenses(
   return result;
 }
 
-/** Every Deck and Subdeck of the User by full name ("English::Adjectives"), sorted. */
-export async function listDeckNames(db: Db, userId: string): Promise<{ id: string; fullName: string }[]> {
+/** Every Deck and Subdeck of the User by full name ("English::Adjectives"), sorted, with its Production option. */
+export async function listDeckNames(
+  db: Db,
+  userId: string
+): Promise<{ id: string; fullName: string; production: boolean }[]> {
   const rows = await db
-    .select({ id: decks.id, parentId: decks.parentId, name: decks.name })
+    .select({ id: decks.id, parentId: decks.parentId, name: decks.name, production: decks.production })
     .from(decks)
     .where(eq(decks.userId, userId));
   const names = buildFullNames(rows);
   return rows
-    .map((d) => ({ id: d.id, fullName: names.get(d.id) ?? d.name }))
+    .map((d) => ({ id: d.id, fullName: names.get(d.id) ?? d.name, production: d.production }))
     .sort((a, b) => compareDeckNames(a.fullName, b.fullName));
 }
 

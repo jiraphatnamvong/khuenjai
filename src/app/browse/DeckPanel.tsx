@@ -13,7 +13,7 @@ import {
   deleteTagAction,
   renameDeckAction,
   renameTagAction,
-  setDeckLimitsAction,
+  setDeckOptionsAction,
   shareDeckAction,
   stopSharingAction,
   type BrowseError,
@@ -31,7 +31,7 @@ const inside = (fullName: string, of: string) =>
   lower(fullName) === lower(of) || lower(fullName).startsWith(lower(of) + DECK_NAME_SEPARATOR);
 
 type Editing =
-  | { kind: "deck"; id: string; mode: "rename" | "move" | "limits" | "share" | "delete" }
+  | { kind: "deck"; id: string; mode: "rename" | "move" | "options" | "share" | "delete" }
   | { kind: "tag"; id: string; mode: "rename" | "delete" }
   | null;
 
@@ -58,8 +58,9 @@ export function DeckPanel({
   const id = useId();
   const [creating, setCreating] = useState(false);
   const [draft, setDraft] = useState("");
-  // The second number of the Daily limits editor (Reviews per day; draft holds New per day).
+  // The Options editor's Reviews per day and Production (draft holds New per day).
   const [draft2, setDraft2] = useState("");
+  const [draftProduction, setDraftProduction] = useState(true);
   // A link just turned on or off shows at once, before the refreshed list arrives.
   const [tokens, setTokens] = useState<Record<string, string | null>>({});
   const [copied, setCopied] = useState(false);
@@ -228,11 +229,12 @@ export function DeckPanel({
                       },
                     },
                     {
-                      label: t("dailyLimits"),
+                      label: t("deckOptions"),
                       icon: "settings",
                       onSelect: () => {
-                        open({ kind: "deck", id: deck.id, mode: "limits" }, String(deck.newPerDay));
+                        open({ kind: "deck", id: deck.id, mode: "options" }, String(deck.newPerDay));
                         setDraft2(String(deck.reviewsPerDay));
+                        setDraftProduction(deck.production);
                       },
                     },
                     {
@@ -412,7 +414,7 @@ export function DeckPanel({
                 </div>
               )}
 
-              {isEditing === "limits" && (
+              {isEditing === "options" && (
                 <form
                   className={s.inline}
                   onSubmit={(e) => {
@@ -420,12 +422,18 @@ export function DeckPanel({
                     change(
                       rowKey,
                       () =>
-                        setDeckLimitsAction({ deckId: deck.id, newPerDay: Number(draft), reviewsPerDay: Number(draft2) }),
-                      () => t("done.limitsSaved", { deck: deck.fullName })
+                        setDeckOptionsAction({
+                          deckId: deck.id,
+                          newPerDay: Number(draft),
+                          reviewsPerDay: Number(draft2),
+                          production: draftProduction,
+                        }),
+                      () => t("done.optionsSaved", { deck: deck.fullName })
                     );
                   }}
                 >
-                  <span className={s.inlineLabel}>{t("dailyLimits")}</span>
+                  <span className={s.inlineLabel}>{t("optionsTitle", { name: deck.name })}</span>
+                  <span className={s.caption}>{t("dailyLimits")}</span>
                   <div className={s.limits}>
                     <label className={s.limit}>
                       <span>{t("newPerDay")}</span>
@@ -460,6 +468,21 @@ export function DeckPanel({
                     </label>
                   </div>
                   <span className={s.caption}>{t("limitsHelp", { name: deck.name })}</span>
+                  <div className={s.productionOption}>
+                    <input
+                      type="checkbox"
+                      id={`${id}-${deck.id}-production`}
+                      checked={draftProduction}
+                      aria-describedby={`${id}-${deck.id}-production-help`}
+                      onChange={(e) => setDraftProduction(e.target.checked)}
+                    />
+                    <label htmlFor={`${id}-${deck.id}-production`}>
+                      <span className={s.productionOptionLabel}>{t("productionOption")}</span>
+                      <span className={s.caption} id={`${id}-${deck.id}-production-help`}>
+                        {t("productionOptionHelp", { name: deck.name })}
+                      </span>
+                    </label>
+                  </div>
                   {errorAt(rowKey)}
                   <div className={s.inlineActions}>
                     {cancel}
@@ -468,7 +491,9 @@ export function DeckPanel({
                       className={s.primary}
                       disabled={
                         pending ||
-                        (Number(draft) === deck.newPerDay && Number(draft2) === deck.reviewsPerDay) ||
+                        (Number(draft) === deck.newPerDay &&
+                          Number(draft2) === deck.reviewsPerDay &&
+                          draftProduction === deck.production) ||
                         draft.trim() === "" ||
                         draft2.trim() === ""
                       }

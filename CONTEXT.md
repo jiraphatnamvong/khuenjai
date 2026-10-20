@@ -33,7 +33,7 @@ The rule that decides which fields a **Note** has and which **Cards** it generat
 _Avoid_: Model, template, card type
 
 **Vocabulary** (Note Type):
-A **Note Type** for learning a word, with the fields Word, Part of speech, Pronunciation, Past tense, Past participle, Meaning (Thai), Meaning, Example, Collocations, Mnemonic and Image. It always generates a **Recognition** **Card**, and a **Production** **Card** only when the **User** ticks it for that **Note**.
+A **Note Type** for learning a word, with the fields Word, Part of speech, Pronunciation, Past tense, Past participle, Meaning (Thai), Meaning, Example, Collocations, Mnemonic and Image. It always generates a **Recognition** **Card**, and a **Production** **Card** only when the **User** ticks it for that **Note**. Each **Deck**'s **Options** say whether new **Notes** in it start with it ticked.
 _Avoid_: Word card, vocab card
 
 **Sense**:
@@ -71,6 +71,10 @@ _Avoid_: Attachment, asset, upload
 **Deck**:
 A named collection of **Notes** and their **Cards**, which can also contain **Subdecks**.
 _Avoid_: Set, folder
+
+**Options** (of a Deck):
+A **Deck**'s settings, as in Anki's Deck Options: its daily limits (New **Cards** and reviews per day) and whether new **Vocabulary** **Notes** in it start with **Production** ticked. Each **Deck** has its own; a **Subdeck** doesn't take its parent's.
+_Avoid_: Deck settings, preferences
 
 **Subdeck**:
 A **Deck** that sits inside another **Deck**, written with Anki's `::` separator (e.g. `Japanese::N5::Verbs`).

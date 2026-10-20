@@ -26,7 +26,7 @@ export default async function AddNotePage() {
       <NoteTopBar title={sign("addTitle")} closeHref="/" closeLabel={t("close")} />
       <NoteEditor
         mode={{ kind: "add" }}
-        decks={decks.map((d) => d.fullName)}
+        decks={decks}
         tagNames={tagNames}
         initial={{ deckName: decks[0]?.fullName ?? "", noteType: "vocabulary", fields: {}, tags: [] }}
       />

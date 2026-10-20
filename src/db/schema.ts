@@ -73,6 +73,8 @@ export const decks = pgTable(
     name: text("name").notNull(),
     newPerDay: integer("new_per_day").notNull().default(20),
     reviewsPerDay: integer("reviews_per_day").notNull().default(200),
+    /** Whether new Vocabulary Notes in this Deck start with Production ticked. */
+    production: boolean("production").notNull().default(true),
     version: version(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

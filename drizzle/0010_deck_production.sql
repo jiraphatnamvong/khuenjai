@@ -1,0 +1,1 @@
+ALTER TABLE "decks" ADD COLUMN "production" boolean DEFAULT true NOT NULL;

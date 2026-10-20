@@ -36,7 +36,7 @@ import {
   suggestDeletes,
   undoTurn,
 } from "./assistant";
-import { createDeckPath, getDeckTree } from "./decks";
+import { createDeckPath, getDeckTree, setDeckOptions } from "./decks";
 import { NotFoundError, createNote, getNoteForEdit, listDeckNames, listTagNames, updateNote } from "./notes";
 import { recordReview } from "./study";
 
@@ -387,6 +387,24 @@ describe("assistantCreateNotes", () => {
     expect(await cardsOf(1)).toEqual([0]);
     expect(await cardsOf(2)).toEqual([0, 1]);
     expect((await noteRow(ok[1].targetId)).fields.add_production).toBe("");
+  });
+
+  it("follows the Deck's Production option when add_production is left out", async () => {
+    const deck = await createDeckPath(db, ploy, "English::Adjectives");
+    await setDeckOptions(db, { userId: ploy, deckId: deck.id, newPerDay: 20, reviewsPerDay: 200, production: false });
+    const { turnId } = await newTurn();
+    const { ok } = await assistantCreateNotes(db, {
+      userId: ploy,
+      turnId,
+      now,
+      notes: [vocab("plain"), vocab("asked", { add_production: "y" }), { ...vocab("fresh"), deck: "English::New" }],
+    });
+    const cardsOf = async (i: number) =>
+      (await db.select().from(cards).where(eq(cards.noteId, ok[i].targetId))).map((c) => c.ord).sort();
+    expect(await cardsOf(0)).toEqual([0]);
+    expect(await cardsOf(1)).toEqual([0, 1]);
+    // A Deck the request creates has Production on, as every new Deck does.
+    expect(await cardsOf(2)).toEqual([0, 1]);
   });
 });
 

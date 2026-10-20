@@ -12,7 +12,7 @@ import {
   createDeckPath,
   deleteDeck,
   renameDeck,
-  setDeckLimits,
+  setDeckOptions,
 } from "@/lib/data/decks";
 import { NotFoundError, listDeckNames } from "@/lib/data/notes";
 import { shareDeck, stopSharingDeck } from "@/lib/data/share";
@@ -137,15 +137,16 @@ export async function deleteTagAction(input: z.input<typeof tagInputId>) {
   });
 }
 
-const limitsInput = z.object({
+const optionsInput = z.object({
   deckId: z.uuid(),
   newPerDay: z.number().int().min(0).max(MAX_DAILY_LIMIT),
   reviewsPerDay: z.number().int().min(0).max(MAX_DAILY_LIMIT),
+  production: z.boolean(),
 });
-/** Sets a Deck's New Cards and Reviews per day. */
-export async function setDeckLimitsAction(input: z.input<typeof limitsInput>) {
-  return run(input, limitsInput, async (userId, data) => {
-    await setDeckLimits(getDb(), { userId, ...data });
+/** Sets a Deck's Options: New Cards and Reviews per day, and Production for new Notes. */
+export async function setDeckOptionsAction(input: z.input<typeof optionsInput>) {
+  return run(input, optionsInput, async (userId, data) => {
+    await setDeckOptions(getDb(), { userId, ...data });
     return {};
   });
 }
