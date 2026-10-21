@@ -1,4 +1,4 @@
-import { and, eq, gte, isNull, ne, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull, ne, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { cards, decks, notes, reviewLogs } from "@/db/schema";
 import {
@@ -8,7 +8,10 @@ import {
   deckAndSubdeckIds,
   joinDeckName,
   parseDeckName,
+  newCardSchedule,
   studyDay,
+  wantsProduction,
+  ADD_PRODUCTION,
   CardState,
   DECK_NAME_SEPARATOR,
   type DeckTreeNode,
@@ -239,9 +242,12 @@ export const MAX_DAILY_LIMIT = 9999;
 
 /**
  * Sets a Deck's Options: the daily limits (New Cards and Reviews per day,
- * applied when that Deck is studied with its Subdecks, as in Anki) and whether
- * new Vocabulary Notes in it start with Production ticked. Not a content
- * change, so the Deck's version stays (ADR 0006 compares content only).
+ * applied when that Deck is studied with its Subdecks, as in Anki) and
+ * Production. A change of Production also reaches the Vocabulary Notes already
+ * in this Deck (not its Subdecks, which have their own Options): off unticks
+ * it and deletes their Production Cards with their Review Log, on ticks it and
+ * adds them as New. The limits aren't a content change, so the Deck's version
+ * stays (ADR 0006 compares content only); each changed Note's version goes up.
  */
 export async function setDeckOptions(
   db: Db,
@@ -251,14 +257,46 @@ export async function setDeckOptions(
     newPerDay,
     reviewsPerDay,
     production,
-  }: { userId: string; deckId: string; newPerDay: number; reviewsPerDay: number; production: boolean }
-): Promise<void> {
+    now = new Date(),
+  }: { userId: string; deckId: string; newPerDay: number; reviewsPerDay: number; production: boolean; now?: Date }
+): Promise<{ addedCards: number; removedCards: number }> {
   const ok = (n: number) => Number.isInteger(n) && n >= 0 && n <= MAX_DAILY_LIMIT;
   if (!ok(newPerDay) || !ok(reviewsPerDay)) throw new RangeError("A daily limit is a whole number from 0 to 9999.");
-  const updated = await db
-    .update(decks)
-    .set({ newPerDay, reviewsPerDay, production })
-    .where(and(eq(decks.id, deckId), eq(decks.userId, userId)))
-    .returning({ id: decks.id });
-  if (updated.length === 0) throw new NotFoundError("Deck not found.");
+  return db.transaction(async (tx) => {
+    const [deck] = await tx
+      .select({ production: decks.production })
+      .from(decks)
+      .where(and(eq(decks.id, deckId), eq(decks.userId, userId)))
+      .for("update");
+    if (!deck) throw new NotFoundError("Deck not found.");
+    await tx.update(decks).set({ newPerDay, reviewsPerDay, production }).where(eq(decks.id, deckId));
+    if (deck.production === production) return { addedCards: 0, removedCards: 0 };
+
+    const vocabulary = await tx
+      .select({ id: notes.id, fields: notes.fields })
+      .from(notes)
+      .where(and(eq(notes.userId, userId), eq(notes.deckId, deckId), eq(notes.noteType, "vocabulary")))
+      .for("update");
+    const ids = vocabulary.filter((n) => wantsProduction(n.fields) !== production).map((n) => n.id);
+    if (ids.length === 0) return { addedCards: 0, removedCards: 0 };
+    const tick = JSON.stringify({ add_production: production ? ADD_PRODUCTION : "" });
+    await tx
+      .update(notes)
+      .set({ fields: sql`${notes.fields} || ${tick}::jsonb`, updatedAt: now, version: sql`${notes.version} + 1` })
+      .where(inArray(notes.id, ids));
+    if (!production) {
+      const removed = await tx
+        .delete(cards)
+        .where(and(inArray(cards.noteId, ids), eq(cards.ord, 1)))
+        .returning({ id: cards.id });
+      return { addedCards: 0, removedCards: removed.length };
+    }
+    const schedule = newCardSchedule(now);
+    const added = await tx
+      .insert(cards)
+      .values(ids.map((noteId) => ({ ...schedule, userId, noteId, ord: 1, createdAt: now })))
+      .onConflictDoNothing()
+      .returning({ id: cards.id });
+    return { addedCards: added.length, removedCards: 0 };
+  });
 }

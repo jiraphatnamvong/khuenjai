@@ -162,4 +162,43 @@ describe("setDeckOptions", () => {
     );
     await expect(setDeckOptions(db, { userId: other, deckId: english.id, ...options })).rejects.toThrow("Deck not found.");
   });
+
+  it("applies a change of Production to the Vocabulary Notes already in the Deck, not its Subdecks", async () => {
+    const english = await createDeckPath(db, ploy, "English");
+    const tech = await createDeckPath(db, ploy, "English::Tech");
+    const add = async (deckId: string, noteType: "vocabulary" | "basic", fields: Record<string, string>) =>
+      (await createNote(db, { userId: ploy, deckId, noteType, fields, now })).note;
+    const ticked = await add(english.id, "vocabulary", { word: "agenda", meaning_th: "วาระ", add_production: "y" });
+    const plain = await add(english.id, "vocabulary", { word: "quorum", meaning_th: "องค์ประชุม" });
+    const basic = await add(english.id, "basic", { front: "hi", back: "สวัสดี" });
+    const sub = await add(tech.id, "vocabulary", { word: "deploy", meaning_th: "นำขึ้นระบบ", add_production: "y" });
+    const ordsOf = async (noteId: string) =>
+      (await db.select({ ord: cards.ord }).from(cards).where(eq(cards.noteId, noteId))).map((c) => c.ord).sort();
+    const noteOf = async (noteId: string) => (await db.select().from(notes).where(eq(notes.id, noteId)))[0];
+    const sidebarOf = async (deckId: string) => (await browseSidebar(db, ploy)).decks.find((d) => d.id === deckId);
+    const set = (production: boolean, newPerDay = 20) =>
+      setDeckOptions(db, { userId: ploy, deckId: english.id, newPerDay, reviewsPerDay: 200, production, now });
+
+    expect(await sidebarOf(english.id)).toMatchObject({ vocabularyNotes: 2, productionNotes: 1 });
+
+    expect(await set(false)).toEqual({ addedCards: 0, removedCards: 1 });
+    expect(await ordsOf(ticked.id)).toEqual([0]);
+    expect((await noteOf(ticked.id)).fields.add_production).toBe("");
+    expect((await noteOf(ticked.id)).version).toBe(ticked.version + 1);
+    expect((await noteOf(plain.id)).version).toBe(plain.version);
+    expect(await ordsOf(basic.id)).toEqual([0]);
+    expect(await sidebarOf(english.id)).toMatchObject({ production: false, vocabularyNotes: 2, productionNotes: 0 });
+
+    // Saving without a change of Production touches no Note.
+    expect(await set(false, 5)).toEqual({ addedCards: 0, removedCards: 0 });
+    expect((await noteOf(ticked.id)).version).toBe(ticked.version + 1);
+
+    expect(await set(true)).toEqual({ addedCards: 2, removedCards: 0 });
+    expect(await ordsOf(ticked.id)).toEqual([0, 1]);
+    expect(await ordsOf(plain.id)).toEqual([0, 1]);
+    expect((await noteOf(plain.id)).fields.add_production).toBe("y");
+    // The Subdeck has its own Options, so its Notes stay as they were.
+    expect(await ordsOf(sub.id)).toEqual([0, 1]);
+    expect((await noteOf(sub.id)).version).toBe(sub.version);
+  });
 });

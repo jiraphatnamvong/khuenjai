@@ -143,12 +143,12 @@ const optionsInput = z.object({
   reviewsPerDay: z.number().int().min(0).max(MAX_DAILY_LIMIT),
   production: z.boolean(),
 });
-/** Sets a Deck's Options: New Cards and Reviews per day, and Production for new Notes. */
+/**
+ * Sets a Deck's Options: New Cards and Reviews per day, and Production, which
+ * also adds or deletes the Production Cards of the Notes already in the Deck.
+ */
 export async function setDeckOptionsAction(input: z.input<typeof optionsInput>) {
-  return run(input, optionsInput, async (userId, data) => {
-    await setDeckOptions(getDb(), { userId, ...data });
-    return {};
-  });
+  return run(input, optionsInput, (userId, data) => setDeckOptions(getDb(), { userId, ...data }));
 }
 
 const shareInput = z.object({ deckId: z.uuid() });

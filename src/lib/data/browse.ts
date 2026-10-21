@@ -237,8 +237,11 @@ export type BrowseDeck = {
   shareToken: string | null;
   newPerDay: number;
   reviewsPerDay: number;
-  /** New Vocabulary Notes in this Deck start with Production ticked. */
+  /** Vocabulary Notes in this Deck get a Production Card. */
   production: boolean;
+  /** Vocabulary Notes in this Deck itself (not its Subdecks), and how many of them have Production ticked. */
+  vocabularyNotes: number;
+  productionNotes: number;
 };
 export type BrowseTag = { id: string; name: string; noteCount: number };
 
@@ -259,7 +262,15 @@ export async function browseSidebar(db: Db, userId: string): Promise<{ decks: Br
       .leftJoin(shareLinks, eq(shareLinks.deckId, decks.id))
       .where(eq(decks.userId, userId)),
     db
-      .select({ deckId: notes.deckId, n: count() })
+      .select({
+        deckId: notes.deckId,
+        n: count(),
+        vocabulary: sql<number>`count(*) filter (where ${notes.noteType} = 'vocabulary')`.mapWith(Number),
+        // wantsProduction in SQL: any text or picture once the tags are gone.
+        production: sql<number>`count(*) filter (where ${notes.noteType} = 'vocabulary' and (
+          btrim(regexp_replace(coalesce(${notes.fields}->>'add_production', ''), '<[^>]*>|&nbsp;', '', 'g')) <> ''
+          or ${notes.fields}->>'add_production' ilike '%<img%'))`.mapWith(Number),
+      })
       .from(notes)
       .where(eq(notes.userId, userId))
       .groupBy(notes.deckId),
@@ -271,7 +282,7 @@ export async function browseSidebar(db: Db, userId: string): Promise<{ decks: Br
       .groupBy(tags.id, tags.name),
   ]);
 
-  const own = new Map(ownCounts.map((r) => [r.deckId, r.n]));
+  const own = new Map(ownCounts.map((r) => [r.deckId, r]));
   const result: BrowseDeck[] = [];
   const walk = (nodes: DeckTreeNode<(typeof deckRows)[number]>[]): number => {
     let sum = 0;
@@ -289,8 +300,10 @@ export async function browseSidebar(db: Db, userId: string): Promise<{ decks: Br
         newPerDay: node.deck.newPerDay,
         reviewsPerDay: node.deck.reviewsPerDay,
         production: node.deck.production,
+        vocabularyNotes: own.get(node.deck.id)?.vocabulary ?? 0,
+        productionNotes: own.get(node.deck.id)?.production ?? 0,
       });
-      const total = (own.get(node.deck.id) ?? 0) + walk(node.children);
+      const total = (own.get(node.deck.id)?.n ?? 0) + walk(node.children);
       result[index].noteCount = total;
       sum += total;
     }

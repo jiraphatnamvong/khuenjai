@@ -58,9 +58,11 @@ export function DeckPanel({
   const id = useId();
   const [creating, setCreating] = useState(false);
   const [draft, setDraft] = useState("");
-  // The Options editor's Reviews per day and Production (draft holds New per day).
+  // The Options editor's Reviews per day and Production (draft holds New per day),
+  // and whether it is asking to confirm what Production does to the Notes already there.
   const [draft2, setDraft2] = useState("");
   const [draftProduction, setDraftProduction] = useState(true);
+  const [confirmingProduction, setConfirmingProduction] = useState(false);
   // A link just turned on or off shows at once, before the refreshed list arrives.
   const [tokens, setTokens] = useState<Record<string, string | null>>({});
   const [copied, setCopied] = useState(false);
@@ -75,6 +77,7 @@ export function DeckPanel({
     setDraft(value);
     setError(null);
     setCreating(false);
+    setConfirmingProduction(false);
   };
 
   /** Runs a change; on success closes the editor and reports it, else shows the error at that row. */
@@ -414,95 +417,143 @@ export function DeckPanel({
                 </div>
               )}
 
-              {isEditing === "options" && (
-                <form
-                  className={s.inline}
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    change(
-                      rowKey,
-                      () =>
-                        setDeckOptionsAction({
-                          deckId: deck.id,
-                          newPerDay: Number(draft),
-                          reviewsPerDay: Number(draft2),
-                          production: draftProduction,
-                        }),
-                      () => t("done.optionsSaved", { deck: deck.fullName })
-                    );
-                  }}
-                >
-                  <span className={s.inlineLabel}>{t("optionsTitle", { name: deck.name })}</span>
-                  <span className={s.caption}>{t("dailyLimits")}</span>
-                  <div className={s.limits}>
-                    <label className={s.limit}>
-                      <span>{t("newPerDay")}</span>
+              {isEditing === "options" && (() => {
+                // The Notes already in this Deck (not its Subdecks) whose Production Card the change adds or removes.
+                const affected =
+                  draftProduction === deck.production
+                    ? 0
+                    : draftProduction
+                      ? deck.vocabularyNotes - deck.productionNotes
+                      : deck.productionNotes;
+                const save = () => {
+                  let saved = { addedCards: 0, removedCards: 0 };
+                  change(
+                    rowKey,
+                    async () => {
+                      const result = await setDeckOptionsAction({
+                        deckId: deck.id,
+                        newPerDay: Number(draft),
+                        reviewsPerDay: Number(draft2),
+                        production: draftProduction,
+                      });
+                      if (result.ok) saved = result;
+                      return result;
+                    },
+                    () =>
+                      saved.removedCards > 0
+                        ? t("done.optionsSavedRemoved", { deck: deck.fullName, count: saved.removedCards })
+                        : saved.addedCards > 0
+                          ? t("done.optionsSavedAdded", { deck: deck.fullName, count: saved.addedCards })
+                          : t("done.optionsSaved", { deck: deck.fullName })
+                  );
+                };
+                return (
+                  <form
+                    className={s.inline}
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (affected > 0 && !confirmingProduction) setConfirmingProduction(true);
+                      else save();
+                    }}
+                  >
+                    <span className={s.inlineLabel}>{t("optionsTitle", { name: deck.name })}</span>
+                    <span className={s.caption}>{t("dailyLimits")}</span>
+                    <div className={s.limits}>
+                      <label className={s.limit}>
+                        <span>{t("newPerDay")}</span>
+                        <input
+                          className={`${s.input} num`}
+                          type="number"
+                          inputMode="numeric"
+                          min={0}
+                          max={9999}
+                          step={1}
+                          required
+                          value={draft}
+                          autoFocus
+                          onChange={(e) => setDraft(e.target.value)}
+                          onKeyDown={(e) => e.key === "Escape" && open(null)}
+                        />
+                      </label>
+                      <label className={s.limit}>
+                        <span>{t("reviewsPerDay")}</span>
+                        <input
+                          className={`${s.input} num`}
+                          type="number"
+                          inputMode="numeric"
+                          min={0}
+                          max={9999}
+                          step={1}
+                          required
+                          value={draft2}
+                          onChange={(e) => setDraft2(e.target.value)}
+                          onKeyDown={(e) => e.key === "Escape" && open(null)}
+                        />
+                      </label>
+                    </div>
+                    <span className={s.caption}>{t("limitsHelp", { name: deck.name })}</span>
+                    <div className={s.productionOption}>
                       <input
-                        className={`${s.input} num`}
-                        type="number"
-                        inputMode="numeric"
-                        min={0}
-                        max={9999}
-                        step={1}
-                        required
-                        value={draft}
-                        autoFocus
-                        onChange={(e) => setDraft(e.target.value)}
-                        onKeyDown={(e) => e.key === "Escape" && open(null)}
+                        type="checkbox"
+                        id={`${id}-${deck.id}-production`}
+                        checked={draftProduction}
+                        aria-describedby={`${id}-${deck.id}-production-help`}
+                        onChange={(e) => {
+                          setDraftProduction(e.target.checked);
+                          setConfirmingProduction(false);
+                        }}
                       />
-                    </label>
-                    <label className={s.limit}>
-                      <span>{t("reviewsPerDay")}</span>
-                      <input
-                        className={`${s.input} num`}
-                        type="number"
-                        inputMode="numeric"
-                        min={0}
-                        max={9999}
-                        step={1}
-                        required
-                        value={draft2}
-                        onChange={(e) => setDraft2(e.target.value)}
-                        onKeyDown={(e) => e.key === "Escape" && open(null)}
-                      />
-                    </label>
-                  </div>
-                  <span className={s.caption}>{t("limitsHelp", { name: deck.name })}</span>
-                  <div className={s.productionOption}>
-                    <input
-                      type="checkbox"
-                      id={`${id}-${deck.id}-production`}
-                      checked={draftProduction}
-                      aria-describedby={`${id}-${deck.id}-production-help`}
-                      onChange={(e) => setDraftProduction(e.target.checked)}
-                    />
-                    <label htmlFor={`${id}-${deck.id}-production`}>
-                      <span className={s.productionOptionLabel}>{t("productionOption")}</span>
-                      <span className={s.caption} id={`${id}-${deck.id}-production-help`}>
-                        {t("productionOptionHelp", { name: deck.name })}
-                      </span>
-                    </label>
-                  </div>
-                  {errorAt(rowKey)}
-                  <div className={s.inlineActions}>
-                    {cancel}
-                    <button
-                      type="submit"
-                      className={s.primary}
-                      disabled={
-                        pending ||
-                        (Number(draft) === deck.newPerDay &&
-                          Number(draft2) === deck.reviewsPerDay &&
-                          draftProduction === deck.production) ||
-                        draft.trim() === "" ||
-                        draft2.trim() === ""
-                      }
-                    >
-                      {t("save")}
-                    </button>
-                  </div>
-                </form>
-              )}
+                      <label htmlFor={`${id}-${deck.id}-production`}>
+                        <span className={s.productionOptionLabel}>{t("productionOption")}</span>
+                        <span className={s.caption} id={`${id}-${deck.id}-production-help`}>
+                          {t("productionOptionHelp", { name: deck.name })}
+                        </span>
+                      </label>
+                    </div>
+                    {confirmingProduction && (
+                      <p className={s.confirmText} role="alert">
+                        {draftProduction
+                          ? t("productionAddConfirm", { name: deck.name, count: affected })
+                          : t("productionRemoveConfirm", { name: deck.name, count: affected })}
+                      </p>
+                    )}
+                    {errorAt(rowKey)}
+                    <div className={s.inlineActions}>
+                      {confirmingProduction ? (
+                        <>
+                          <button type="button" className={s.ghost} onClick={() => setConfirmingProduction(false)}>
+                            {t("back")}
+                          </button>
+                          <button type="submit" className={draftProduction ? s.primary : s.danger} disabled={pending} autoFocus>
+                            {!draftProduction && <Icon name="trash" size={18} />}
+                            {draftProduction
+                              ? t("addProductionCards", { count: affected })
+                              : t("removeProductionCards", { count: affected })}
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          {cancel}
+                          <button
+                            type="submit"
+                            className={s.primary}
+                            disabled={
+                              pending ||
+                              (Number(draft) === deck.newPerDay &&
+                                Number(draft2) === deck.reviewsPerDay &&
+                                draftProduction === deck.production) ||
+                              draft.trim() === "" ||
+                              draft2.trim() === ""
+                            }
+                          >
+                            {t("save")}
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </form>
+                );
+              })()}
 
               {isEditing === "delete" && (
                 <div className={s.inline} role="group" aria-label={t("delete")}>
