@@ -3,6 +3,8 @@
 .study {
   min-height: 100dvh;
   display: grid;
+  /* A capped column: an auto column would grow to the Deck's whole path, which doesn't wrap. */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto auto auto 1fr auto;
   background: var(--ground);
 }
@@ -171,6 +173,8 @@
 
 .stage {
   display: grid;
+  /* Capped too, so the Card's sign strip shortens the station name instead of widening the Card. */
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   padding: var(--s3) var(--s4) var(--s4);
   overflow: hidden;
