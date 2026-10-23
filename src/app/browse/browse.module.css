@@ -401,28 +401,192 @@
   border-radius: var(--r-sign);
   font-size: var(--t-sm);
 }
-/* Daily limits: two short number fields side by side. */
-.limits {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--s2);
+/* ── Dialog (Deck Options): a sheet from the bottom on a phone, a centred box on a laptop ── */
+.dialog {
+  position: fixed;
+  inset: auto 0 0;
+  width: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  outline: none;
+  /* The box slides in; no scrollbar for the moment it sits past the edge. */
+  overflow: visible;
 }
-.limit {
+.dialog::backdrop {
+  background: rgba(17, 20, 24, 0.45);
+  animation: fadeIn var(--dur-fast) var(--ease-out);
+}
+.dialogBox {
   display: grid;
-  gap: 4px;
-  font-size: var(--t-xs);
-  font-weight: 600;
+  grid-template-rows: auto minmax(0, 1fr);
+  max-height: 88dvh;
+  background: var(--panel);
+  border-top: 1px solid var(--rule);
+  border-radius: 6px 6px 0 0;
+  box-shadow: 0 -12px 32px -12px rgba(20, 23, 28, 0.35);
+  animation: sheetIn var(--dur) var(--ease-out);
+}
+@media (min-width: 640px) {
+  .dialog {
+    inset: 0;
+    width: min(440px, calc(100% - var(--s6)));
+    margin: auto;
+  }
+  .dialogBox {
+    max-height: min(640px, calc(100dvh - var(--s7)));
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    box-shadow: 0 24px 48px -16px rgba(20, 23, 28, 0.4);
+    animation-name: dialogIn;
+  }
+}
+@keyframes sheetIn {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+@keyframes dialogIn {
+  from {
+    transform: translateY(8px) scale(0.98);
+    opacity: 0;
+  }
+}
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dialogBox,
+  .dialog::backdrop {
+    animation: none;
+  }
+}
+.dialogHead {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s3) var(--s3) var(--s3) var(--s4);
+  border-bottom: 1px solid var(--rule);
+}
+.dialogTitle {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--t-lg);
+  font-weight: 700;
+  line-height: var(--lh-tight);
+  overflow-wrap: anywhere;
+}
+.dialogClose {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: var(--r-sign);
+  background: transparent;
   color: var(--ink-2);
 }
-.limit .input {
+.dialogClose:hover {
+  background: var(--panel-sunk);
+}
+.dialogForm {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-height: 0;
+}
+.dialogBody {
+  display: grid;
+  align-content: start;
+  padding: 0 var(--s4);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.dialogBody > .inlineError {
+  margin-bottom: var(--s4);
+}
+.dialogFoot {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--s2);
+  padding: var(--s3) var(--s4) calc(var(--s3) + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--rule);
+}
+.dialogFoot > * {
+  min-height: 44px;
+  padding: 0 var(--s4);
+}
+@media (max-width: 639px) {
+  .dialogFoot > * {
+    flex: 1 1 0;
+  }
+}
+.optionsSection {
+  display: grid;
+  padding: var(--s4) 0;
+}
+.optionsSection + .optionsSection {
+  border-top: 1px solid var(--rule);
+}
+.optionsHeading {
+  font-size: var(--t-xs);
+  font-weight: 700;
+  color: var(--ink-2);
+}
+/* Daily limits: one row each, the label on the left and a short number on the right. */
+.limit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  min-height: 52px;
+  font-size: var(--t-sm);
+  font-weight: 600;
+}
+.limit + .limit {
+  border-top: 1px solid var(--rule);
+}
+.limit + .caption {
+  margin-top: var(--s1);
+}
+.limitInput {
+  flex: none;
+  width: 5.5rem;
+  min-height: 40px;
   text-align: right;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  appearance: textfield;
+}
+.limitInput::-webkit-inner-spin-button,
+.limitInput::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }
 /* The Production option, a checkbox drawn like the one on Add. */
 .productionOption {
-  display: grid;
   grid-template-columns: auto 1fr;
   gap: var(--s1) var(--s3);
   align-items: start;
+}
+.optionNote {
+  grid-column: 1 / -1;
+  margin: var(--s1) 0 0;
+  padding: var(--s2) var(--s3);
+  background: var(--notice);
+  color: var(--notice-ink);
+  border-radius: var(--r-sign);
+  font-size: var(--t-xs);
+  font-weight: 500;
+  line-height: 1.6;
 }
 .productionOption input {
   appearance: none;
