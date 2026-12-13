@@ -1,6 +1,31 @@
 # KhuenJai (ขึ้นใจ)
 
-Anki-style spaced-repetition flashcards with an AI Assistant that writes the cards. Invite-only, Thai and English.
+Anki-style spaced-repetition flashcards with an AI Assistant that writes the cards. Give it a topic, a PDF or a photo, and it makes the cards; FSRS decides when you review each one. Thai and English, invite-only.
+
+**Live:** https://khuenjai.vercel.app (sign-in needs an Invite Link)
+
+![The Assistant: a request with a PDF attached, its reply, the 5 cards it made, Undo, and a delete it only suggested](docs/screenshots/assistant.png)
+
+| Home | Study | Browse |
+| --- | --- | --- |
+| ![Today's cards to study and the deck tree with New and Due counts](docs/screenshots/home.png) | ![A vocabulary card with its Thai meaning, and the four rating buttons with their next intervals](docs/screenshots/study.png) | ![Browse: search, deck and tag filters, and the notes list](docs/screenshots/browse.png) |
+
+<sub>Demo account and made-up cards on a local Supabase; regenerate with `npm run screenshots`.</sub>
+
+## Features
+
+- **AI Assistant (Claude API):** turns a topic, a PDF or a photo into cards, and reorganises Decks and Tags, through 10 tools. Each request can be undone in one step. It can only *suggest* a delete, which you approve or keep.
+- **Study with FSRS:** `ts-fsrs` schedules every card. Again / Hard / Good / Easy show the next interval, the last review can be undone, and cards you keep failing get a `leech` tag.
+- **Note Types:** Basic, Basic with a reversed card, and Vocabulary (word, pronunciation, Thai and English meaning, example, and an optional production card).
+- **Browse:** search with `deck:`, `tag:` and `is:due`; move, tag, suspend and delete notes in bulk.
+- **Share Links:** share a Deck; whoever opens the link adds their own copy, with their own study history.
+- **Accounts:** Google or email magic-link sign-in, Invite Links only, and an Admin page for invites and each User's daily Assistant limit. Thai and English UI.
+
+## Tech stack
+
+Next.js 16 (App Router) · TypeScript · Supabase (Auth + Postgres) · Drizzle ORM · ts-fsrs · Claude API (Anthropic SDK) · next-intl · Vitest (with in-memory Postgres) · Playwright · Vercel
+
+## Documentation
 
 - What and why: [PRODUCT.md](PRODUCT.md), [docs/requirements.md](docs/requirements.md)
 - Words we use: [CONTEXT.md](CONTEXT.md) (Anki and FSRS terms)
@@ -26,6 +51,7 @@ npm run dev                  # http://localhost:3000
 | `npm run db:migrate` | Apply migrations to `DATABASE_URL` |
 | `npm run assistant -- <command>` | The Assistant's tools for Claude Code (the `/khuenjai` skill), with no API cost. `rules` lists them |
 | `npm run invite` | Print a one-time Invite Link from the terminal (the Admin page does the same) |
+| `npm run screenshots` | Retake `docs/screenshots/` with a demo account and made-up cards on a local Supabase (`npx supabase start` first). Never touches `.env.local`'s project |
 
 **Windows: `Failed to load next.config.ts` with `ERR_SWC_NATIVE_CACHE`.** The `@swc/core` used by next-intl copies its compiler into `%LOCALAPPDATA%\swc` and refuses that folder when another account or app sandbox can write to `AppData\Local`. Set `SWC_NATIVE_BINDING_CACHE=C:\Users\YOU\.cache\swc` in `.env.local`.
 
