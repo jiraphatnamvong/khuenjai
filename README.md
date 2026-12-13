@@ -44,3 +44,7 @@ Everything below is free for a small group. Choose Singapore wherever a region i
 ## Signing up
 
 Nobody can sign up without an Invite Link (ADR 0005). The person whose email is `ADMIN_EMAIL` becomes the Admin on first sign-in. After that, the Admin creates Invite Links on the Admin page (Settings → Admin), each working once, for 7 days, and can revoke one that hasn't been used. The same page sets each User's daily Usage Limit. `npm run invite` still prints a link from the terminal. Someone who signs in without a valid link is signed out and their account is removed.
+
+## License
+
+[MIT](LICENSE) © 2026 Jiraphat Namvong
