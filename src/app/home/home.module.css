@@ -2,6 +2,9 @@
 
 .home {
   display: grid;
+  /* One column that fits the screen. Without it the column grows to its widest
+     unbreakable content (a long Deck name) and the page scrolls sideways on phones. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s5);
   max-width: 1180px;
   margin: 0 auto;
