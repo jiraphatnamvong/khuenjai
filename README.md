@@ -9,6 +9,8 @@ Anki-style spaced-repetition flashcards with an AI Assistant that writes the car
 | Home | Study | Browse |
 | --- | --- | --- |
 | ![Today's cards to study and the deck tree with New and Due counts](docs/screenshots/home.png) | ![A vocabulary card with its Thai meaning, and the four rating buttons with their next intervals](docs/screenshots/study.png) | ![Browse: search, deck and tag filters, and the notes list](docs/screenshots/browse.png) |
+| **Phone, Thai UI** | | |
+| <img src="docs/screenshots/mobile-th.png" alt="Home on a phone in Thai, with the tab bar and the floating Study button" width="240"> | | |
 
 <sub>Demo account and made-up cards on a local Supabase; regenerate with `npm run screenshots`.</sub>
 

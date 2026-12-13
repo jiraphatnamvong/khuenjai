@@ -283,6 +283,8 @@ async function main() {
       await page.getByText(/[\u0E00-\u0E7F]/).first().waitFor(); // the Thai meaning
     });
     await shoot("browse", desktop, "en", "/browse", text("Merge sort"));
+    const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+    await shoot("mobile-th", phone, "th", "/", text("IELTS Vocabulary"));
 
     await browser.close();
   } finally {
