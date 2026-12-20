@@ -20,6 +20,10 @@ export async function deleteChatAction(chatId: string) {
   return handlers().deleteChat(chatId);
 }
 
+export async function renameChatAction(chatId: string, title: string) {
+  return handlers().renameChat(chatId, title);
+}
+
 export async function decideSuggestionAction(suggestionId: string, accept: boolean) {
   return handlers().decideSuggestion(suggestionId, accept);
 }

@@ -6,6 +6,7 @@ import {
   decideAllSuggestionsAction,
   decideSuggestionAction,
   deleteChatAction,
+  renameChatAction,
   noteCardsAction,
   undoTurnAction,
 } from "@/app/assistant/actions";
@@ -130,6 +131,7 @@ const serverEnv: AppEnv = {
     chatView: chatViewAction,
     undoTurn: undoTurnAction,
     deleteChat: deleteChatAction,
+    renameChat: renameChatAction,
     decideSuggestion: decideSuggestionAction,
     decideAllSuggestions: decideAllSuggestionsAction,
     noteCards: noteCardsAction,

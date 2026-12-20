@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { decideAllSuggestions, decideSuggestion, deleteChat, getChatView, undoTurn, type ChatView } from "@/lib/data/assistant";
+import { decideAllSuggestions, decideSuggestion, deleteChat, getChatView, setChatTitle, undoTurn, type ChatView } from "@/lib/data/assistant";
 import { NotFoundError, getNoteCards, type NoteCard } from "@/lib/data/notes";
 import type { ActionContext } from "./context";
 
@@ -40,6 +40,20 @@ export function assistantHandlers({ db, getUser, revalidate }: ActionContext) {
       if (!user || !z.uuid().safeParse(chatId).success) return false;
       try {
         await deleteChat(db, { userId: user.id, chatId });
+        revalidate("/assistant");
+        return true;
+      } catch (error) {
+        if (error instanceof NotFoundError) return false;
+        throw error;
+      }
+    },
+
+    /** Renames one of the User's Chats (trimmed, at most 80 characters; empty clears the name). */
+    async renameChat(chatId: string, title: string): Promise<boolean> {
+      const user = await getUser();
+      if (!user || !z.uuid().safeParse(chatId).success || !z.string().max(200).safeParse(title).success) return false;
+      try {
+        await setChatTitle(db, { userId: user.id, chatId, title });
         revalidate("/assistant");
         return true;
       } catch (error) {

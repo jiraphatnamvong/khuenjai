@@ -5,12 +5,12 @@ import { useId, useState, useTransition } from "react";
 import { useAppEnv } from "@/components/AppEnv";
 import { Icon } from "@/components/Icon";
 import { LineBadge } from "@/components/LineBadge";
+import { OptionsMenu } from "@/components/OptionsMenu";
 import { DECK_NAME_SEPARATOR, formatTerm } from "@/lib/core";
 import type { BrowseDeck, BrowseTag } from "@/lib/data/browse";
 import { deckLine } from "@/lib/deck-lines";
 import type { BrowseError } from "./actions";
 import { Dialog } from "./Dialog";
-import { OptionsMenu } from "./OptionsMenu";
 import s from "./browse.module.css";
 
 export type Notice = { kind: "done" | "error"; text: string };
