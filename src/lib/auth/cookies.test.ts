@@ -10,8 +10,10 @@ describe("safeReturnPath", () => {
     expect(safeReturnPath("/")).toBe("/");
   });
 
-  it("returns the path as parsed, so what was checked is what is used", () => {
-    expect(safeReturnPath("/share/../admin")).toBe("/admin");
+  it("refuses dot segments, and returns the path as parsed", () => {
+    expect(safeReturnPath("/share/../admin")).toBe("/decks");
+    expect(safeReturnPath("/notes/a.b")).toBe("/notes/a.b");
+    expect(safeReturnPath("/browse?q=../x")).toBe("/browse?q=../x");
     expect(safeReturnPath("/browse?q=ภาษา")).toBe("/browse?q=%E0%B8%A0%E0%B8%B2%E0%B8%A9%E0%B8%B2");
   });
 
@@ -24,6 +26,12 @@ describe("safeReturnPath", () => {
       "/\t/evil.example",
       "/\n/evil.example",
       "javascript:alert(1)",
+      // Dot segments that a parser turns into "//evil.example".
+      "/..//evil.example",
+      "/a/..//evil.example",
+      "/.//evil.example",
+      "/%2e%2e//evil.example",
+      "/%2E//evil.example",
       "evil",
       "",
     ];

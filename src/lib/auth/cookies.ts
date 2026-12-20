@@ -23,20 +23,24 @@ const CHECK_ORIGIN = "http://khuenjai.invalid";
  * - anything that is not a path ("https://…", "evil"), or that a browser reads
  *   as another site ("//evil", "/\\evil");
  * - control characters, which browsers drop ("/\t/evil" becomes "//evil");
+ * - "." and ".." path segments, also written %2e: the parser folds them away,
+ *   so "/..//evil" would come out as "//evil";
  * - the sign-in pages themselves and /api, which are never a place to land.
- * What is returned is the path as the URL parser reads it ("/a/../b" is "/b").
+ * What is returned is the path as the URL parser reads it, checked once more.
  */
 export function safeReturnPath(value: unknown, fallback = "/decks"): Route {
   const otherwise = fallback as Route;
   if (typeof value !== "string" || value.length > 2000) return otherwise;
   if (!value.startsWith("/") || value.startsWith("//") || /[\\\u0000-\u001f\u007f]/.test(value)) return otherwise;
+  const path = value.split(/[?#]/, 1)[0];
+  if (/(^|\/)(\.|%2e){1,2}(\/|$)/i.test(path)) return otherwise;
   let url: URL;
   try {
     url = new URL(value, CHECK_ORIGIN);
   } catch {
     return otherwise;
   }
-  if (url.origin !== CHECK_ORIGIN) return otherwise;
+  if (url.origin !== CHECK_ORIGIN || url.pathname.startsWith("//")) return otherwise;
   if (/^\/(sign-in|sign-out|auth|api)(\/|$)/.test(url.pathname)) return otherwise;
   return (url.pathname + url.search + url.hash) as Route;
 }

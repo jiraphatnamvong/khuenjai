@@ -278,7 +278,7 @@ async function main() {
 
     await shoot("assistant", desktop, "en", "/assistant", text("Lecture 7"));
     await shoot("home", desktop, "en", "/decks", text("IELTS Vocabulary"));
-    await shoot("study", desktop, "en", `/study/${vocabDeckId}`, async (page) => {
+    await shoot("study", desktop, "en", `/decks/${vocabDeckId}/study`, async (page) => {
       await page.getByRole("button", { name: "Show answer" }).click();
       await page.getByText(/[\u0E00-\u0E7F]/).first().waitFor(); // the Thai meaning
     });

@@ -33,6 +33,11 @@ export async function proxy(request: NextRequest) {
 
   // Refreshes the token if it has expired, and says whether there is a session.
   const { data } = await supabase.auth.getClaims();
+  // Only page loads are sent on. A Server Action is a POST to the page's own
+  // path: redirected, it would fail as "unexpected response" instead of
+  // answering "signed out" itself, as every action does.
+  const pageLoad = (request.method === "GET" || request.method === "HEAD") && !request.headers.has("next-action");
+  if (!pageLoad) return response;
   const target = proxyRedirect({
     pathname: request.nextUrl.pathname,
     search: request.nextUrl.search,

@@ -55,7 +55,7 @@ The rule behind every choice: one language (TypeScript), one app (a monolith), o
 
 `/` is the public homepage; the signed-in app starts at `/decks` (Anki's name for that screen). Full map and reasons: `docs/routing-plan.md`.
 
-- `src/proxy.ts` refreshes the session, then (`src/lib/auth/proxy-rules.ts`) sends a signed-in person at `/` to `/decks` and a signed-out one at a private page to `/sign-in?next=<page>`, both as 307s. `/?home` skips the first. Pages still check the User themselves.
+- `src/proxy.ts` refreshes the session, then (`src/lib/auth/proxy-rules.ts`) sends a signed-in person at `/` to `/decks` and a signed-out one at a private page to `/sign-in?next=<page>`, both as 307s, for page loads only (never a Server Action's POST). `/?home` skips the first. Pages still check the User themselves.
 - Study is `/decks/<id>/study` and a Chat is `/assistant/<id>`; old addresses get 308s (`next.config.ts`, and `permanentRedirect` for `?chat=`). Share Links, Invite Links, `/auth/callback` and `/media/<name>` never move.
 - Every in-app path is built by `src/lib/paths.ts`, shared with the demo (`/demo/...`). `typedRoutes` is on.
 - Only `/` and `/demo` may be indexed (`robots.ts`, `sitemap.ts`; the root layout's default is noindex).
