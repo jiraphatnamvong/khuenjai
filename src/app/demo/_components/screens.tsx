@@ -1,15 +1,16 @@
 "use client";
 
+import type { Route } from "next";
 import { useTranslations } from "next-intl";
 import { AddShortcut } from "@/app/AddShortcut";
 import { AssistantPanel } from "@/app/assistant/AssistantPanel";
 import { ChatRail } from "@/app/assistant/ChatRail";
 import { turnNoteIds } from "@/app/assistant/turn-notes";
 import { BrowseView } from "@/app/browse/BrowseView";
-import { HomeContent } from "@/app/home/HomeContent";
-import { toHomeDecks } from "@/app/home/home-decks";
-import { StudyButton } from "@/app/home/StudyButton";
-import type { HomeSigns } from "@/app/home/types";
+import { HomeContent } from "@/app/decks/HomeContent";
+import { toHomeDecks } from "@/app/decks/home-decks";
+import { StudyButton } from "@/app/decks/StudyButton";
+import type { HomeSigns } from "@/app/decks/types";
 import { NoteEditor } from "@/app/notes/NoteEditor";
 import { cardStatuses } from "@/app/notes/note-page";
 import { StudySession, type StudySigns } from "@/app/study/StudySession";
@@ -136,7 +137,7 @@ export function DemoBrowse({ heading, q, sort, n }: { heading: React.ReactNode; 
   );
 }
 
-/** The Chat ?chat= names, the latest one, or none for "new" (as the app's Assistant page decides). */
+/** The Chat the path names, the latest one, or none for "new" (as the app's Assistant page decides). */
 async function openChat({ db, user }: DemoDb, requested: string | undefined): Promise<ChatView | null> {
   const load = async (chatId: string | undefined) =>
     chatId ? orMissing(getChatView(db, { userId: user.id, chatId })).then((c) => (c === MISSING ? null : c)) : null;
@@ -214,7 +215,7 @@ export function DemoNewNote() {
   );
 }
 
-export function DemoEditNote({ noteId, returnTo }: { noteId: string; returnTo: string }) {
+export function DemoEditNote({ noteId, returnTo }: { noteId: string; returnTo: Route }) {
   const t = useTranslations("note");
   const query = useDemoQuery(
     async ({ db, user }) => {

@@ -60,7 +60,7 @@ export function studyHandlers({ db, getUser, revalidate }: ActionContext) {
           rating: rating as Rating,
           durationMs: durationMs === null ? null : Math.min(durationMs, MAX_DURATION_MS),
         });
-        revalidate("/");
+        revalidate("/decks");
         return {
           ok: true,
           queue: await getStudyQueue(db, { userId: user.id, timeZone: user.timeZone, now, deckId }),
@@ -81,7 +81,7 @@ export function studyHandlers({ db, getUser, revalidate }: ActionContext) {
       if (!parsed.success) return { ok: false, error: "failed" };
       try {
         await undoReview(db, { userId: user.id, reviewLogId: parsed.data.reviewLogId });
-        revalidate("/");
+        revalidate("/decks");
         return {
           ok: true,
           queue: await getStudyQueue(db, {

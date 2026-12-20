@@ -26,7 +26,7 @@ export function assistantHandlers({ db, getUser, revalidate }: ActionContext) {
       if (!user || !z.uuid().safeParse(turnId).success) return null;
       try {
         const result = await undoTurn(db, { userId: user.id, turnId });
-        revalidate("/");
+        revalidate("/decks");
         return result;
       } catch (error) {
         if (error instanceof NotFoundError) return null;
@@ -54,7 +54,7 @@ export function assistantHandlers({ db, getUser, revalidate }: ActionContext) {
       if (!user || !z.uuid().safeParse(suggestionId).success) return null;
       try {
         const result = await decideSuggestion(db, { userId: user.id, suggestionId, accept });
-        revalidate("/");
+        revalidate("/decks");
         return result;
       } catch (error) {
         if (error instanceof NotFoundError) return null;

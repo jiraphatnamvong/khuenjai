@@ -24,7 +24,7 @@ export async function SharedDeckView({
         <section className={s.panel}>
           <h1 className={s.title}>{t("offTitle")}</h1>
           <p className={s.text}>{t("offMsg")}</p>
-          <Link href="/" className={s.ghost}>
+          <Link href="/decks" className={s.ghost}>
             {t("home")}
           </Link>
         </section>

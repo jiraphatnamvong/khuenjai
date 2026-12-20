@@ -1,16 +1,6 @@
 import { CardState, studyDay } from "@/lib/core";
 import type { CardStatus } from "./NoteEditor";
 
-/**
- * Only our own relative paths, so ?from= can't send anyone to another site.
- * Browsers drop tabs and newlines from URLs ("/\t/evil.com" becomes
- * "//evil.com"), so any control character is refused too.
- */
-export function safeReturnTo(from: string | string[] | undefined, fallback = "/"): string {
-  if (typeof from !== "string" || !from.startsWith("/") || from.startsWith("//") || from.startsWith("/\\")) return fallback;
-  return /[\u0000-\u001f\u007f]/.test(from) ? fallback : from;
-}
-
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 type StatusText = {

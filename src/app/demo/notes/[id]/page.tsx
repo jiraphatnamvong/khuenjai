@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { NoteTopBar } from "@/app/notes/NoteTopBar";
-import { safeReturnTo } from "@/app/notes/note-page";
+import { safeReturnPath } from "@/lib/auth/cookies";
 import s from "@/app/notes/notes.module.css";
 import { getSignTranslations } from "@/lib/i18n/sign";
 import { DemoEditNote } from "../../_components/screens";
@@ -16,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function DemoEditNotePage({ params, searchParams }: PageProps<"/demo/notes/[id]">) {
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
-  const from = safeReturnTo((await searchParams).from, "/demo");
+  const from = safeReturnPath((await searchParams).from, "/demo");
   // Close stays inside the demo.
   const returnTo = from === "/demo" || from.startsWith("/demo/") || from.startsWith("/demo?") ? from : "/demo";
   const t = await getTranslations("note");

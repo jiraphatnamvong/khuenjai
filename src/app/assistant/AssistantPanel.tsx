@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 import { Fragment, useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { Emblem } from "@/components/Emblem";
@@ -11,6 +11,7 @@ import type { AssistantEvent } from "@/lib/assistant/run-turn";
 import type { ChatView } from "@/lib/data/assistant";
 import type { NoteCard } from "@/lib/data/notes";
 import { useAppEnv } from "@/components/AppEnv";
+import { chatFromPath } from "@/lib/paths";
 import { prepareSource, sourceKind } from "./attach";
 import { CardsPane } from "./CardsPane";
 import { ChangesLine, SuggestionRow } from "./ChangesLine";
@@ -216,6 +217,14 @@ export function AssistantPanel({
     },
     [router, assistant]
   );
+
+  // New Chat and a first message change the URL without a navigation, so the
+  // router still holds the page it last rendered. A link back to that page's
+  // Chat is then no navigation at all: open the Chat the URL names here.
+  const inPath = chatFromPath(usePathname(), paths.base);
+  useEffect(() => {
+    if (typeof inPath === "string" && inPath !== "new" && inPath !== chat?.id && !stream.current) void reload(inPath, false);
+  }, [inPath, chat?.id, reload]);
 
   const showCards = (turnId: string) => {
     setFocusTurn({ id: turnId, at: Date.now() });

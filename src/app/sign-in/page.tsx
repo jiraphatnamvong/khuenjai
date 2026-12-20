@@ -1,7 +1,9 @@
+import type { Route } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Emblem } from "@/components/Emblem";
 import { Sign } from "@/components/Sign";
+import { safeReturnPath } from "@/lib/auth/cookies";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getSignTranslations } from "@/lib/i18n/sign";
 import { sendMagicLink, signInWithGoogle } from "./actions";
@@ -19,11 +21,12 @@ const ERRORS = [
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
+/** ?next= is where to go after signing in: set by the proxy for a private page, or by a Share Link. */
 export default async function SignInPage({ searchParams }: { searchParams: SearchParams }) {
-  if (await getCurrentUser()) redirect("/");
-
   const params = await searchParams;
   const one = (k: string) => (typeof params[k] === "string" ? (params[k] as string) : undefined);
+  const next = safeReturnPath(one("next"), "");
+  if (await getCurrentUser()) redirect((next || "/decks") as Route);
   const error = ERRORS.find((e) => e === one("error"));
   const sent = one("sent");
 
@@ -60,6 +63,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Searc
         ) : (
           <>
             <form action={signInWithGoogle}>
+              {next && <input type="hidden" name="next" value={next} />}
               <button type="submit" className={s.primary}>
                 {t("google")}
               </button>
@@ -70,6 +74,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Searc
             </p>
 
             <form action={sendMagicLink} className={s.emailForm}>
+              {next && <input type="hidden" name="next" value={next} />}
               <label className={s.field}>
                 <span>{t("emailLabel")}</span>
                 <input type="email" name="email" required autoComplete="email" inputMode="email" />

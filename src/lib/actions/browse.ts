@@ -65,7 +65,7 @@ export function browseHandlers({ db, getUser, revalidate }: ActionContext) {
     try {
       const result = await change(user.id, parsed.data);
       revalidate("/browse");
-      revalidate("/");
+      revalidate("/decks");
       return { ok: true, ...result };
     } catch (error) {
       return failure(error);

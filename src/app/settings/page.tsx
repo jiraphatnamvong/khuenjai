@@ -38,6 +38,15 @@ export default async function SettingsPage() {
           </div>
         </section>
 
+        {/* The homepage, which "/" skips once signed in (docs/routing-plan.md, decision 2). */}
+        <Link href="/?home" className={s.adminLink}>
+          <span>
+            <b>{t("about")}</b>
+            <small>{t("aboutHelp")}</small>
+          </span>
+          <Icon name="arrow" size={20} />
+        </Link>
+
         {user.role === "admin" && (
           <Link href="/admin" className={s.adminLink}>
             <span>

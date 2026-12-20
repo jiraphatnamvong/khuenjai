@@ -23,7 +23,7 @@ export default async function AddNotePage() {
 
   return (
     <main className={s.page}>
-      <NoteTopBar title={sign("addTitle")} closeHref="/" closeLabel={t("close")} />
+      <NoteTopBar title={sign("addTitle")} closeHref="/decks" closeLabel={t("close")} />
       <NoteEditor
         mode={{ kind: "add" }}
         decks={decks}

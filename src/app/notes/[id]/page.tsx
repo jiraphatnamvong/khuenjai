@@ -9,7 +9,8 @@ import { NotFoundError, getNoteForEdit, listDeckNames, listTagNames } from "@/li
 import { getSignTranslations } from "@/lib/i18n/sign";
 import { NoteEditor } from "../NoteEditor";
 import { NoteTopBar } from "../NoteTopBar";
-import { cardStatuses, safeReturnTo } from "../note-page";
+import { safeReturnPath } from "@/lib/auth/cookies";
+import { cardStatuses } from "../note-page";
 import s from "../notes.module.css";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -21,7 +22,7 @@ export default async function EditNotePage({ params, searchParams }: PageProps<"
   const user = await requireUser();
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
-  const returnTo = safeReturnTo((await searchParams).from);
+  const returnTo = safeReturnPath((await searchParams).from);
 
   const db = getDb();
   let note, decks, tagNames;

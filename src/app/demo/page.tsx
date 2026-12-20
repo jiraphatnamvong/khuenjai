@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { AppShell } from "@/components/shell/AppShell";
-import { getHomeSigns } from "@/app/home/HomeView";
+import { getHomeSigns } from "@/app/decks/HomeView";
 import { DemoHome, DemoHomeDock } from "./_components/screens";
 import { demoShell } from "./_components/shell";
 

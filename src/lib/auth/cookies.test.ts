@@ -2,12 +2,42 @@ import { describe, expect, it } from "vitest";
 import { isSessionCookie, safeReturnPath } from "./cookies";
 
 describe("safeReturnPath", () => {
-  it("returns only to a Share Link path, else Home", () => {
+  it("keeps our own paths, with their query", () => {
     expect(safeReturnPath("/share/abcdefghijklmnopqrstuvwx")).toBe("/share/abcdefghijklmnopqrstuvwx");
-    expect(safeReturnPath("//evil.example/share/abcdefghijklmnop")).toBe("/");
-    expect(safeReturnPath("https://evil.example")).toBe("/");
-    expect(safeReturnPath("/share/../admin")).toBe("/");
-    expect(safeReturnPath(undefined)).toBe("/");
+    expect(safeReturnPath("/decks/0b8e0d52-6f7c-4d0e-9a35-0f5f3f1b9c11/study")).toBe("/decks/0b8e0d52-6f7c-4d0e-9a35-0f5f3f1b9c11/study");
+    expect(safeReturnPath("/browse?q=deck%3AEnglish")).toBe("/browse?q=deck%3AEnglish");
+    expect(safeReturnPath("/demo/browse", "/demo")).toBe("/demo/browse");
+    expect(safeReturnPath("/")).toBe("/");
+  });
+
+  it("returns the path as parsed, so what was checked is what is used", () => {
+    expect(safeReturnPath("/share/../admin")).toBe("/admin");
+    expect(safeReturnPath("/browse?q=ภาษา")).toBe("/browse?q=%E0%B8%A0%E0%B8%B2%E0%B8%A9%E0%B8%B2");
+  });
+
+  it("refuses anything that could leave the site", () => {
+    const outside = [
+      "https://evil.example",
+      "//evil.example",
+      "/\\evil.example",
+      "/a\\b",
+      "/\t/evil.example",
+      "/\n/evil.example",
+      "javascript:alert(1)",
+      "evil",
+      "",
+    ];
+    for (const value of outside) expect(safeReturnPath(value)).toBe("/decks");
+    expect(safeReturnPath(["/a", "/b"])).toBe("/decks");
+    expect(safeReturnPath(undefined, "/demo")).toBe("/demo");
+    expect(safeReturnPath("/" + "a".repeat(2001))).toBe("/decks");
+  });
+
+  it("never lands on the sign-in pages or the API", () => {
+    for (const value of ["/sign-in", "/sign-in?next=/decks", "/sign-out", "/auth/callback", "/api/assistant"]) {
+      expect(safeReturnPath(value, "")).toBe("");
+    }
+    expect(safeReturnPath("/sign-inside")).toBe("/sign-inside");
   });
 });
 

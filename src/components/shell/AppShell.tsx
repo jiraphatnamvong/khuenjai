@@ -1,3 +1,4 @@
+import type { Route } from "next";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Emblem } from "@/components/Emblem";
@@ -12,14 +13,14 @@ import s from "./AppShell.module.css";
 export type Section = "home" | "browse" | "assistant" | "settings";
 
 /** An entry without an href shows as a sign that is not open yet ("Coming soon"). */
-const nav = (paths: AppPaths): { key: Section; icon: IconName; href?: string }[] => [
+const nav = (paths: AppPaths): { key: Section; icon: IconName; href?: Route }[] => [
   { key: "home", icon: "home", href: paths.home() },
   { key: "browse", icon: "browse", href: paths.browse() },
   { key: "assistant", icon: "assistant", href: paths.assistant() },
   { key: "settings", icon: "settings", href: paths.settings() },
 ];
 
-function Brand({ href }: { href: string }) {
+function Brand({ href }: { href: Route }) {
   return (
     <Link href={href} className={s.brand}>
       <Emblem size={30} />

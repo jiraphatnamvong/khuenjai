@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAppEnv } from "@/components/AppEnv";
@@ -13,7 +13,7 @@ import { Sign } from "@/components/Sign";
 import { CardState, DECK_NAME_SEPARATOR, Rating, renderCard, type FieldName, type NoteType } from "@/lib/core";
 import { deckLine } from "@/lib/deck-lines";
 import type { StudyCard } from "@/lib/data/study";
-import { StudyButton } from "../home/StudyButton";
+import { StudyButton } from "@/app/decks/StudyButton";
 import type { ArriveInfo, EditableNote, QueueResult } from "./actions";
 import { EditPanel } from "./EditPanel";
 import s from "./study.module.css";
@@ -71,6 +71,8 @@ export function StudySession({
   const t = useTranslations("study");
   const tn = useTranslations("note");
   const router = useRouter();
+  // After signing in again, come back to this Study Session.
+  const pathname = usePathname();
   const { study, paths } = useAppEnv();
   const formatInterval = useInterval();
 
@@ -429,7 +431,7 @@ export function StudySession({
         <p className={s.error} role="alert">
           {error === "signed-out" ? (
             <>
-              {t("signedOut")} <Link href={paths.signIn()}>{t("signIn")}</Link>
+              {t("signedOut")} <Link href={paths.signIn(pathname)}>{t("signIn")}</Link>
             </>
           ) : (
             t(error === "cannot-undo" ? "cannotUndo" : "failed")
