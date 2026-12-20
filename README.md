@@ -4,6 +4,8 @@ Anki-style spaced-repetition flashcards with an AI Assistant that writes the car
 
 **Live:** https://khuenjai.vercel.app (sign-in needs an Invite Link)
 
+**Latest release:** [v1.0.0](CHANGELOG.md)
+
 **Try it without an account:** https://khuenjai.vercel.app/demo (the real screens on sample cards in your browser; nothing is saved)
 
 ![The Assistant: a request with a PDF attached, its reply, the 5 cards it made, Undo, and a delete it only suggested](docs/screenshots/assistant.png)
@@ -18,7 +20,7 @@ Anki-style spaced-repetition flashcards with an AI Assistant that writes the car
 
 ## Features
 
-- **AI Assistant (Claude API):** turns a topic, a PDF or a photo into cards, and reorganises Decks and Tags, through 10 tools. Each request can be undone in one step. It can only *suggest* a delete, which you approve or keep.
+- **AI Assistant (Claude API):** turns a topic, a PDF or a photo into cards, and reorganises or deletes Notes, Decks and Tags, through 10 tools. Each request can be undone in one step, deleted cards and their review history included. A whole Deck, or a delete in a Chat that had a file attached, waits for your OK. Chats can be renamed or deleted from the sidebar.
 - **Study with FSRS:** `ts-fsrs` schedules every card. Again / Hard / Good / Easy show the next interval, the last review can be undone, and cards you keep failing get a `leech` tag.
 - **Note Types:** Basic, Basic with a reversed card, and Vocabulary (word, pronunciation, Thai and English meaning, example, and an optional production card).
 - **Browse:** search with `deck:`, `tag:` and `is:due`; move, tag, suspend and delete notes in bulk.
