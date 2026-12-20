@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Db } from "@/db";
-import { assistantChanges, cards, decks, notes, suggestions, tags, users } from "@/db/schema";
+import { assistantChanges, cards, decks, media, noteMedia, notes, reviewLogs, shareLinks, suggestions, tags, users } from "@/db/schema";
 import { createTestDb } from "@/db/test-db";
 import { CardState, Rating, createScheduler } from "@/lib/core";
 import {
@@ -13,6 +13,7 @@ import {
   assertOpenTurn,
   assistantCreateNotes,
   assistantDeckTree,
+  assistantDelete,
   assistantEditNotes,
   assistantGetNotes,
   assistantMoveNotes,
@@ -22,6 +23,7 @@ import {
   assistantTagNotes,
   claimUsage,
   createChat,
+  decideAllSuggestions,
   decideSuggestion,
   finishOpenTurn,
   finishTurn,
@@ -38,6 +40,7 @@ import {
 } from "./assistant";
 import { createDeckPath, getDeckTree, setDeckOptions } from "./decks";
 import { NotFoundError, createNote, getNoteForEdit, listDeckNames, listTagNames, updateNote } from "./notes";
+import { shareDeck } from "./share";
 import { recordReview } from "./study";
 
 const timeZone = "Asia/Bangkok";
@@ -665,6 +668,17 @@ describe("Suggestions", () => {
     expect(await db.select().from(notes)).toHaveLength(0);
   });
 
+  it("still deletes a Deck whose Notes were deleted after it was suggested", async () => {
+    const deck = await createDeckPath(db, ploy, "Old");
+    const { note } = await createNote(db, { userId: ploy, deckId: deck.id, noteType: "basic", fields: { front: "a", back: "x" }, now });
+    const { turnId } = await newTurn();
+    await assistantDelete(db, { userId: ploy, turnId, items: [{ kind: "deck", target: "Old" }] });
+    await assistantDelete(db, { userId: ploy, turnId, items: [{ kind: "note", target: note.id }] });
+    expect(await decideAllSuggestions(db, { userId: ploy, turnId, accept: true })).toEqual({ accepted: 1, rejected: 0, out_of_date: 0 });
+    expect(await undoTurn(db, { userId: ploy, turnId, now: later })).toEqual({ undone: 2, skipped: [] });
+    expect(await noteRow(note.id)).toBeDefined();
+  });
+
   it("rejects the turn's pending Suggestions on Undo", async () => {
     const deck = await createDeckPath(db, ploy, "D");
     const { note } = await createNote(db, { userId: ploy, deckId: deck.id, noteType: "basic", fields: { front: "a", back: "b" }, now });
@@ -673,6 +687,197 @@ describe("Suggestions", () => {
     expect((await getChatView(db, { userId: ploy, chatId })).turns[0].canUndo).toBe(false);
     expect(await undoTurn(db, { userId: ploy, turnId })).toEqual({ undone: 0, skipped: [] });
     expect((await getChatView(db, { userId: ploy, chatId })).turns[0].suggestions[0].status).toBe("rejected");
+  });
+});
+
+describe("assistantDelete", () => {
+  it("deletes Notes at once, and Undo brings them back with Cards, Review Log, Tags and images", async () => {
+    const deck = await createDeckPath(db, ploy, "English::TOEIC");
+    const { note: invoice } = await createNote(db, {
+      userId: ploy,
+      deckId: deck.id,
+      noteType: "basic_reversed",
+      fields: { front: "invoice", back: "ใบแจ้งหนี้" },
+      tags: ["toeic", "b1"],
+      now,
+    });
+    const { note: keep } = await createNote(db, { userId: ploy, deckId: deck.id, noteType: "basic", fields: { front: "keep", back: "x" }, tags: ["toeic"], now });
+    const [card] = await db.select().from(cards).where(eq(cards.noteId, invoice.id)).orderBy(cards.ord);
+    await recordReview(db, { userId: ploy, now, cardId: card.id, rating: Rating.Good, scheduler });
+    const [image] = await db
+      .insert(media)
+      .values({ userId: ploy, sha256: "abc", fileName: "a.png", mimeType: "image/png", size: 1, storagePath: "p/a.png" })
+      .returning();
+    await db.insert(noteMedia).values({ noteId: invoice.id, mediaId: image.id });
+    const cardsBefore = await db.select().from(cards).where(eq(cards.noteId, invoice.id)).orderBy(cards.ord);
+    const logsBefore = await db.select().from(reviewLogs);
+    const noteBefore = await noteRow(invoice.id);
+
+    const { chatId, turnId } = await newTurn(ploy, "Delete invoice word.");
+    const result = await assistantDelete(db, {
+      userId: ploy,
+      turnId,
+      items: [
+        { kind: "note", target: invoice.id },
+        { kind: "note", target: "00000000-0000-4000-8000-0000000000ff" },
+        { kind: "tag", target: "B1" },
+      ],
+      now: later,
+    });
+    expect(result).toEqual({
+      ok: [
+        { targetId: invoice.id, label: "invoice" },
+        { targetId: expect.any(String), label: "b1" },
+      ],
+      failed: [{ index: 1, error: "Note not found" }],
+    });
+    expect(await noteRow(invoice.id)).toBeUndefined();
+    expect(await db.select().from(reviewLogs)).toHaveLength(0);
+    expect(await listTagNames(db, ploy)).toEqual(["toeic"]);
+    const view = (await getChatView(db, { userId: ploy, chatId })).turns[0];
+    expect(view.changes.map((g) => g.kind)).toEqual(["delete_note", "delete_tag"]);
+    expect(view.canUndo).toBe(true);
+
+    expect(await undoTurn(db, { userId: ploy, turnId, now: later })).toEqual({ undone: 2, skipped: [] });
+    expect(await noteRow(invoice.id)).toEqual(noteBefore);
+    expect(await db.select().from(cards).where(eq(cards.noteId, invoice.id)).orderBy(cards.ord)).toEqual(cardsBefore);
+    expect(await db.select().from(reviewLogs)).toEqual(logsBefore);
+    expect((await getNoteForEdit(db, { userId: ploy, noteId: invoice.id })).tags.sort()).toEqual(["b1", "toeic"]);
+    expect(await db.select().from(noteMedia)).toEqual([{ noteId: invoice.id, mediaId: image.id }]);
+    expect((await noteRow(keep.id)).version).toBe(1);
+  });
+
+  it("brings a deleted Note back after an edit in the same request, but not into a Deck deleted by hand since", async () => {
+    const deck = await createDeckPath(db, ploy, "Temp");
+    const { note: a } = await createNote(db, { userId: ploy, deckId: deck.id, noteType: "basic", fields: { front: "a", back: "x" }, now });
+    const { turnId } = await newTurn();
+    await assistantEditNotes(db, { userId: ploy, turnId, edits: [{ noteId: a.id, fields: { back: "edited" } }], now });
+    await assistantDelete(db, { userId: ploy, turnId, items: [{ kind: "note", target: a.id }], now });
+    expect(await undoTurn(db, { userId: ploy, turnId, now: later })).toEqual({ undone: 2, skipped: [] });
+    expect((await noteRow(a.id)).fields).toEqual({ front: "a", back: "x" });
+
+    const { note: b } = await createNote(db, { userId: ploy, deckId: deck.id, noteType: "basic", fields: { front: "b", back: "x" }, now });
+    const second = await newTurn();
+    await assistantDelete(db, { userId: ploy, turnId: second.turnId, items: [{ kind: "note", target: b.id }], now });
+    await db.delete(decks).where(eq(decks.id, deck.id));
+    expect(await undoTurn(db, { userId: ploy, turnId: second.turnId, now: later })).toEqual({
+      undone: 0,
+      skipped: [{ label: "b", reason: "gone" }],
+    });
+  });
+
+  it("only asks for a whole Deck, and for anything in a Chat that has had a Source attached", async () => {
+    const deck = await createDeckPath(db, ploy, "Scratch");
+    const { note } = await createNote(db, { userId: ploy, deckId: deck.id, noteType: "basic", fields: { front: "s", back: "x" }, tags: ["t"], now });
+    const plain = await newTurn();
+    const asked = await assistantDelete(db, { userId: ploy, turnId: plain.turnId, items: [{ kind: "deck", target: "scratch", reason: "empty soon" }] });
+    expect(asked.ok).toEqual([{ targetId: deck.id, label: "Scratch (1 Note)", asked: true }]);
+
+    const chat = await createChat(db, { userId: ploy, now });
+    const { turnId } = await startTurn(db, {
+      userId: ploy,
+      chatId: chat.id,
+      text: "make cards from this",
+      source: { kind: "pdf", name: "list.pdf", pages: 2 },
+      now,
+    });
+    const fromFile = await assistantDelete(db, {
+      userId: ploy,
+      turnId,
+      items: [
+        { kind: "note", target: note.id },
+        { kind: "tag", target: "t" },
+      ],
+    });
+    expect(fromFile.ok.every((x) => x.asked)).toBe(true);
+    expect(await noteRow(note.id)).toBeDefined();
+    expect(await listTagNames(db, ploy)).toEqual(["t"]);
+
+    // The next request of that Chat, with no file of its own ("ok, go ahead"), still only asks.
+    await finishTurn(db, { userId: ploy, turnId, status: "done" });
+    const next = await startTurn(db, { userId: ploy, chatId: chat.id, text: "ok, go ahead", now: later });
+    const later1 = await assistantDelete(db, { userId: ploy, turnId: next.turnId, items: [{ kind: "note", target: note.id }] });
+    expect(later1.ok[0].asked).toBe(true);
+    expect(await noteRow(note.id)).toBeDefined();
+  });
+
+  it("asks for Notes past the first 200 in one request", async () => {
+    const { turnId } = await newTurn();
+    const made = await assistantCreateNotes(db, {
+      userId: ploy,
+      turnId,
+      notes: Array.from({ length: 201 }, (_, i) => ({ deck: "Many", noteType: "basic" as const, fields: { front: `n${i}`, back: "x" } })),
+      now,
+    });
+    const del = await newTurn();
+    const result = await assistantDelete(db, {
+      userId: ploy,
+      turnId: del.turnId,
+      items: made.ok.map((n) => ({ kind: "note" as const, target: n.targetId })),
+    });
+    expect(result.ok.filter((x) => !x.asked)).toHaveLength(200);
+    expect(result.ok.filter((x) => x.asked)).toHaveLength(1);
+  });
+
+  it("skips undoing a Deck delete when a Deck with that name in another case was made since", async () => {
+    await createDeckPath(db, ploy, "TOEIC");
+    const { turnId } = await newTurn();
+    await suggestDeletes(db, { userId: ploy, turnId, items: [{ kind: "deck", target: "TOEIC" }] });
+    await decideAllSuggestions(db, { userId: ploy, turnId, accept: true });
+    await createDeckPath(db, ploy, "toeic");
+    expect(await undoTurn(db, { userId: ploy, turnId, now: later })).toEqual({
+      undone: 0,
+      skipped: [{ label: "TOEIC (0 Notes)", reason: "name_taken" }],
+    });
+    expect((await listDeckNames(db, ploy)).map((d) => d.fullName)).toEqual(["toeic"]);
+  });
+
+  it("Delete all decides every pending Suggestion, and the request's Undo brings back a deleted Deck with its Notes", async () => {
+    const sub = await createDeckPath(db, ploy, "Old::Sub");
+    const old = (await db.select().from(decks).where(eq(decks.name, "Old")))[0];
+    const { note } = await createNote(db, { userId: ploy, deckId: sub.id, noteType: "basic", fields: { front: "n", back: "x" }, now });
+    const [card] = await db.select().from(cards).where(eq(cards.noteId, note.id));
+    await recordReview(db, { userId: ploy, now, cardId: card.id, rating: Rating.Again, scheduler });
+    const token = await shareDeck(db, { userId: ploy, deckId: old.id });
+    const decksBefore = await db.select().from(decks);
+
+    const { turnId } = await newTurn();
+    await suggestDeletes(db, {
+      userId: ploy,
+      turnId,
+      items: [
+        { kind: "deck", target: "Old" },
+        // Goes with its Deck first, so by its turn it is simply done.
+        { kind: "note", target: note.id },
+      ],
+    });
+    await expect(decideAllSuggestions(db, { userId: other, turnId, accept: true })).rejects.toThrow(NotFoundError);
+    expect(await decideAllSuggestions(db, { userId: ploy, turnId, accept: true })).toEqual({ accepted: 2, rejected: 0, out_of_date: 0 });
+    expect(await db.select().from(decks)).toHaveLength(0);
+    expect(await db.select().from(reviewLogs)).toHaveLength(0);
+    // One change for the whole Deck, Notes included.
+    expect((await db.select().from(assistantChanges)).map((c) => [c.kind, c.label])).toEqual([["delete_deck", "Old (1 Note)"]]);
+
+    expect(await undoTurn(db, { userId: ploy, turnId, now: later })).toEqual({ undone: 1, skipped: [] });
+    expect((await db.select().from(decks)).sort((a, b) => a.name.localeCompare(b.name))).toEqual(
+      decksBefore.sort((a, b) => a.name.localeCompare(b.name))
+    );
+    expect(await noteRow(note.id)).toBeDefined();
+    expect(await db.select().from(reviewLogs)).toHaveLength(1);
+    expect((await db.select().from(shareLinks))[0].token).toBe(token);
+  });
+
+  it("Keep all rejects them, and Undo skips a deleted Tag whose name was taken since", async () => {
+    const deck = await createDeckPath(db, ploy, "D");
+    const { note } = await createNote(db, { userId: ploy, deckId: deck.id, noteType: "basic", fields: { front: "a", back: "x" }, tags: ["old"], now });
+    const first = await newTurn();
+    await suggestDeletes(db, { userId: ploy, turnId: first.turnId, items: [{ kind: "note", target: note.id }] });
+    expect(await decideAllSuggestions(db, { userId: ploy, turnId: first.turnId, accept: false })).toEqual({ accepted: 0, rejected: 1, out_of_date: 0 });
+
+    const { turnId } = await newTurn();
+    await assistantDelete(db, { userId: ploy, turnId, items: [{ kind: "tag", target: "old" }], now });
+    await updateNote(db, { userId: ploy, noteId: note.id, tags: ["OLD"], now: later });
+    expect(await undoTurn(db, { userId: ploy, turnId, now: later })).toEqual({ undone: 0, skipped: [{ label: "old", reason: "name_taken" }] });
   });
 });
 

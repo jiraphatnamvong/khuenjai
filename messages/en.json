@@ -275,7 +275,7 @@
     "ask": "Ask the Assistant…",
     "send": "Send",
     "introTitle": "What should the Assistant do?",
-    "introMsg": "It writes Notes and organizes your Decks right away, lists every change, and one Undo takes a request back. Deleting always asks you first.",
+    "introMsg": "It writes, organizes and deletes right away, lists every change, and one Undo takes a request back, deleted Cards and their history included. Deleting a whole Deck, or anything because of an attached file, asks you first.",
     "starter1": "Make 10 TOEIC adjectives in English::Adjectives",
     "starter2": "Fix my Leeches",
     "starter3": "Tag my English Notes by level",
@@ -291,8 +291,8 @@
       "tag_notes": "{count, plural, one {Tagging # Note…} other {Tagging # Notes…}}",
       "rename_deck": "Renaming a Deck…",
       "rename_tag": "Renaming a Tag…",
-      "suggest_delete": "Preparing Suggestions…",
-      "unknown": "Working…"
+      "unknown": "Working…",
+      "delete": "{count, plural, one {Deleting # item…} other {Deleting # items…}}"
     },
     "changes": "Changes",
     "changeCount": "{count, plural, one {# change} other {# changes}}",
@@ -303,7 +303,11 @@
       "tag_note": "{count, plural, one {Tagged # Note} other {Tagged # Notes}}",
       "create_deck": "{count, plural, one {Created # Deck} other {Created # Decks}}",
       "rename_deck": "{count, plural, one {Renamed # Deck} other {Renamed # Decks}}",
-      "rename_tag": "{count, plural, one {Renamed # Tag} other {Renamed # Tags}}"
+      "rename_tag": "{count, plural, one {Renamed # Tag} other {Renamed # Tags}}",
+      "delete_note": "{count, plural, one {Deleted # Note} other {Deleted # Notes}}",
+      "delete_deck": "{count, plural, one {Deleted # Deck} other {Deleted # Decks}}",
+      "delete_tag": "{count, plural, one {Deleted # Tag} other {Deleted # Tags}}",
+      "create_deck_named": "Created {name}"
     },
     "showItems": "Show the changes",
     "hideItems": "Hide the changes",
@@ -374,9 +378,15 @@
       "edit_note": "Edited",
       "move_note": "Moved",
       "tag_note": "Tagged",
-      "ask": "Delete?"
+      "ask": "Delete?",
+      "delete_note": "Deleted"
     },
-    "recentChats": "Recent Chats"
+    "recentChats": "Recent Chats",
+    "waiting": "{count, plural, one {# delete waits for your OK} other {# deletes wait for your OK}}",
+    "keepAll": "Keep all",
+    "deleteAll": "{count, plural, other {Delete all #}}",
+    "deleteChatLosesDeletes": "The Notes it made stay, but its Undo goes with it, so {count, plural, one {# deleted item} other {# deleted items}} can't be brought back.",
+    "deletedUndone": "Deleted, then undone"
   },
   "browse": {
     "title": "Browse",
@@ -543,7 +553,7 @@
         "title": "The Assistant writes the cards",
         "body": "Give it a topic, pasted text, a PDF or a photo. It creates the Notes and Decks itself, using Claude with tool use, and lists every change under its reply.",
         "p1": "One Undo takes back everything a request changed.",
-        "p2": "It never deletes on its own: deletes come as Suggestions you accept or reject.",
+        "p2": "Deletes come with the same Undo, review history included. A whole Deck, or a delete from an attached file, waits for your OK.",
         "p3": "Each User has a daily Usage Limit for it; studying never counts.",
         "strip": "Chat",
         "alt": "A Chat, close up: a request for cards from a 24-page lecture PDF, the Assistant's reply, “Added 5 Notes” with See cards and Undo, and a Suggestion to delete the old UDP Note with Keep and Delete buttons."

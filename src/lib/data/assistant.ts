@@ -1,11 +1,11 @@
 /**
  * Data for the Assistant (ADR 0006): Chats and their transcript, the Usage
  * Limit, the write tools that change Notes, Decks and Tags directly (each
- * change recorded for Undo), delete Suggestions, Undo, and the compact reads
+ * change recorded for Undo), deletes with their snapshots and Suggestions, Undo, and the compact reads
  * the model's read tools return. Every function takes the User's id from the
  * login session and scopes every query by it.
  */
-import { and, asc, count, desc, eq, inArray, isNull, ne, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNotNull, isNull, ne, sql, type SQL } from "drizzle-orm";
 import type { Db } from "@/db";
 import {
   assistantChanges,
@@ -16,9 +16,12 @@ import {
   chats,
   chatTurns,
   decks,
+  media,
+  noteMedia,
   notes,
   noteTags,
   reviewLogs,
+  shareLinks,
   suggestions,
   SUGGESTION_KINDS,
   SUGGESTION_STATUSES,
@@ -56,7 +59,11 @@ export type SuggestionKind = (typeof SUGGESTION_KINDS)[number];
 export type SuggestionStatus = (typeof SUGGESTION_STATUSES)[number];
 
 /** What a write tool did: the items it changed, and the ones it refused with a reason the model can act on. */
-export type WriteResult = { ok: { targetId: string; label: string }[]; failed: { index: number; error: string }[] };
+/** `asked`: became a Suggestion for the User to accept, not done yet. */
+export type WriteResult = {
+  ok: { targetId: string; label: string; asked?: true }[];
+  failed: { index: number; error: string }[];
+};
 
 /** The Assistant tried to write into a turn the User has already undone. */
 export class TurnUndoneError extends Error {}
@@ -431,8 +438,16 @@ export async function getChatView(db: Db, { userId, chatId }: { userId: string; 
     turnIds.length === 0
       ? [[], []]
       : await Promise.all([
+          // Not `before`: it holds whole deleted Notes and Decks, and the view never needs it.
           db
-            .select()
+            .select({
+              turnId: assistantChanges.turnId,
+              kind: assistantChanges.kind,
+              targetId: assistantChanges.targetId,
+              label: assistantChanges.label,
+              undoneAt: assistantChanges.undoneAt,
+              skippedReason: assistantChanges.skippedReason,
+            })
             .from(assistantChanges)
             .where(and(inArray(assistantChanges.turnId, turnIds), eq(assistantChanges.userId, userId)))
             .orderBy(asc(assistantChanges.seq)),
@@ -549,7 +564,7 @@ type ChangeRecord = {
   label: string;
   before: unknown;
   beforeVersion: number | null;
-  afterVersion: number;
+  afterVersion: number | null;
 };
 
 /** Records changes of one turn, numbering them in order. */
@@ -603,7 +618,12 @@ async function runWrite<T>(
   userId: string,
   turnId: string,
   items: readonly T[],
-  write: (sp: Db, item: T, record: Recorder) => Promise<{ targetId: string; label: string }>,
+  write: (
+    sp: Db,
+    item: T,
+    record: Recorder,
+    turn: typeof chatTurns.$inferSelect
+  ) => Promise<{ targetId: string; label: string; asked?: true }>,
   prepare?: (tx: Db, record: Recorder) => Promise<void>
 ): Promise<WriteResult> {
   return db.transaction(async (tx) => {
@@ -622,7 +642,7 @@ async function runWrite<T>(
     const result: WriteResult = { ok: [], failed: [] };
     for (const [index, item] of items.entries()) {
       try {
-        result.ok.push(await tx.transaction((sp) => write(sp, item, record)));
+        result.ok.push(await tx.transaction((sp) => write(sp, item, record, turn)));
       } catch (error) {
         const message = itemError(error);
         if (message === null) throw error;
@@ -924,115 +944,370 @@ export async function assistantRenameTag(
 }
 
 // ---------------------------------------------------------------------------
-// Suggestions
+// Deletes (ADR 0007)
 // ---------------------------------------------------------------------------
+
+/** A row as Postgres sees it (to_jsonb), so a restore puts back every column exactly. */
+type RowJson = Record<string, unknown>;
+
+/** What Undo needs to bring deleted Notes back: the Notes, their Cards and Review Log, Tags (by name) and images. */
+export type NotesSnapshot = {
+  notes: RowJson[];
+  cards: RowJson[];
+  reviewLogs: RowJson[];
+  tags: { noteId: string; name: string }[];
+  media: { noteId: string; mediaId: string }[];
+};
+
+type DeckSnapshot = { decks: RowJson[]; shareLinks: RowJson[]; notes: NotesSnapshot };
+type TagSnapshot = { name: string; noteVersions: Record<string, number> };
+
+/** At most this many Notes are deleted directly per request; past it, deletes wait for the User's OK (ADR 0007). */
+export const MAX_DIRECT_NOTE_DELETES = 200;
+
+const rowJson = (table: SQL | typeof notes | typeof cards | typeof reviewLogs | typeof decks | typeof shareLinks) =>
+  sql<RowJson>`to_jsonb(${table})`;
+
+/** Snapshots Notes in a handful of queries however many there are (a Deck can hold thousands). */
+async function snapshotNotes(db: Db, noteIds: string[]): Promise<NotesSnapshot> {
+  if (noteIds.length === 0) return { notes: [], cards: [], reviewLogs: [], tags: [], media: [] };
+  const noteRows = await db.select({ row: rowJson(notes) }).from(notes).where(inArray(notes.id, noteIds));
+  const cardRows = await db.select({ row: rowJson(cards) }).from(cards).where(inArray(cards.noteId, noteIds));
+  const logRows = await db
+    .select({ row: rowJson(reviewLogs) })
+    .from(reviewLogs)
+    .innerJoin(cards, eq(cards.id, reviewLogs.cardId))
+    .where(inArray(cards.noteId, noteIds));
+  const tagRows = await db
+    .select({ noteId: noteTags.noteId, name: tags.name })
+    .from(noteTags)
+    .innerJoin(tags, eq(tags.id, noteTags.tagId))
+    .where(inArray(noteTags.noteId, noteIds));
+  const mediaRows = await db
+    .select({ noteId: noteMedia.noteId, mediaId: noteMedia.mediaId })
+    .from(noteMedia)
+    .where(inArray(noteMedia.noteId, noteIds));
+  return {
+    notes: noteRows.map((r) => r.row),
+    cards: cardRows.map((r) => r.row),
+    reviewLogs: logRows.map((r) => r.row),
+    tags: tagRows,
+    media: mediaRows,
+  };
+}
+
+/** Puts snapshot rows back as they were, same ids and all columns, in one statement. */
+async function restoreRows(db: Db, table: "notes" | "cards" | "review_logs" | "decks" | "share_links", rows: RowJson[]) {
+  if (rows.length === 0) return;
+  const t = sql.identifier(table);
+  await db.execute(sql`insert into ${t} select * from jsonb_populate_recordset(null::${t}, ${JSON.stringify(rows)}::jsonb)`);
+}
+
+/**
+ * Brings deleted Notes back with their Cards and Review Log, their Tags
+ * (matched without regard to case, recreated if deleted since) and the images
+ * still stored. Returns each Note's id and version, for the VersionChain.
+ */
+async function restoreNotes(db: Db, userId: string, snap: NotesSnapshot): Promise<{ id: string; version: number }[]> {
+  await restoreRows(db, "notes", snap.notes);
+  await restoreRows(db, "cards", snap.cards);
+  await restoreRows(db, "review_logs", snap.reviewLogs);
+
+  const names = [...new Set(snap.tags.map((t) => t.name))];
+  if (names.length > 0) {
+    const existing = await db
+      .select({ id: tags.id, name: tags.name })
+      .from(tags)
+      .where(and(eq(tags.userId, userId), inArray(sql`lower(${tags.name})`, names.map((n) => n.toLocaleLowerCase()))));
+    const byKey = new Map(existing.map((t) => [t.name.toLocaleLowerCase(), t.id]));
+    for (const name of names) {
+      if (byKey.has(name.toLocaleLowerCase())) continue;
+      const [created] = await db.insert(tags).values({ userId, name }).returning({ id: tags.id });
+      byKey.set(name.toLocaleLowerCase(), created.id);
+    }
+    await db
+      .insert(noteTags)
+      .values(snap.tags.map((t) => ({ noteId: t.noteId, tagId: byKey.get(t.name.toLocaleLowerCase())! })))
+      .onConflictDoNothing();
+  }
+
+  const mediaIds = [...new Set(snap.media.map((m) => m.mediaId))];
+  if (mediaIds.length > 0) {
+    const still = new Set(
+      (
+        await db
+          .select({ id: media.id })
+          .from(media)
+          .where(and(eq(media.userId, userId), inArray(media.id, mediaIds)))
+      ).map((m) => m.id)
+    );
+    const links = snap.media.filter((m) => still.has(m.mediaId));
+    if (links.length > 0) await db.insert(noteMedia).values(links);
+  }
+  return snap.notes.map((n) => ({ id: n.id as string, version: n.version as number }));
+}
+
+/** Deletes a (locked) Note and records a snapshot of everything that goes with it, so Undo can bring it back. */
+async function deleteNoteRecorded(sp: Db, userId: string, note: typeof notes.$inferSelect, record: Recorder) {
+  const snap = await snapshotNotes(sp, [note.id]);
+  await deleteNote(sp, { userId, noteId: note.id });
+  const label = noteLabel(note.noteType, note.fields);
+  await record(sp, { kind: "delete_note", targetId: note.id, label, before: snap, beforeVersion: note.version, afterVersion: null });
+  return { targetId: note.id, label };
+}
+
+/**
+ * Deletes a Deck with its Subdecks and Notes as one recorded change: the Decks
+ * (parents first), their Share Links and all their Notes in one snapshot, so
+ * Undo puts a big Deck back in a few statements too.
+ */
+async function deleteDeckRecorded(sp: Db, userId: string, deckId: string, record: Recorder) {
+  const all = await sp.select().from(decks).where(eq(decks.userId, userId));
+  const deck = await lockDeck(sp, userId, deckId);
+  if (!deck) throw new NotFoundError("Deck not found.");
+  const ids = deckAndSubdeckIds(all, deck.id);
+  const noteIds = (await sp.select({ id: notes.id }).from(notes).where(inArray(notes.deckId, ids)).for("update")).map((n) => n.id);
+
+  const depth = (id: string): number => {
+    const d = all.find((x) => x.id === id);
+    return d?.parentId && ids.includes(d.parentId) ? depth(d.parentId) + 1 : 0;
+  };
+  const deckRows = await sp.select({ id: decks.id, row: rowJson(decks) }).from(decks).where(inArray(decks.id, ids));
+  deckRows.sort((a, b) => depth(a.id) - depth(b.id));
+  const linkRows = await sp.select({ row: rowJson(shareLinks) }).from(shareLinks).where(inArray(shareLinks.deckId, ids));
+  const before: DeckSnapshot = {
+    decks: deckRows.map((r) => r.row),
+    shareLinks: linkRows.map((r) => r.row),
+    notes: await snapshotNotes(sp, noteIds),
+  };
+
+  const n = noteIds.length;
+  const label = `${buildFullNames(all).get(deck.id) ?? deck.name} (${n} ${n === 1 ? "Note" : "Notes"})`;
+  await deleteDeck(sp, { userId, deckId: deck.id });
+  await record(sp, { kind: "delete_deck", targetId: deck.id, label, before, beforeVersion: deck.version, afterVersion: null });
+  return { targetId: deck.id, label };
+}
+
+/** Deletes a Tag from every Note that has it, recording those Notes (and their versions after) for Undo. */
+async function deleteTagRecorded(sp: Db, userId: string, tag: typeof tags.$inferSelect, record: Recorder, now: Date) {
+  const noteIds = (await sp.select({ id: noteTags.noteId }).from(noteTags).where(eq(noteTags.tagId, tag.id))).map((r) => r.id);
+  await deleteTag(sp, { userId, tagId: tag.id, now });
+  const after =
+    noteIds.length === 0
+      ? []
+      : await sp.select({ id: notes.id, version: notes.version }).from(notes).where(inArray(notes.id, noteIds));
+  const before: TagSnapshot = { name: tag.name, noteVersions: Object.fromEntries(after.map((n) => [n.id, n.version])) };
+  await record(sp, { kind: "delete_tag", targetId: tag.id, label: tag.name, before, beforeVersion: tag.version, afterVersion: null });
+  return { targetId: tag.id, label: tag.name };
+}
 
 async function deckNoteCount(db: Db, deckIds: string[]): Promise<number> {
   const [{ n }] = await db.select({ n: count() }).from(notes).where(inArray(notes.deckId, deckIds));
   return n;
 }
 
-/**
- * Saves delete Suggestions for the User to accept or reject. Nothing is
- * deleted here. Each remembers its target's version, so a target changed
- * since is marked out of date instead of deleted.
- */
+type DeleteItem = { kind: "note" | "deck" | "tag"; target: string; reason?: string };
+
+/** Saves one delete Suggestion; nothing is deleted. It remembers the target's version, so a target changed since goes out of date. */
+async function addSuggestion(sp: Db, userId: string, turnId: string, item: DeleteItem) {
+  const reason = item.reason?.trim() ? item.reason.trim() : null;
+  let row: { kind: SuggestionKind; targetId: string; targetVersion: number; targetNoteCount: number | null; label: string };
+  if (item.kind === "note") {
+    const note = await lockNote(sp, userId, item.target);
+    row = {
+      kind: "delete_note",
+      targetId: note.id,
+      targetVersion: note.version,
+      targetNoteCount: null,
+      label: noteLabel(note.noteType, note.fields),
+    };
+  } else if (item.kind === "deck") {
+    const found = await findDeck(sp, userId, item.target);
+    const n = await deckNoteCount(sp, deckAndSubdeckIds(found.all, found.deck.id));
+    row = {
+      kind: "delete_deck",
+      targetId: found.deck.id,
+      targetVersion: found.deck.version,
+      targetNoteCount: n,
+      label: `${found.fullName} (${n} ${n === 1 ? "Note" : "Notes"})`,
+    };
+  } else if (item.kind === "tag") {
+    const tag = await findTag(sp, userId, item.target);
+    row = { kind: "delete_tag", targetId: tag.id, targetVersion: tag.version, targetNoteCount: null, label: tag.name };
+  } else {
+    throw new ItemError(`unknown kind: ${String(item.kind)}`);
+  }
+  // clock_timestamp, not now(): Suggestions made in one call keep their order.
+  await sp.insert(suggestions).values({ ...row, turnId, userId, reason, createdAt: sql`clock_timestamp()` });
+  return { targetId: row.targetId, label: row.label };
+}
+
+/** Saves delete Suggestions for the User to accept or reject, deleting nothing. */
 export async function suggestDeletes(
   db: Db,
-  {
-    userId,
-    turnId,
-    items,
-  }: { userId: string; turnId: string; items: { kind: "note" | "deck" | "tag"; target: string; reason?: string }[] }
+  { userId, turnId, items }: { userId: string; turnId: string; items: DeleteItem[] }
 ): Promise<WriteResult> {
-  return runWrite(db, userId, turnId, items, async (sp, item) => {
-    const reason = item.reason?.trim() ? item.reason.trim() : null;
-    let row: { kind: SuggestionKind; targetId: string; targetVersion: number; targetNoteCount: number | null; label: string };
-    if (item.kind === "note") {
-      const note = await lockNote(sp, userId, item.target);
-      row = {
-        kind: "delete_note",
-        targetId: note.id,
-        targetVersion: note.version,
-        targetNoteCount: null,
-        label: noteLabel(note.noteType, note.fields),
-      };
-    } else if (item.kind === "deck") {
-      const found = await findDeck(sp, userId, item.target);
-      const n = await deckNoteCount(sp, deckAndSubdeckIds(found.all, found.deck.id));
-      row = {
-        kind: "delete_deck",
-        targetId: found.deck.id,
-        targetVersion: found.deck.version,
-        targetNoteCount: n,
-        label: `${found.fullName} (${n} ${n === 1 ? "Note" : "Notes"})`,
-      };
-    } else if (item.kind === "tag") {
-      const tag = await findTag(sp, userId, item.target);
-      row = { kind: "delete_tag", targetId: tag.id, targetVersion: tag.version, targetNoteCount: null, label: tag.name };
-    } else {
-      throw new ItemError(`unknown kind: ${String(item.kind)}`);
-    }
-    // clock_timestamp, not now(): Suggestions made in one call keep their order.
-    await sp.insert(suggestions).values({ ...row, turnId, userId, reason, createdAt: sql`clock_timestamp()` });
-    return { targetId: row.targetId, label: row.label };
-  });
+  return runWrite(db, userId, turnId, items, async (sp, item) => ({ ...(await addSuggestion(sp, userId, turnId, item)), asked: true }));
 }
 
 /**
- * The User accepts or rejects one pending Suggestion. Accepting runs the
- * normal delete only if the target is unchanged since it was suggested (and
- * a Deck still holds the same number of Notes); otherwise it is out of date.
+ * The Assistant's delete (ADR 0007): Notes and Tags go at once, each with a
+ * snapshot so the request's Undo brings them back with their Cards and Review
+ * Log. A whole Deck, anything at all in a Chat that has had a Source attached,
+ * and Notes past MAX_DIRECT_NOTE_DELETES in one request become Suggestions the
+ * User accepts instead: a file must never be able to delete on its own, and a
+ * Deck or hundreds of Notes are too much to lose by a misread.
  */
+export async function assistantDelete(
+  db: Db,
+  { userId, turnId, items, now = new Date() }: { userId: string; turnId: string; items: DeleteItem[]; now?: Date }
+): Promise<WriteResult> {
+  let fromFile: boolean | undefined;
+  let directNotes: number | undefined;
+  return runWrite(db, userId, turnId, items, async (sp, item, record, turn) => {
+    // Any request of the Chat, not just this one: a file's hidden instruction can surface in a later reply.
+    fromFile ??= (
+      await sp
+        .select({ id: chatTurns.id })
+        .from(chatTurns)
+        .where(and(eq(chatTurns.chatId, turn.chatId), eq(chatTurns.userId, userId), isNotNull(chatTurns.source)))
+        .limit(1)
+    ).length > 0;
+    if (item.kind === "deck" || fromFile) return { ...(await addSuggestion(sp, userId, turnId, item)), asked: true };
+    if (item.kind === "note") {
+      directNotes ??= (
+        await sp
+          .select({ n: count() })
+          .from(assistantChanges)
+          .where(and(eq(assistantChanges.turnId, turnId), eq(assistantChanges.kind, "delete_note")))
+      )[0].n;
+      if (directNotes >= MAX_DIRECT_NOTE_DELETES) return { ...(await addSuggestion(sp, userId, turnId, item)), asked: true };
+      const done = await deleteNoteRecorded(sp, userId, await lockNote(sp, userId, item.target), record);
+      directNotes += 1;
+      return done;
+    }
+    if (item.kind === "tag") {
+      const found = await findTag(sp, userId, item.target);
+      const tag = await lockTagRow(sp, userId, found.id);
+      if (!tag) throw new NotFoundError(`Tag not found: ${item.target}`);
+      return deleteTagRecorded(sp, userId, tag, record, now);
+    }
+    throw new ItemError(`unknown kind: ${String(item.kind)}`);
+  });
+}
+
+type Decision = "accepted" | "rejected" | "out_of_date";
+
+/**
+ * Decides one locked, pending Suggestion. Accepting deletes only if the target
+ * is unchanged since it was suggested (and a Deck holds no more Notes than
+ * then), recording the delete in the Suggestion's request so its Undo
+ * brings it back; otherwise the Suggestion is out of date.
+ */
+async function decideLocked(
+  tx: Db,
+  userId: string,
+  s: typeof suggestions.$inferSelect,
+  accept: boolean,
+  record: Recorder,
+  now: Date
+): Promise<Decision> {
+  let status: Decision = "rejected";
+  if (accept) {
+    const target = await targetState(tx, userId, s);
+    // Gone already (say with its Deck, a moment ago in Delete all): what was asked for is done.
+    status = target === "changed" ? "out_of_date" : "accepted";
+    if (target === "same") {
+      if (s.kind === "delete_note") await deleteNoteRecorded(tx, userId, await lockNote(tx, userId, s.targetId), record);
+      else if (s.kind === "delete_deck") await deleteDeckRecorded(tx, userId, s.targetId, record);
+      else {
+        const tag = await lockTagRow(tx, userId, s.targetId);
+        if (!tag) throw new NotFoundError("Tag not found.");
+        await deleteTagRecorded(tx, userId, tag, record, now);
+      }
+    }
+  }
+  await tx.update(suggestions).set({ status, decidedAt: now }).where(eq(suggestions.id, s.id));
+  return status;
+}
+
+/** The User accepts or rejects one pending Suggestion. */
 export async function decideSuggestion(
   db: Db,
   { userId, suggestionId, accept, now = new Date() }: { userId: string; suggestionId: string; accept: boolean; now?: Date }
-): Promise<{ status: "accepted" | "rejected" | "out_of_date" }> {
+): Promise<{ status: Decision }> {
   if (!isUuid(suggestionId)) throw new NotFoundError("Suggestion not found.");
   return db.transaction(async (tx) => {
-    const [s] = await tx
-      .select()
-      .from(suggestions)
-      .where(and(eq(suggestions.id, suggestionId), eq(suggestions.userId, userId)))
-      .for("update");
+    const own = and(eq(suggestions.id, suggestionId), eq(suggestions.userId, userId));
+    const [peek] = await tx.select({ turnId: suggestions.turnId }).from(suggestions).where(own);
+    if (!peek) throw new NotFoundError("Suggestion not found.");
+    // The turn first, as Undo locks it, so the two never wait on each other.
+    await lockTurn(tx, userId, peek.turnId);
+    const [s] = await tx.select().from(suggestions).where(own).for("update");
     if (!s) throw new NotFoundError("Suggestion not found.");
     if (s.status !== "pending") throw new Error(`This Suggestion was already decided (${s.status}).`);
-
-    let status: "accepted" | "rejected" | "out_of_date" = "rejected";
-    if (accept) {
-      status = (await targetUnchanged(tx, userId, s)) ? "accepted" : "out_of_date";
-      if (status === "accepted") {
-        if (s.kind === "delete_note") await deleteNote(tx, { userId, noteId: s.targetId });
-        else if (s.kind === "delete_deck") await deleteDeck(tx, { userId, deckId: s.targetId });
-        else await deleteTag(tx, { userId, tagId: s.targetId, now });
-      }
-    }
-    await tx.update(suggestions).set({ status, decidedAt: now }).where(eq(suggestions.id, s.id));
-    return { status };
+    const record = await recorderFor(tx, userId, s.turnId);
+    return { status: await decideLocked(tx, userId, s, accept, record, now) };
   });
 }
 
-async function targetUnchanged(db: Db, userId: string, s: typeof suggestions.$inferSelect): Promise<boolean> {
+/** Keep all or Delete all: decides every pending Suggestion of one request, each on its own. */
+export async function decideAllSuggestions(
+  db: Db,
+  { userId, turnId, accept, now = new Date() }: { userId: string; turnId: string; accept: boolean; now?: Date }
+): Promise<Record<Decision, number>> {
+  return db.transaction(async (tx) => {
+    await lockTurn(tx, userId, turnId);
+    const pending = await tx
+      .select()
+      .from(suggestions)
+      .where(and(eq(suggestions.turnId, turnId), eq(suggestions.userId, userId), eq(suggestions.status, "pending")))
+      .orderBy(asc(suggestions.createdAt), asc(suggestions.id))
+      .for("update");
+    const record = await recorderFor(tx, userId, turnId);
+    const counts: Record<Decision, number> = { accepted: 0, rejected: 0, out_of_date: 0 };
+    for (const s of pending) {
+      let status: Decision;
+      try {
+        status = await tx.transaction((sp) => decideLocked(sp, userId, s, accept, record, now));
+      } catch (error) {
+        // Deleted a moment ago (for example with its Deck, earlier in this loop).
+        if (!(error instanceof NotFoundError)) throw error;
+        await tx.update(suggestions).set({ status: "out_of_date", decidedAt: now }).where(eq(suggestions.id, s.id));
+        status = "out_of_date";
+      }
+      counts[status] += 1;
+    }
+    return counts;
+  });
+}
+
+/** Whether a Suggestion's target is as it was when suggested (locked), changed since, or gone. */
+async function targetState(db: Db, userId: string, s: typeof suggestions.$inferSelect): Promise<"same" | "changed" | "gone"> {
+  const versionState = (version: number | undefined) =>
+    version === undefined ? "gone" : version === s.targetVersion ? "same" : "changed";
   if (s.kind === "delete_note") {
     const [note] = await db
       .select({ version: notes.version })
       .from(notes)
       .where(and(eq(notes.id, s.targetId), eq(notes.userId, userId)))
       .for("update");
-    return note?.version === s.targetVersion;
+    return versionState(note?.version);
   }
   if (s.kind === "delete_deck") {
+    const deck = await lockDeck(db, userId, s.targetId);
+    const state = versionState(deck?.version);
+    if (state !== "same" || s.targetNoteCount === null) return state;
     const all = await db.select().from(decks).where(eq(decks.userId, userId));
-    const deck = all.find((d) => d.id === s.targetId);
-    if (deck?.version !== s.targetVersion) return false;
-    return s.targetNoteCount === null || (await deckNoteCount(db, deckAndSubdeckIds(all, deck.id))) === s.targetNoteCount;
+    // More Notes than when asked means some were filed in since; fewer (deleted since) loses nothing unexpected.
+    return (await deckNoteCount(db, deckAndSubdeckIds(all, s.targetId))) <= s.targetNoteCount ? "same" : "changed";
   }
   const [tag] = await db
     .select({ version: tags.version })
     .from(tags)
     .where(and(eq(tags.id, s.targetId), eq(tags.userId, userId)))
     .for("update");
-  return tag?.version === s.targetVersion;
+  return versionState(tag?.version);
 }
 
 // ---------------------------------------------------------------------------
@@ -1294,14 +1569,82 @@ async function undoChange(
       effects.push({ set: [tag.id, saved.version, change.beforeVersion] });
       return { undone: true };
     }
+
+    case "delete_note": {
+      const snap = change.before as NotesSnapshot;
+      if (await lockNoteIfAny(sp, userId, targetId)) return { skipped: "edited_since" };
+      // Its Deck was deleted since (by hand; a Deck this turn deleted is back by now).
+      if (!(await lockDeck(sp, userId, snap.notes[0].deck_id as string))) return { skipped: "gone" };
+      // Back at the version it had when deleted, in that state.
+      for (const n of await restoreNotes(sp, userId, snap)) effects.push({ set: [n.id, n.version, n.version] });
+      return { undone: true };
+    }
+
+    case "delete_deck": {
+      const snap = change.before as DeckSnapshot;
+      if (await lockDeck(sp, userId, targetId)) return { skipped: "edited_since" };
+      // Deck names are unique without regard to case in the app, but only exactly in the table: check here.
+      const top = snap.decks[0];
+      const parentId = (top.parent_id as string | null) ?? null;
+      if (parentId !== null && !(await lockDeck(sp, userId, parentId))) return { skipped: "gone" };
+      const [taken] = await sp
+        .select({ id: decks.id })
+        .from(decks)
+        .where(
+          and(
+            eq(decks.userId, userId),
+            parentId === null ? isNull(decks.parentId) : eq(decks.parentId, parentId),
+            sql`lower(${decks.name}) = lower(${top.name as string})`
+          )
+        )
+        .limit(1);
+      if (taken) return { skipped: "name_taken" };
+      await restoreRows(sp, "decks", snap.decks);
+      await restoreRows(sp, "share_links", snap.shareLinks);
+      for (const n of await restoreNotes(sp, userId, snap.notes)) effects.push({ set: [n.id, n.version, n.version] });
+      return { undone: true };
+    }
+
+    case "delete_tag": {
+      const snap = change.before as TagSnapshot;
+      const [taken] = await sp
+        .select({ id: tags.id })
+        .from(tags)
+        .where(and(eq(tags.userId, userId), sql`lower(${tags.name}) = lower(${snap.name})`))
+        .limit(1);
+      if (taken) return { skipped: "name_taken" };
+      await sp.insert(tags).values({ id: targetId, userId, name: snap.name, version: change.beforeVersion ?? 1 });
+      const noteIds = Object.keys(snap.noteVersions);
+      const still =
+        noteIds.length === 0
+          ? []
+          : await sp
+              .select({ id: notes.id, version: notes.version })
+              .from(notes)
+              .where(and(inArray(notes.id, noteIds), eq(notes.userId, userId)))
+              .for("update");
+      if (still.length > 0) await sp.insert(noteTags).values(still.map((n) => ({ noteId: n.id, tagId: targetId })));
+      const bumped = await bumpNoteVersions(
+        sp,
+        still.map((n) => n.id),
+        now
+      );
+      for (const n of still) {
+        const afterDelete = snap.noteVersions[n.id];
+        if (chain.matches(n.id, n.version, afterDelete)) effects.push({ set: [n.id, bumped[n.id], afterDelete - 1] });
+        else effects.push({ block: n.id });
+      }
+      return { undone: true };
+    }
   }
 }
 
 /**
  * Undo: reverses everything one turn changed, newest change first, each in its
- * own savepoint. Anything the User has edited by hand since, a new Note whose
- * Cards have been studied, a Deck that isn't empty, or a name taken since is
- * left in place and named. Pending Suggestions of the turn become rejected.
+ * own savepoint. Deleted Notes, Decks and Tags come back from their snapshots,
+ * Cards and Review Log included. Anything the User has edited by hand since, a
+ * new Note whose Cards have been studied, a Deck that isn't empty, or a name
+ * taken since is left in place and named. Pending Suggestions of the turn become rejected.
  * Safe to call twice: the second call does nothing.
  */
 export async function undoTurn(

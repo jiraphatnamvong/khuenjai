@@ -323,6 +323,9 @@ export const CHANGE_KINDS = [
   "create_deck",
   "rename_deck",
   "rename_tag",
+  "delete_note",
+  "delete_deck",
+  "delete_tag",
 ] as const;
 
 /**

@@ -11,7 +11,7 @@ vi.mock("@/lib/data/assistant", () => ({
   assistantRenameTag: vi.fn(),
   assistantSearchNotes: vi.fn(async () => ({ total: 0, notes: [] })),
   assistantTagNotes: vi.fn(),
-  suggestDeletes: vi.fn(),
+  assistantDelete: vi.fn(async () => ({ ok: [{ targetId: "d", label: "Deck", asked: true }], failed: [] })),
 }));
 
 const data = await import("@/lib/data/assistant");
@@ -33,7 +33,8 @@ describe("tool definitions", () => {
       expect(tool.eager_input_streaming).toBe(true);
       expect(tool.input_schema.additionalProperties).toBe(false);
     }
-    expect(TOOLS.map((t) => t.name)).toContain("suggest_delete");
+    expect(TOOLS.map((t) => t.name)).toContain("delete");
+    expect(TOOLS.map((t) => t.name)).not.toContain("suggest_delete");
     expect(TOOLS.map((t) => t.name)).not.toContain("delete_notes");
   });
 });
@@ -98,7 +99,18 @@ describe("runTool", () => {
     expect((await runTool("Get_Deck_Tree", {}, ctx)).isError).toBe(false);
     const unknown = await runTool("delete_everything", {}, ctx);
     expect(unknown.isError).toBe(true);
-    expect(JSON.parse(unknown.content).error).toMatch(/suggest_delete/);
+    expect(JSON.parse(unknown.content).error).toMatch(/rename_tag, delete\./);
+  });
+
+  it("runs delete, still answers to the old name suggest_delete, and tells the model what waits for the User", async () => {
+    const out = await runTool("suggest_delete", { items: [{ kind: "deck", target: "Old" }] }, ctx);
+    expect(data.assistantDelete).toHaveBeenCalledWith(ctx.db, {
+      userId: ctx.userId,
+      turnId: ctx.turnId,
+      now: ctx.now,
+      items: [{ kind: "deck", target: "Old" }],
+    });
+    expect(JSON.parse(out.content).note).toMatch(/wait for the User's OK/);
   });
 });
 

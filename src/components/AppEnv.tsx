@@ -3,6 +3,7 @@
 import { createContext, useContext } from "react";
 import {
   chatViewAction,
+  decideAllSuggestionsAction,
   decideSuggestionAction,
   deleteChatAction,
   noteCardsAction,
@@ -130,6 +131,7 @@ const serverEnv: AppEnv = {
     undoTurn: undoTurnAction,
     deleteChat: deleteChatAction,
     decideSuggestion: decideSuggestionAction,
+    decideAllSuggestions: decideAllSuggestionsAction,
     noteCards: noteCardsAction,
     send: sendToServer,
   },

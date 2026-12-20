@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { decideSuggestion, deleteChat, getChatView, undoTurn, type ChatView } from "@/lib/data/assistant";
+import { decideAllSuggestions, decideSuggestion, deleteChat, getChatView, undoTurn, type ChatView } from "@/lib/data/assistant";
 import { NotFoundError, getNoteCards, type NoteCard } from "@/lib/data/notes";
 import type { ActionContext } from "./context";
 
@@ -48,12 +48,26 @@ export function assistantHandlers({ db, getUser, revalidate }: ActionContext) {
       }
     },
 
-    /** Accepts (deletes) or rejects (keeps) one delete Suggestion. */
+    /** Accepts (deletes, undoable with the request) or rejects (keeps) one delete Suggestion. */
     async decideSuggestion(suggestionId: string, accept: boolean) {
       const user = await getUser();
       if (!user || !z.uuid().safeParse(suggestionId).success) return null;
       try {
         const result = await decideSuggestion(db, { userId: user.id, suggestionId, accept });
+        revalidate("/decks");
+        return result;
+      } catch (error) {
+        if (error instanceof NotFoundError) return null;
+        throw error;
+      }
+    },
+
+    /** Keep all or Delete all: every pending Suggestion of one request. */
+    async decideAllSuggestions(turnId: string, accept: boolean) {
+      const user = await getUser();
+      if (!user || !z.uuid().safeParse(turnId).success) return null;
+      try {
+        const result = await decideAllSuggestions(db, { userId: user.id, turnId, accept });
         revalidate("/decks");
         return result;
       } catch (error) {
