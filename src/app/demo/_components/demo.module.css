@@ -1,0 +1,88 @@
+/*
+ * The demo's notice bar, pinned to the top. Its height is --kj-top: the app
+ * frame and full-page screens subtract it from 100dvh, and their pinned
+ * headers sit below it. Outside the demo --kj-top is unset (0px).
+ */
+.frame {
+  --kj-top: 40px;
+}
+
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  height: var(--kj-top);
+  padding: 0 var(--s4);
+  background: var(--notice);
+  color: var(--notice-ink);
+  font-size: var(--t-sm);
+  line-height: var(--lh-tight);
+}
+
+.label {
+  padding: 2px var(--s2);
+  border-radius: var(--r-sign);
+  background: var(--notice-ink);
+  color: var(--notice);
+  font-weight: 700;
+  font-size: var(--t-xs);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.notice {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.action {
+  flex: none;
+  padding: var(--s1) var(--s2);
+  border: 0;
+  border-radius: var(--r-sign);
+  background: transparent;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  white-space: nowrap;
+}
+
+.action:hover {
+  background: color-mix(in srgb, var(--notice-ink) 10%, transparent);
+}
+
+/* Phones: the notice text gives way; the label and both actions stay. */
+@media (max-width: 479px) {
+  .notice {
+    display: none;
+  }
+  .bar {
+    justify-content: space-between;
+  }
+}
+
+.state {
+  display: grid;
+  place-items: center;
+  gap: var(--s3);
+  padding: var(--s7) var(--s4);
+  color: var(--ink-2);
+  text-align: center;
+}
+
+.state button,
+.state a {
+  padding: var(--s2) var(--s4);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-sign);
+  background: var(--panel);
+  font-weight: 600;
+  text-decoration: none;
+}

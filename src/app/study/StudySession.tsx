@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useAppEnv } from "@/components/AppEnv";
 import { CardDoor } from "@/components/card/CardDoor";
 import { Icon } from "@/components/Icon";
 import { LedNumber } from "@/components/LedNumber";
@@ -13,15 +14,7 @@ import { CardState, DECK_NAME_SEPARATOR, Rating, renderCard, type FieldName, typ
 import { deckLine } from "@/lib/deck-lines";
 import type { StudyCard } from "@/lib/data/study";
 import { StudyButton } from "../home/StudyButton";
-import {
-  arriveAction,
-  queueAction,
-  reviewAction,
-  undoReviewAction,
-  type ArriveInfo,
-  type EditableNote,
-  type QueueResult,
-} from "./actions";
+import type { ArriveInfo, EditableNote, QueueResult } from "./actions";
 import { EditPanel } from "./EditPanel";
 import s from "./study.module.css";
 
@@ -78,6 +71,7 @@ export function StudySession({
   const t = useTranslations("study");
   const tn = useTranslations("note");
   const router = useRouter();
+  const { study, paths } = useAppEnv();
   const formatInterval = useInterval();
 
   const [queue, setQueue] = useState(initialQueue);
@@ -114,7 +108,7 @@ export function StudySession({
   useEffect(() => {
     if (!done) return;
     let live = true;
-    arriveAction(deck.id).then(
+    study.arrive(deck.id).then(
       (info) =>
         live &&
         setArrive({
@@ -125,7 +119,7 @@ export function StudySession({
     return () => {
       live = false;
     };
-  }, [done, deck.id, startedAt]);
+  }, [done, deck.id, startedAt, study]);
 
   /** The server's queue, keeping the Card on screen where it is if it's still in it. */
   const reconcile = useCallback((fresh: StudyCard[]) => {
@@ -150,10 +144,10 @@ export function StudySession({
       }
       // The Rating wasn't saved: reload the queue, which shows that Card again.
       setError("failed");
-      const again = await queueAction(deck.id).catch(() => null);
+      const again = await study.queue(deck.id).catch(() => null);
       if (again?.ok && pending.current === 0) reconcile(again.queue);
     },
-    [deck.id, reconcile]
+    [deck.id, reconcile, study]
   );
 
   const reveal = useCallback(() => {
@@ -195,7 +189,7 @@ export function StudySession({
       pending.current += 1;
       setSyncing(true);
       chain.current = chain.current.then(async () => {
-        const result = await reviewAction({ deckId: deck.id, cardId: card.id, rating, durationMs }).catch(
+        const result = await study.review({ deckId: deck.id, cardId: card.id, rating, durationMs }).catch(
           (): QueueResult => ({ ok: false, error: "failed" })
         );
         pending.current -= 1;
@@ -209,7 +203,7 @@ export function StudySession({
         if (pending.current === 0) setSyncing(false);
       });
     },
-    [current, revealed, departing, editing, error, deck.id, settle]
+    [current, revealed, departing, editing, error, deck.id, settle, study]
   );
 
   /**
@@ -237,21 +231,21 @@ export function StudySession({
     setSyncing(true);
     chain.current = chain.current.then(async () => {
       const result = entry.logId
-        ? await undoReviewAction({ deckId: deck.id, reviewLogId: entry.logId }).catch(
+        ? await study.undoReview({ deckId: deck.id, reviewLogId: entry.logId }).catch(
             (): QueueResult => ({ ok: false, error: "failed" })
           )
-        : await queueAction(deck.id).catch((): QueueResult => ({ ok: false, error: "failed" }));
+        : await study.queue(deck.id).catch((): QueueResult => ({ ok: false, error: "failed" }));
       pending.current -= 1;
       if (!result.ok && result.error === "cannot-undo") {
         setError("cannot-undo");
-        const again = await queueAction(deck.id).catch(() => null);
+        const again = await study.queue(deck.id).catch(() => null);
         if (again?.ok && pending.current === 0) reconcile(again.queue);
       } else {
         await settle(result as QueueResult);
       }
       if (pending.current === 0) setSyncing(false);
     });
-  }, [departing, editing, error, deck.id, reconcile, settle]);
+  }, [departing, editing, error, deck.id, reconcile, settle, study]);
 
   /**
    * A saved edit redraws every queued Card of that Note (its Siblings too) at
@@ -270,16 +264,16 @@ export function StudySession({
       };
       setQueue((q) => q.map(redraw));
       history.current = history.current.map((h) => ({ ...h, card: redraw(h.card) }));
-      queueAction(deck.id)
+      study.queue(deck.id)
         .then((result) => {
           if (result.ok && pending.current === 0) reconcile(result.queue);
         })
         .catch(() => {});
     },
-    [deck.id, reconcile]
+    [deck.id, reconcile, study]
   );
 
-  const editHref = shown ? `/notes/${shown.noteId}?from=${encodeURIComponent(`/study/${deck.id}`)}` : "/";
+  const editHref = shown ? paths.note(shown.noteId, paths.study(deck.id)) : paths.home();
 
   // The keyboard grammar of the Study Session.
   useEffect(() => {
@@ -299,7 +293,7 @@ export function StudySession({
       }
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === "Escape") {
-        router.push("/");
+        router.push(paths.home());
         return;
       }
       if (!current) return;
@@ -319,7 +313,7 @@ export function StudySession({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [current, revealed, reveal, rate, router, undo, editing, shown]);
+  }, [current, revealed, reveal, rate, router, undo, editing, shown, paths]);
 
   const line = deckLine(deck.fullName);
   const parts = deck.fullName.split(DECK_NAME_SEPARATOR);
@@ -370,7 +364,7 @@ export function StudySession({
       style={{ "--line": `var(${line})` } as React.CSSProperties}
     >
       <header className={s.bar}>
-        <Link href="/" className={s.end}>
+        <Link href={paths.home()} className={s.end}>
           <Icon name="close" size={20} />
           <span>{t("end")}</span>
         </Link>
@@ -435,7 +429,7 @@ export function StudySession({
         <p className={s.error} role="alert">
           {error === "signed-out" ? (
             <>
-              {t("signedOut")} <Link href="/sign-in">{t("signIn")}</Link>
+              {t("signedOut")} <Link href={paths.signIn()}>{t("signIn")}</Link>
             </>
           ) : (
             t(error === "cannot-undo" ? "cannotUndo" : "failed")
@@ -538,6 +532,7 @@ function Arrive({
   onUndo: (() => void) | null;
 }) {
   const t = useTranslations("study");
+  const { paths } = useAppEnv();
   return (
     <main className={s.arrive} style={{ "--line": `var(${deckLine(deck.fullName)})` } as React.CSSProperties}>
       <section className={s.arrivePanel} aria-labelledby="arrive-h">
@@ -582,6 +577,7 @@ function Arrive({
             <StudyButton
               inDeckColour
               deck={{ id: info.next.id, fullName: info.next.fullName, count: info.next.count }}
+              href={paths.study(info.next.id)}
               label={{
                 ...signs.studyNext,
                 primary: signs.studyNext.primary.replace("{deck}", info.next.name),
@@ -589,7 +585,7 @@ function Arrive({
               }}
             />
           )}
-          <Link href="/" className={s.plain}>
+          <Link href={paths.home()} className={s.plain}>
             {t("backHome")}
           </Link>
           {onUndo && (

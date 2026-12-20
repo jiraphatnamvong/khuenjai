@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { getDb } from "@/db";
 import { getCurrentUser } from "@/lib/auth/session";
+import { anthropicModel } from "@/lib/assistant/anthropic-model";
+import { assistantConfigured } from "@/lib/assistant/config";
 import { runTurn, type AssistantEvent } from "@/lib/assistant/run-turn";
 import {
   IMAGE_TYPES,
@@ -84,7 +86,12 @@ export async function POST(request: Request) {
             return;
           }
         }
+        if (!assistantConfigured()) {
+          emit({ type: "error", code: "not_configured" });
+          return;
+        }
         await runTurn({
+          model: anthropicModel(),
           db: getDb(),
           user,
           chatId,

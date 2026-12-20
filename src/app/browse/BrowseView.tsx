@@ -4,11 +4,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { useAppEnv } from "@/components/AppEnv";
 import { Icon } from "@/components/Icon";
 import { BROWSE_PAGE_SIZE, LEECH_TAG, MAX_BULK_NOTES, formatTerm, hasTerm, parseBrowseSearch, toggleTerm, type BrowseSort } from "@/lib/core";
 import type { BrowseDeck, BrowseRow, BrowseTag } from "@/lib/data/browse";
 import { deckLine } from "@/lib/deck-lines";
-import { deleteNotesAction, moveNotesAction, suspendNotesAction, tagNotesAction, type BrowseError } from "./actions";
+import type { BrowseError } from "./actions";
 import { DeckPanel, type Notice } from "./DeckPanel";
 import s from "./browse.module.css";
 
@@ -19,15 +20,6 @@ const FILTERS = [
   { key: "suspended", term: "is:suspended" },
   { key: "leech", term: formatTerm("tag", LEECH_TAG) },
 ] as const;
-
-function browseHref({ q, sort, n }: { q: string; sort: BrowseSort; n?: number }) {
-  const params = new URLSearchParams();
-  if (q.trim()) params.set("q", q);
-  if (sort !== "added") params.set("sort", sort);
-  if (n && n > BROWSE_PAGE_SIZE) params.set("n", String(n));
-  const query = params.toString();
-  return query ? `/browse?${query}` : "/browse";
-}
 
 /** What the search is exactly, so the sidebar can mark it: one Deck, one Tag, or nothing (All Notes). */
 function currentPick(q: string) {
@@ -80,6 +72,7 @@ export function BrowseView({
 }) {
   const t = useTranslations("browse");
   const router = useRouter();
+  const { browse, paths } = useAppEnv();
   const id = useId();
   const [draft, setDraft] = useState(q);
   const [shownQ, setShownQ] = useState(q);
@@ -104,7 +97,7 @@ export function BrowseView({
   const allChosen = rows.length > 0 && chosen.length === rows.length;
   const allSuspended = chosen.length > 0 && chosen.every((r) => r.status.kind === "suspended");
   const pick = currentPick(q);
-  const here = browseHref({ q, sort, n });
+  const here = paths.browse({ q, sort, n });
 
   const go = (next: { q?: string; sort?: BrowseSort; n?: number }) => {
     clearTimeout(timer.current);
@@ -113,7 +106,7 @@ export function BrowseView({
       setSelected(new Set());
       setPanel(null);
     }
-    startNav(() => router.replace(browseHref({ q: nextQ, sort: next.sort ?? sort, n: next.n }), { scroll: false }));
+    startNav(() => router.replace(paths.browse({ q: nextQ, sort: next.sort ?? sort, n: next.n }), { scroll: false }));
   };
 
   const pickFromSide = (query: string) => {
@@ -291,11 +284,11 @@ export function BrowseView({
               <h2 className={s.emptyTitle}>{t("emptyTitle")}</h2>
               <p>{t("emptyMsg")}</p>
               <div className={s.emptyActions}>
-                <Link href="/notes/new" className={s.primary}>
+                <Link href={paths.newNote()} className={s.primary}>
                   <Icon name="plus" size={18} />
                   {t("addNote")}
                 </Link>
-                <Link href="/assistant" className={s.ghost}>
+                <Link href={paths.assistant()} className={s.ghost}>
                   <Icon name="assistant" size={18} />
                   {t("openAssistant")}
                 </Link>
@@ -374,7 +367,7 @@ export function BrowseView({
                           <span className="visually-hidden">{t("selectNote", { word })}</span>
                         </label>
                         <Link
-                          href={`/notes/${row.id}?from=${encodeURIComponent(here)}`}
+                          href={paths.note(row.id, here)}
                           className={s.rowLink}
                           aria-label={t("edit", { word })}
                         >
@@ -433,7 +426,7 @@ export function BrowseView({
                     e.preventDefault();
                     const deckName = value.trim();
                     act(
-                      () => moveNotesAction({ noteIds: ids, deckName }),
+                      () => browse.moveNotes({ noteIds: ids, deckName }),
                       (r) => t("done.moved", { count: Number(r.moved), deck: String(r.deckName) })
                     );
                   }}
@@ -475,7 +468,7 @@ export function BrowseView({
                   onSubmit={(e) => {
                     e.preventDefault();
                     act(
-                      () => tagNotesAction({ noteIds: ids, add: [value], remove: [] }),
+                      () => browse.tagNotes({ noteIds: ids, add: [value], remove: [] }),
                       (r) => t("done.tagged", { count: Number(r.changed) })
                     );
                   }}
@@ -506,7 +499,7 @@ export function BrowseView({
                       disabled={acting || value.trim() === ""}
                       onClick={() =>
                         act(
-                          () => tagNotesAction({ noteIds: ids, add: [], remove: [value] }),
+                          () => browse.tagNotes({ noteIds: ids, add: [], remove: [value] }),
                           (r) => t("done.tagged", { count: Number(r.changed) })
                         )
                       }
@@ -534,7 +527,7 @@ export function BrowseView({
                       autoFocus
                       onClick={() =>
                         act(
-                          () => deleteNotesAction({ noteIds: ids }),
+                          () => browse.deleteNotes({ noteIds: ids }),
                           (r) => t("done.deleted", { count: Number(r.deleted) })
                         )
                       }
@@ -576,7 +569,7 @@ export function BrowseView({
                     disabled={acting}
                     onClick={() =>
                       act(
-                        () => suspendNotesAction({ noteIds: ids, suspended: !allSuspended }),
+                        () => browse.suspendNotes({ noteIds: ids, suspended: !allSuspended }),
                         (r) => t(allSuspended ? "done.unsuspended" : "done.suspended", { count: Number(r.changed) })
                       )
                     }

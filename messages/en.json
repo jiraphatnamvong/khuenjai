@@ -22,6 +22,17 @@
       "send-failed": "Couldn't send it. Try again in a moment."
     }
   },
+  "demo": {
+    "label": "Demo",
+    "notice": "Sample data in your browser. Nothing is saved.",
+    "reset": "Start over",
+    "about": "About KhuenJai",
+    "loading": "Starting the demo…",
+    "failed": "The demo couldn't start in this browser.",
+    "retry": "Try again",
+    "missing": "This isn't in the demo's sample data.",
+    "backHome": "Back to Home"
+  },
   "home": {
     "signOut": "Sign out",
     "title": "Home",
@@ -325,7 +336,11 @@
       "offline": "Couldn't reach the app. Check your connection and try again.",
       "source_too_long": "That PDF has more than 30 pages. Split it, or attach just the chapter you need.",
       "source_too_large": "That file is too big (PDFs up to 20 MB).",
-      "source_unreadable": "That file can't be read. Attach a PDF or a photo (JPEG, PNG)."
+      "source_unreadable": "That file can't be read. Attach a PDF or a photo (JPEG, PNG).",
+      "demo_visitor_limit": "You've used your demo requests for today. Try again tomorrow, or sign up with an invite.",
+      "demo_daily_limit": "The demo Assistant has hit today's limit. Try again tomorrow.",
+      "demo_unavailable": "The demo Assistant is turned off right now.",
+      "demo_too_long": "In the demo a request can be up to 2,000 characters. Make it shorter and send it again."
     },
     "limitTitle": "Daily limit reached",
     "turnError": "Stopped before finishing",

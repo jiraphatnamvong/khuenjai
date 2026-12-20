@@ -1,10 +1,11 @@
-import { getLocale, getTranslations } from "next-intl/server";
+import { useLocale, useTranslations } from "next-intl";
 import { LedNumber } from "@/components/LedNumber";
 import { LineBadge } from "@/components/LineBadge";
 import { Sign } from "@/components/Sign";
-import { getSignTranslations } from "@/lib/i18n/sign";
+import { fillSign } from "@/lib/i18n/fill-sign";
+import { appPaths } from "@/lib/paths";
 import { StudyButton } from "./StudyButton";
-import type { HomeDeck } from "./types";
+import type { HomeDeck, HomeSigns } from "./types";
 import s from "./home.module.css";
 
 /** About 10 seconds a Card, Anki's rough average, rounded to whole minutes. */
@@ -14,11 +15,22 @@ const minutesFor = (cards: number) => Math.max(1, Math.round((cards * 10) / 60))
  * The platform board (DESIGN.md signature): one dark panel, the day's single
  * number drawn in amber dot-matrix, the New/Due split and the time it takes,
  * then the departures, each Deck with Cards left, and the Study button.
+ * Renders on the server (Home) and in the browser (the demo): signs come in as props.
  */
-export async function Board({ decks, timeZone }: { decks: HomeDeck[]; timeZone: string }) {
-  const t = await getTranslations("home");
-  const sign = await getSignTranslations("home");
-  const locale = await getLocale();
+export function Board({
+  decks,
+  timeZone,
+  signs,
+  base = "",
+}: {
+  decks: HomeDeck[];
+  timeZone: string;
+  signs: HomeSigns;
+  /** Path prefix: "" in the app, "/demo" in the demo (src/lib/paths.ts). */
+  base?: string;
+}) {
+  const t = useTranslations("home");
+  const locale = useLocale();
 
   const totalNew = decks.reduce((n, d) => n + d.newCount, 0);
   const totalDue = decks.reduce((n, d) => n + d.dueCount, 0);
@@ -37,14 +49,14 @@ export async function Board({ decks, timeZone }: { decks: HomeDeck[]; timeZone: 
     <section className={s.board} aria-labelledby="board-h">
       <div className={s.boardTop}>
         <h1 id="board-h" className={s.boardTitle}>
-          <Sign {...sign("dueToday")} />
+          <Sign {...signs.dueToday} />
         </h1>
         <div className={s.boardDate}>{date}</div>
       </div>
       <div className={s.ledRow}>
         <LedNumber className={s.led} value={total} label={t("cardsCount", { count: total })} />
         <div className={s.ledUnit}>
-          <Sign {...sign("cards")} />
+          <Sign {...signs.cards} />
         </div>
       </div>
       <div className={s.split}>
@@ -72,7 +84,8 @@ export async function Board({ decks, timeZone }: { decks: HomeDeck[]; timeZone: 
           <div className={s.boardStudy}>
             <StudyButton
               deck={{ id: next.id, fullName: next.fullName, count: next.newCount + next.dueCount }}
-              label={sign("studyDeck", { deck: next.name })}
+              href={appPaths(base).study(next.id)}
+              label={fillSign(signs.studyDeck, { deck: next.name })}
             />
           </div>
         </div>

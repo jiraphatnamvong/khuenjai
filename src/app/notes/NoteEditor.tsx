@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
+import { useAppEnv } from "@/components/AppEnv";
 import { CardDoor } from "@/components/card/CardDoor";
 import { Icon } from "@/components/Icon";
 import {
@@ -25,7 +26,7 @@ import {
   type OtherSense,
 } from "@/lib/core";
 import { deckCode, deckLine } from "@/lib/deck-lines";
-import { addNoteAction, checkDuplicatesAction, deleteNoteAction, saveNoteAction, type SaveResult } from "./actions";
+import type { SaveResult } from "./actions";
 import { FieldEditor } from "./FieldEditor";
 import { PhotoBox } from "./PhotoBox";
 import type { ImageError } from "./upload-image";
@@ -92,6 +93,7 @@ const normalizeDeck = (name: string) =>
 export function NoteEditor({ mode, decks, tagNames, initial }: Props) {
   const t = useTranslations("note");
   const router = useRouter();
+  const { notes, paths } = useAppEnv();
   const uid = useId();
   const isAdd = mode.kind === "add";
 
@@ -137,7 +139,7 @@ export function NoteEditor({ mode, decks, tagNames, initial }: Props) {
   useEffect(() => {
     if (firstText === "") return;
     const timer = setTimeout(async () => {
-      const found = await checkDuplicatesAction({
+      const found = await notes.checkDuplicates({
         noteType,
         firstFieldHtml: firstText,
         excludeNoteId: isAdd ? undefined : mode.noteId,
@@ -145,7 +147,7 @@ export function NoteEditor({ mode, decks, tagNames, initial }: Props) {
       setDuplicates(found);
     }, 400);
     return () => clearTimeout(timer);
-  }, [firstText, noteType, isAdd, mode]);
+  }, [firstText, noteType, isAdd, mode, notes]);
   const shownDuplicates = firstText === "" ? [] : duplicates;
   // Vocabulary Notes with the same Word are the word's other Senses, not duplicates.
   const senses = noteType === "vocabulary" ? shownDuplicates.filter((d) => d.sense !== null) : [];
@@ -205,7 +207,7 @@ export function NoteEditor({ mode, decks, tagNames, initial }: Props) {
       if (mode.kind === "add") {
         let result: SaveResult;
         try {
-          result = await addNoteAction({ ...payload, noteType });
+          result = await notes.addNote({ ...payload, noteType });
         } catch {
           result = { ok: false, error: "failed" };
         }
@@ -221,7 +223,7 @@ export function NoteEditor({ mode, decks, tagNames, initial }: Props) {
       } else {
         let result: SaveResult;
         try {
-          result = await saveNoteAction({ ...payload, noteId: mode.noteId });
+          result = await notes.saveNote({ ...payload, noteId: mode.noteId });
         } catch {
           result = { ok: false, error: "failed" };
         }
@@ -234,7 +236,7 @@ export function NoteEditor({ mode, decks, tagNames, initial }: Props) {
   function remove() {
     if (mode.kind !== "edit") return;
     startTransition(async () => {
-      const result = await deleteNoteAction(mode.noteId).catch(() => ({ ok: false }));
+      const result = await notes.deleteNote(mode.noteId).catch(() => ({ ok: false }));
       if (result.ok) router.push(mode.returnTo);
       else setFormError(t("failed"));
     });
@@ -334,7 +336,7 @@ export function NoteEditor({ mode, decks, tagNames, initial }: Props) {
                       fieldText(d.sense?.meaning)
                     )}{" "}
                     · {d.deckName}{" "}
-                    <Link href={`/notes/${d.id}?from=${encodeURIComponent(isAdd ? "/notes/new" : mode.returnTo)}`}>
+                    <Link href={paths.note(d.id, isAdd ? paths.newNote() : mode.returnTo)}>
                       {t("showDuplicate")}
                     </Link>
                   </li>
@@ -355,7 +357,7 @@ export function NoteEditor({ mode, decks, tagNames, initial }: Props) {
             <span>
               {t("duplicate", { deck: shownDuplicates[0].deckName })}{" "}
               <Link
-                href={`/notes/${shownDuplicates[0].id}?from=${encodeURIComponent(isAdd ? "/notes/new" : mode.returnTo)}`}
+                href={paths.note(shownDuplicates[0].id, isAdd ? paths.newNote() : mode.returnTo)}
               >
                 {t("showDuplicate")}
               </Link>
@@ -441,7 +443,7 @@ export function NoteEditor({ mode, decks, tagNames, initial }: Props) {
             <span className={s.addedText}>
               <b>{t("added")}</b> {added.label} · {t("addedCards", { count: added.cardCount })}
             </span>
-            <Link className={s.addedEdit} href={`/notes/${added.noteId}?from=${encodeURIComponent("/notes/new")}`}>
+            <Link className={s.addedEdit} href={paths.note(added.noteId, paths.newNote())}>
               {t("edit")}
               <Icon name="arrow" size={16} />
             </Link>

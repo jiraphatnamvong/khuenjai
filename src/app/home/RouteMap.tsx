@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { useAppEnv } from "@/components/AppEnv";
 import { Icon } from "@/components/Icon";
 import { LineBadge } from "@/components/LineBadge";
 import { deckLine } from "@/lib/deck-lines";
@@ -35,10 +36,11 @@ function Counts({ item }: { item: HomeStation }) {
 
 function GoButton({ item, small }: { item: HomeStation; small?: boolean }) {
   const t = useTranslations("home");
+  const { paths } = useAppEnv();
   const open = item.newCount + item.dueCount > 0;
   const label = t("studyDeck", { deck: item.fullName });
   return open ? (
-    <Link href={`/study/${item.id}`} className={s.go} data-small={small ? "" : undefined} aria-label={label}>
+    <Link href={paths.study(item.id)} className={s.go} data-small={small ? "" : undefined} aria-label={label}>
       <Icon name="play" size={18} />
     </Link>
   ) : (

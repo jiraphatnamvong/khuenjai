@@ -5,22 +5,23 @@ import { Icon, type IconName } from "@/components/Icon";
 import { Sign } from "@/components/Sign";
 import type { CurrentUser } from "@/lib/auth/session";
 import { getSignTranslations } from "@/lib/i18n/sign";
+import { appPaths, type AppPaths } from "@/lib/paths";
 import { LangSwitch } from "./LangSwitch";
 import s from "./AppShell.module.css";
 
-type Section = "home" | "browse" | "assistant" | "settings";
+export type Section = "home" | "browse" | "assistant" | "settings";
 
 /** An entry without an href shows as a sign that is not open yet ("Coming soon"). */
-const NAV: { key: Section; icon: IconName; href?: string }[] = [
-  { key: "home", icon: "home", href: "/" },
-  { key: "browse", icon: "browse", href: "/browse" },
-  { key: "assistant", icon: "assistant", href: "/assistant" },
-  { key: "settings", icon: "settings", href: "/settings" },
+const nav = (paths: AppPaths): { key: Section; icon: IconName; href?: string }[] => [
+  { key: "home", icon: "home", href: paths.home() },
+  { key: "browse", icon: "browse", href: paths.browse() },
+  { key: "assistant", icon: "assistant", href: paths.assistant() },
+  { key: "settings", icon: "settings", href: paths.settings() },
 ];
 
-function Brand() {
+function Brand({ href }: { href: string }) {
   return (
-    <Link href="/" className={s.brand}>
+    <Link href={href} className={s.brand}>
       <Emblem size={30} />
       <span className={s.brandName}>
         <b lang="th">ขึ้นใจ</b>
@@ -41,6 +42,8 @@ export async function AppShell({
   dock,
   panel,
   railExtra,
+  base = "",
+  hidden = [],
   children,
 }: {
   current: Section;
@@ -51,17 +54,23 @@ export async function AppShell({
   panel?: React.ReactNode;
   /** Laptop only: more under the rail's menu, e.g. the Assistant's Chats (as in Claude's sidebar). */
   railExtra?: React.ReactNode;
+  /** Path prefix: "" in the app, "/demo" in the demo (src/lib/paths.ts). */
+  base?: string;
+  /** Menu entries left out (the demo has no Settings). */
+  hidden?: readonly Section[];
   children: React.ReactNode;
 }) {
   const t = await getTranslations("shell");
   const sign = await getSignTranslations("shell");
+  const paths = appPaths(base);
+  const NAV = nav(paths).filter((item) => !hidden.includes(item.key));
   const initial = user ? (user.name ?? user.email).trim().charAt(0).toLocaleUpperCase() : "";
 
   return (
     <div className={s.app} data-panel={panel ? "" : undefined}>
       <header className={s.topbar}>
-        <Brand />
-        <Link href="/notes/new" className={s.add}>
+        <Brand href={paths.home()} />
+        <Link href={paths.newNote()} className={s.add}>
           <Icon name="plus" size={20} />
           {t("add")}
         </Link>
@@ -69,8 +78,8 @@ export async function AppShell({
       </header>
 
       <aside className={s.rail}>
-        <Brand />
-        <Link href="/notes/new" className={s.railAdd}>
+        <Brand href={paths.home()} />
+        <Link href={paths.newNote()} className={s.railAdd}>
           <Icon name="plus" size={20} />
           <span>{t("add")}</span>
           <kbd>A</kbd>

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { useAppEnv } from "@/components/AppEnv";
 import { Icon } from "@/components/Icon";
 import type { SkipReason, SuggestionView, TurnView } from "@/lib/data/assistant";
 import { NOTE_KINDS } from "./turn-notes";
@@ -27,6 +28,7 @@ export function ChangesLine({
   onShowCards: (turnId: string) => void;
 }) {
   const t = useTranslations("assistant");
+  const { paths } = useAppEnv();
   const [open, setOpen] = useState(false);
   if (turn.changes.length === 0) return null;
   const undone = turn.undoneAt !== null;
@@ -71,7 +73,7 @@ export function ChangesLine({
                   <span key={`${item.targetId}-${i}`} data-undone={item.undone ? "" : undefined}>
                     {i > 0 && " · "}
                     {NOTE_KINDS.has(g.kind) && !item.undone ? (
-                      <Link href={`/notes/${item.targetId}?from=${encodeURIComponent(from)}`}>{item.label}</Link>
+                      <Link href={paths.note(item.targetId, from)}>{item.label}</Link>
                     ) : (
                       item.label
                     )}

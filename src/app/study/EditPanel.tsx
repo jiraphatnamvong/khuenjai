@@ -3,13 +3,13 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { useAppEnv } from "@/components/AppEnv";
 import { Icon } from "@/components/Icon";
 import type { FieldName, NoteFields, NoteType } from "@/lib/core";
 import { FieldEditor } from "../notes/FieldEditor";
 import { PhotoBox } from "../notes/PhotoBox";
-import { saveNoteAction } from "../notes/actions";
 import type { ImageError } from "../notes/upload-image";
-import { noteForEditAction, type EditableNote } from "./actions";
+import type { EditableNote } from "./actions";
 import s from "./study.module.css";
 
 /** Every field of each Note Type, in the Edit screen's order (Deck and Tags stay as they are here). */
@@ -54,6 +54,7 @@ export function EditPanel({
 }) {
   const t = useTranslations("study");
   const tn = useTranslations("note");
+  const { study, notes } = useAppEnv();
   const uid = useId();
   const [note, setNote] = useState<EditableNote | null>(null);
   const [fields, setFields] = useState<NoteFields>({});
@@ -65,7 +66,7 @@ export function EditPanel({
 
   useEffect(() => {
     let live = true;
-    noteForEditAction(noteId)
+    study.noteForEdit(noteId)
       .then((result) => {
         if (!live) return;
         if (!result.ok) return setError(result.error);
@@ -76,7 +77,7 @@ export function EditPanel({
     return () => {
       live = false;
     };
-  }, [noteId]);
+  }, [noteId, study]);
 
   // Focus moves into the panel, and back to the Card's Edit button when it closes.
   useEffect(() => {
@@ -90,7 +91,7 @@ export function EditPanel({
       if (!note) return;
       setError(null);
       // Fields only: the Deck and Tags stay exactly as they are.
-      const result = await saveNoteAction({ noteId: note.id, fields }).catch(() => ({
+      const result = await notes.saveNote({ noteId: note.id, fields }).catch(() => ({
         ok: false as const,
         error: "failed" as const,
       }));
@@ -100,7 +101,7 @@ export function EditPanel({
         return setError((known as readonly string[]).includes(result.error) ? (result.error as Failure) : "failed");
       }
       // The Note as saved (cleaned on the server) redraws the Card.
-      const fresh = await noteForEditAction(note.id).catch(() => null);
+      const fresh = await study.noteForEdit(note.id).catch(() => null);
       onSaved(fresh?.ok ? fresh.note : { ...note, fields });
       onClose();
     });

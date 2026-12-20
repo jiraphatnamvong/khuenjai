@@ -1,7 +1,7 @@
 "use client";
 
 import { MAX_MEDIA_BYTES, MEDIA_LONG_SIDE } from "@/lib/core";
-import { uploadMediaAction } from "./actions";
+import type { UploadResult } from "./actions";
 
 export type ImageError = "not_image" | "too_large" | "failed" | "signed-out";
 
@@ -30,8 +30,14 @@ async function shrink(file: File): Promise<Blob> {
   );
 }
 
-/** Shrinks and uploads one picture; returns the file name to put in the field. */
-export async function uploadImage(file: File): Promise<{ ok: true; fileName: string } | { ok: false; error: ImageError }> {
+/**
+ * Shrinks and uploads one picture through `upload` (the notes action from
+ * useAppEnv); returns the file name to put in the field.
+ */
+export async function uploadImage(
+  file: File,
+  upload: (form: FormData) => Promise<UploadResult>
+): Promise<{ ok: true; fileName: string } | { ok: false; error: ImageError }> {
   if (!file.type.startsWith("image/")) return { ok: false, error: "not_image" };
   let blob: Blob;
   try {
@@ -42,7 +48,7 @@ export async function uploadImage(file: File): Promise<{ ok: true; fileName: str
   if (blob.size > MAX_MEDIA_BYTES) return { ok: false, error: "too_large" };
   const form = new FormData();
   form.append("file", blob, file.name);
-  return uploadMediaAction(form).catch(() => ({ ok: false as const, error: "failed" as const }));
+  return upload(form).catch((): UploadResult => ({ ok: false, error: "failed" }));
 }
 
 /** The first picture in a paste or a drop, if any. */

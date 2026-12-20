@@ -1,11 +1,11 @@
 .page {
-  min-height: 100dvh;
+  min-height: calc(100dvh - var(--kj-top, 0px));
 }
 
 /* Sticky top bar, as the app's (DESIGN.md Layout). */
 .bar {
   position: sticky;
-  top: 0;
+  top: var(--kj-top, 0px);
   z-index: 20;
   display: flex;
   align-items: center;

@@ -1,7 +1,7 @@
 /* Study Session (DESIGN.md): a ride along the Deck's line. */
 
 .study {
-  min-height: 100dvh;
+  min-height: calc(100dvh - var(--kj-top, 0px));
   display: grid;
   /* A capped column: an auto column would grow to the Deck's whole path, which doesn't wrap. */
   grid-template-columns: minmax(0, 1fr);
@@ -353,7 +353,7 @@
 
 /* ── End of the line ── */
 .arrive {
-  min-height: 100dvh;
+  min-height: calc(100dvh - var(--kj-top, 0px));
   display: grid;
   /* A capped column: Thai has no spaces, so an auto column would grow to the whole sentence. */
   grid-template-columns: minmax(0, 560px);

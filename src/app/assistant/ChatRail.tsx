@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { useAppEnv } from "@/components/AppEnv";
 import s from "./assistant.module.css";
 
 /**
@@ -17,6 +18,7 @@ export function ChatRail({
   openId: string | null;
 }) {
   const t = useTranslations("assistant");
+  const { paths } = useAppEnv();
   // The panel changes ?chat= without a navigation (New Chat, a first message): follow the URL.
   const param = useSearchParams().get("chat");
   const current = param === "new" ? null : (param ?? openId);
@@ -30,7 +32,7 @@ export function ChatRail({
           {chats.map((c) => (
             <li key={c.id}>
               <Link
-                href={`/assistant?chat=${c.id}`}
+                href={paths.assistant(c.id)}
                 className={s.railChat}
                 aria-current={c.id === current ? "page" : undefined}
                 title={c.title || t("untitled")}

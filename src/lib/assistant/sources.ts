@@ -10,15 +10,12 @@ import { randomUUID } from "node:crypto";
 import { PDFDocument } from "pdf-lib";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
+import type { ReadySource } from "./source-blocks";
 import { MAX_IMAGE_BYTES, MAX_PDF_BYTES, MAX_PDF_PAGES, type ImageType } from "./source-limits";
 
+export * from "./source-blocks";
 export * from "./source-limits";
 export const SOURCE_BUCKET = "sources";
-
-/** A Source ready to send to Claude. */
-export type ReadySource =
-  | { kind: "pdf"; name: string; pages: number; data: string }
-  | { kind: "image"; name: string; mediaType: ImageType; data: string };
 
 export class SourceError extends Error {
   constructor(readonly code: "too_long" | "too_large" | "unreadable") {
@@ -86,17 +83,4 @@ export async function downloadSource(path: string): Promise<Uint8Array> {
 export async function deleteSource(path: string): Promise<void> {
   const { error } = await createSupabaseAdminClient().storage.from(SOURCE_BUCKET).remove([path]);
   if (error) console.error("Could not delete Source", path, error.message);
-}
-
-/** The Claude content block for a Source. */
-export function sourceBlock(source: ReadySource) {
-  return source.kind === "pdf"
-    ? ({ type: "document", source: { type: "base64", media_type: "application/pdf", data: source.data }, title: source.name } as const)
-    : ({ type: "image", source: { type: "base64", media_type: source.mediaType, data: source.data } } as const);
-}
-
-/** What stays in the Chat instead of the file: the model sees this in later requests. */
-export function sourcePlaceholder(source: { kind: "pdf" | "image"; name: string; pages?: number | null }): string {
-  const what = source.kind === "pdf" ? `a PDF "${source.name}"${source.pages ? ` (${source.pages} pages)` : ""}` : `a photo "${source.name}"`;
-  return `(The User attached ${what} to this message. It was read for this request only and is not kept; if they want more from it, they attach it again.)`;
 }

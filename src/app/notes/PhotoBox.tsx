@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useAppEnv } from "@/components/AppEnv";
 import { Icon } from "@/components/Icon";
 import { MEDIA_ROUTE, isMediaFileName } from "@/lib/core";
 import { imageFrom, uploadImage, type ImageError } from "./upload-image";
@@ -34,6 +35,7 @@ export function PhotoBox({
   onImageError: (error: ImageError) => void;
 }) {
   const [busy, setBusy] = useState(false);
+  const { notes, features } = useAppEnv();
   const [over, setOver] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const src = pictureUrl(value);
@@ -41,7 +43,7 @@ export function PhotoBox({
   const take = async (file: File | null) => {
     if (!file) return;
     setBusy(true);
-    const result = await uploadImage(file);
+    const result = await uploadImage(file, notes.uploadMedia);
     setBusy(false);
     if (!result.ok) return onImageError(result.error);
     onChange(`<img src="${result.fileName}">`);
@@ -68,6 +70,9 @@ export function PhotoBox({
       void take(file);
     },
   };
+
+  // The demo stores no pictures: the field is left out there.
+  if (!features.pictures) return null;
 
   return (
     <div className={s.photo} data-over={over ? "" : undefined} aria-busy={busy || undefined} {...zone}>

@@ -4,6 +4,8 @@ Anki-style spaced-repetition flashcards with an AI Assistant that writes the car
 
 **Live:** https://khuenjai.vercel.app (sign-in needs an Invite Link)
 
+**Try it without an account:** https://khuenjai.vercel.app/demo (the real screens on sample cards in your browser; nothing is saved)
+
 ![The Assistant: a request with a PDF attached, its reply, the 5 cards it made, Undo, and a delete it only suggested](docs/screenshots/assistant.png)
 
 | Home | Study | Browse |
