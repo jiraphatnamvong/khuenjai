@@ -1,6 +1,6 @@
 # Routing plan: URL paths for KhuenJai
 
-Status: **decided, not built**. Written 2026-12-20; the owner answered the open questions the same day (section 7). No code, routes or config were changed yet.
+Status: **built** (2026-12-20). Written and decided the same day (section 7); section 8 lists where the build differs from the plan.
 
 ## 1. Summary
 
@@ -151,6 +151,18 @@ Signed out                       Signed in
 Never move: /share/<token>, /invite/<token>, /auth/callback, /media/<name>
 Old links:  /study/<id> -> /decks/<id>/study (308), /assistant?chat=<id> -> /assistant/<id> (308)
 ```
+
+## 8. As built (2026-12-20)
+
+All nine steps of section 6 landed in one PR. Where the build differs from the plan:
+
+- **Folders.** No `(app)` route group: the app's pages already sit at the top of `src/app`. The Board's components moved from `src/app/home/` to `src/app/decks/`, next to their page, as Browse does. The Study Session's components stay in `src/app/study/`, which no longer has a page, so `/study/<id>` only redirects.
+- **Chats** use one optional catch-all page, `src/app/assistant/[[...chat]]/page.tsx`, for `/assistant`, `/assistant/new` and `/assistant/<id>` (the demo has the same under `/demo`). A path that is neither `new` nor a Chat id, or a Chat that doesn't exist, is a 404.
+- **The panel follows the URL.** New Chat and a first message change the URL with `history.replaceState`, not a navigation, so the router still holds the last page it rendered. A link back to that Chat was then no navigation at all, and the panel stayed blank. The panel now opens the Chat the URL names when the two differ (`AssistantPanel.tsx`).
+- **`/` is not static.** It reads the language cookie (next-intl) and, for the top bar, whether a session cookie exists ("Open my Decks" instead of "Sign in" at `/?home`).
+- **"About KhuenJai"** is a link in Settings, so it is reachable on phones too.
+- **Paths are typed.** `src/lib/paths.ts` returns `Route`; `paths.test.ts` checks every path it builds against the folders in `src/app`. Literal `href`s are checked by `typedRoutes`, which found one stale link (`AddCopy.tsx`, `/study/<id>`). `"/"` is still a valid route, so a missed Home link would not fail the build: all of them were found by grep.
+- **One return-path check**, `safeReturnPath` in `src/lib/auth/cookies.ts`, for `?next=` and `?from=`. It also refuses `/sign-in`, `/sign-out`, `/auth` and `/api` as places to land.
 
 [anki-forum]: https://forums.ankiweb.net/t/questions-about-https-ankiweb-net-decks-and-https-ankiuser-net-study/33292
 [linear]: https://linear.app/changelog/2020-02-03-automated-google-sheets-export

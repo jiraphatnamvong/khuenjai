@@ -51,6 +51,15 @@ The rule behind every choice: one language (TypeScript), one app (a monolith), o
 7. **Through Claude Code, with no API cost** (added 2026-10-03, for the owner's own use): `npm run assistant` (`scripts/assistant.ts`) runs the same tools through `runTool` as the `ADMIN_EMAIL` **User**, straight against the database in `.env.local`. `start` opens a new **Chat** with one turn, each write tool records its changes on that turn, and `finish` saves Claude Code's recap as the reply, so the request shows in the Assistant page with its changes and **Undo** like any other. `rules` prints the system prompt and tool inputs, so the app and Claude Code share one set of card-writing rules. It never touches the **Usage Limit**. The user-level Claude Code skill `/khuenjai` (`~/.claude/skills/khuenjai/SKILL.md`) drives it.
    *Built 2026-10-02 (slice 2):* photos are resized in the browser (1568 px, JPEG) and PDFs up to 3 MB go inside the request; larger PDFs (up to 20 MB) go to the private `sources` bucket, created on first use, by a one-time signed upload URL under the **User**'s own folder, and are deleted when the request ends. PDFs over 30 pages are refused before the **Usage Limit** is counted. The transcript keeps a one-line note instead of the file, so a later request sends a different earlier message than Claude saw; requests therefore set `thinking.block_binding.prefix_mismatch_behavior: "drop_block"` (beta `thinking-binding-controls-2026-08-01`), which drops the reasoning notes tied to the old history instead of refusing the request. Still to add before going live: the hourly cleanup job for files a crashed request left in the bucket.
 
+### URL paths (changed 2026-12-20)
+
+`/` is the public homepage; the signed-in app starts at `/decks` (Anki's name for that screen). Full map and reasons: `docs/routing-plan.md`.
+
+- `src/proxy.ts` refreshes the session, then (`src/lib/auth/proxy-rules.ts`) sends a signed-in person at `/` to `/decks` and a signed-out one at a private page to `/sign-in?next=<page>`, both as 307s. `/?home` skips the first. Pages still check the User themselves.
+- Study is `/decks/<id>/study` and a Chat is `/assistant/<id>`; old addresses get 308s (`next.config.ts`, and `permanentRedirect` for `?chat=`). Share Links, Invite Links, `/auth/callback` and `/media/<name>` never move.
+- Every in-app path is built by `src/lib/paths.ts`, shared with the demo (`/demo/...`). `typedRoutes` is on.
+- Only `/` and `/demo` may be indexed (`robots.ts`, `sitemap.ts`; the root layout's default is noindex).
+
 ### The public demo (`/demo`, added 2026-12-20)
 
 For visitors without an Invite Link (recruiters, mostly). It must never touch the real database or cost more than a few cents a day.
