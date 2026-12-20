@@ -122,10 +122,30 @@ export async function createChat(db: Db, { userId, now = new Date() }: { userId:
   return chat;
 }
 
-/** The User's Chats, the most recently used first. */
-export async function listChats(db: Db, userId: string): Promise<{ id: string; title: string | null; updatedAt: Date }[]> {
+/**
+ * The User's Chats, the most recently used first. `undoableDeletes` counts the
+ * Chat's deletes that Undo could still bring back (what deleting the Chat
+ * would make permanent); same rule as `undoableDeletes()` in turn-notes.ts.
+ */
+export async function listChats(
+  db: Db,
+  userId: string
+): Promise<{ id: string; title: string | null; updatedAt: Date; undoableDeletes: number }[]> {
   return db
-    .select({ id: chats.id, title: chats.title, updatedAt: chats.updatedAt })
+    .select({
+      id: chats.id,
+      title: chats.title,
+      updatedAt: chats.updatedAt,
+      // Written out in SQL: Drizzle leaves the table prefix off `${chats.id}` here, which would read as ct.id.
+      undoableDeletes: sql<number>`(
+        select count(*)::int from assistant_changes ac
+        inner join chat_turns ct on ct.id = ac.turn_id
+        where ct.chat_id = chats.id
+          and ct.undone_at is null
+          and ac.undone_at is null
+          and ac.kind in ('delete_note', 'delete_deck', 'delete_tag')
+      )`,
+    })
     .from(chats)
     .where(eq(chats.userId, userId))
     .orderBy(desc(chats.updatedAt), desc(chats.createdAt));

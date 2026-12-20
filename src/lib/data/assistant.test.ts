@@ -224,6 +224,19 @@ describe("Chats and the transcript", () => {
     expect(await listChats(db, other)).toEqual([]);
   });
 
+  it("counts a Chat's direct deletes that Undo can still bring back", async () => {
+    const deck = await createDeckPath(db, ploy, "D");
+    const { note } = await createNote(db, { userId: ploy, deckId: deck.id, noteType: "basic", fields: { front: "a", back: "b" }, now });
+    const { chatId, turnId } = await newTurn();
+    expect((await listChats(db, ploy))[0].undoableDeletes).toBe(0);
+
+    await assistantDelete(db, { userId: ploy, turnId, items: [{ kind: "note", target: note.id }], now });
+    expect(await listChats(db, ploy)).toMatchObject([{ id: chatId, undoableDeletes: 1 }]);
+
+    await undoTurn(db, { userId: ploy, turnId, now: later });
+    expect((await listChats(db, ploy))[0].undoableDeletes).toBe(0);
+  });
+
   it("keeps every Chat entry point to its own User", async () => {
     const { chatId, turnId } = await newTurn();
     await expect(getTranscript(db, { userId: other, chatId })).rejects.toThrow(NotFoundError);

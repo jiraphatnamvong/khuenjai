@@ -14,6 +14,7 @@ import { useAppEnv } from "@/components/AppEnv";
 import { chatFromPath } from "@/lib/paths";
 import { prepareSource, sourceKind } from "./attach";
 import { CardsPane } from "./CardsPane";
+import { ChatActions, type ChatMode } from "./ChatActions";
 import { ChangesLine, Suggestions } from "./ChangesLine";
 import { paneCardCount, paneGroups, turnNoteIds, undoableDeletes } from "./turn-notes";
 import s from "./assistant.module.css";
@@ -89,7 +90,12 @@ function ReplyText({ text }: { text: string }) {
 function ChatList({ chats, openId, onClose }: { chats: ChatSummary[]; openId: string | null; onClose: () => void }) {
   const t = useTranslations("assistant");
   const format = useFormatter();
+  const router = useRouter();
   const { paths } = useAppEnv();
+  // Applied over `chats` so the list follows at once, even while the props are stale.
+  const [removed, setRemoved] = useState<Set<string>>(() => new Set());
+  const [renamed, setRenamed] = useState<Map<string, string | null>>(() => new Map());
+  const [editing, setEditing] = useState<{ id: string; mode: ChatMode } | null>(null);
   // "Today" is judged in the same time zone the date is shown in.
   const day = (date: Date) => format.dateTime(date, { dateStyle: "short" });
   const when = (date: Date) => {
@@ -98,30 +104,55 @@ function ChatList({ chats, openId, onClose }: { chats: ChatSummary[]; openId: st
       ? format.dateTime(date, { hour: "2-digit", minute: "2-digit" })
       : format.dateTime(date, { day: "numeric", month: "short", year: "numeric" });
   };
-  if (chats.length === 0) return <p className={s.chatsEmpty}>{t("noChats")}</p>;
+  const shown = chats.filter((c) => !removed.has(c.id)).map((c) => (renamed.has(c.id) ? { ...c, title: renamed.get(c.id) ?? null } : c));
+  if (shown.length === 0) return <p className={s.chatsEmpty}>{t("noChats")}</p>;
   return (
     <nav aria-label={t("chats")}>
       <ul className={s.chats}>
-        {chats.map((c) => (
-          <li key={c.id}>
-            <Link
-              href={paths.assistant(c.id)}
-              className={s.chatRow}
-              aria-current={c.id === openId ? "page" : undefined}
-              onClick={c.id === openId ? onClose : undefined}
-            >
-              <span className={s.chatTitle}>{c.title || t("untitled")}</span>
-              <span className={s.chatWhen}>{c.id === openId ? t("openNow") : when(new Date(c.updatedAt))}</span>
-              <Icon name="arrow" size={18} className={s.chatArrow} />
-            </Link>
-          </li>
-        ))}
+        {shown.map((c) => {
+          const mode = editing?.id === c.id ? editing.mode : null;
+          const isOpen = c.id === openId;
+          return (
+            <li key={c.id} className={s.chatItem}>
+              {mode !== "rename" && (
+                <Link
+                  href={paths.assistant(c.id)}
+                  className={s.chatRow}
+                  aria-current={isOpen ? "page" : undefined}
+                  onClick={isOpen ? onClose : undefined}
+                >
+                  <span className={s.chatTitle}>{c.title || t("untitled")}</span>
+                  <span className={s.chatWhen}>{isOpen ? t("openNow") : when(new Date(c.updatedAt))}</span>
+                  <Icon name="arrow" size={18} className={s.chatArrow} />
+                </Link>
+              )}
+              <ChatActions
+                chat={c}
+                isOpen={isOpen}
+                variant="list"
+                mode={mode}
+                onMode={(next) => setEditing(next ? { id: c.id, mode: next } : null)}
+                onRenamed={(title) => {
+                  setRenamed((m) => new Map(m).set(c.id, title));
+                  router.refresh();
+                  window.dispatchEvent(new CustomEvent("khuenjai:chat-renamed", { detail: { chatId: c.id, title } }));
+                }}
+                onDeleted={() => {
+                  setEditing(null);
+                  setRemoved((r) => new Set(r).add(c.id));
+                  if (isOpen) router.replace(paths.assistant());
+                  else router.refresh();
+                }}
+              />
+            </li>
+          );
+        })}
       </ul>
     </nav>
   );
 }
 
-type ChatSummary = { id: string; title: string | null; updatedAt: Date };
+type ChatSummary = { id: string; title: string | null; updatedAt: Date; undoableDeletes: number };
 
 /**
  * The Assistant (DESIGN.md "Assistant"): a full page in two halves. Left,
@@ -233,6 +264,16 @@ export function AssistantPanel({
     urlChat.current = inPath;
     if (typeof inPath === "string" && inPath !== "new") openFromUrl(inPath);
   }, [inPath]);
+
+  // A rename made in the rail or the list: the open Chat's header follows.
+  useEffect(() => {
+    const onRenamed = (e: Event) => {
+      const { chatId, title } = (e as CustomEvent<{ chatId: string; title: string | null }>).detail;
+      setChat((c) => (c && c.id === chatId ? { ...c, title } : c));
+    };
+    window.addEventListener("khuenjai:chat-renamed", onRenamed);
+    return () => window.removeEventListener("khuenjai:chat-renamed", onRenamed);
+  }, []);
 
   const showCards = (turnId: string) => {
     setFocusTurn({ id: turnId, at: Date.now() });
@@ -462,7 +503,10 @@ export function AssistantPanel({
             }}
           >
             <h2 className={s.chatsHeading}>{t("chats")}</h2>
-            <ChatList chats={chats} openId={chat?.id ?? null} onClose={() => setShowChats(false)} />
+            <ChatList
+              // The open Chat's count from its live thread: the page's list can lag a request behind.
+              chats={chat ? chats.map((c) => (c.id === chat.id ? { ...c, undoableDeletes: undoableDeletes(chat.turns) } : c)) : chats}
+              openId={chat?.id ?? null} onClose={() => setShowChats(false)} />
           </div>
         ) : (
           <div className={s.thread} ref={thread} aria-live="polite">

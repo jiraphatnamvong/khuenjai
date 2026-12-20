@@ -2,16 +2,16 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { Icon, type IconName } from "@/components/Icon";
-import s from "./browse.module.css";
+import s from "./OptionsMenu.module.css";
 
 export type MenuItem = { label: string; icon: IconName; danger?: boolean; onSelect: () => void };
 
 /**
  * A ⋯ button that opens a short list of actions under it. Closes on a choice,
  * Escape (focus returns to the button) or a press outside. Arrow keys move
- * between items.
+ * between items. `className` is for placing the button in its row.
  */
-export function OptionsMenu({ label, items }: { label: string; items: MenuItem[] }) {
+export function OptionsMenu({ label, items, className }: { label: string; items: MenuItem[]; className?: string }) {
   const [open, setOpen] = useState(false);
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
@@ -43,7 +43,7 @@ export function OptionsMenu({ label, items }: { label: string; items: MenuItem[]
   };
 
   return (
-    <div className={s.menuRoot} ref={root} onKeyDown={onKeyDown}>
+    <div className={className ? `${s.menuRoot} ${className}` : s.menuRoot} ref={root} onKeyDown={onKeyDown}>
       <button
         ref={button}
         type="button"

@@ -312,62 +312,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ⋯ menu */
-.menuRoot {
-  position: relative;
-  flex: none;
-}
-.menuButton {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border: 0;
-  border-radius: var(--r-sign);
-  background: none;
-  color: var(--ink-3);
-}
-.menuButton:hover,
-.menuButton[aria-expanded="true"] {
-  background: var(--panel-sunk);
-  color: var(--ink);
-}
-.menu {
-  position: absolute;
-  z-index: 30;
-  top: calc(100% + 4px);
-  right: 0;
-  min-width: 184px;
-  margin: 0;
-  padding: var(--s1);
-  list-style: none;
-  background: var(--panel);
-  border: 1px solid var(--rule);
-  border-radius: var(--r-sign);
-  box-shadow: var(--shadow-panel);
-}
-.menuItem {
-  display: flex;
-  align-items: center;
-  gap: var(--s2);
-  width: 100%;
-  min-height: 44px;
-  padding: 0 var(--s3);
-  border: 0;
-  border-radius: var(--r-sign);
-  background: none;
-  font-size: var(--t-sm);
-  font-weight: 600;
-  text-align: left;
-}
-.menuItem:hover,
-.menuItem:focus-visible {
-  background: var(--panel-sunk);
-}
-.menuItem[data-danger] {
-  color: var(--again);
-}
-
 /* Inline editors under a row: rename, move, delete, new Deck. */
 .inline {
   position: relative;
