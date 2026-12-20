@@ -393,3 +393,24 @@ export const assistantUsage = pgTable(
   },
   (t) => [primaryKey({ columns: [t.userId, t.day] })]
 ).enableRLS();
+
+/**
+ * Public demo Assistant requests (POST /api/demo/assistant): one row per
+ * request, so the per-visitor and daily caps can be counted, and each request
+ * can make at most MAX_STEPS model steps and one title. `visitor_hash` is an
+ * HMAC of the visitor's IP; the IP itself is never stored. Rows older than
+ * two days are deleted as new requests come in.
+ */
+export const demoRequests = pgTable(
+  "demo_requests",
+  {
+    id: id(),
+    visitorHash: text("visitor_hash").notNull(),
+    /** The Asia/Bangkok day it counts against (usageDay().key). */
+    day: text("day").notNull(),
+    steps: integer("steps").notNull().default(0),
+    titled: boolean("titled").notNull().default(false),
+    createdAt: createdAt(),
+  },
+  (t) => [index("demo_requests_day_visitor").on(t.day, t.visitorHash)]
+).enableRLS();
