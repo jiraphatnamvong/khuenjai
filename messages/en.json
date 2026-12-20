@@ -500,5 +500,85 @@
       "off": "This link was just turned off.",
       "failed": "The copy couldn’t be made. Try again."
     }
+  },
+  "landing": {
+    "skip": "Skip to content",
+    "metaTitle": "KhuenJai: Anki-style flashcards with an AI Assistant",
+    "metaDescription": "KhuenJai (ขึ้นใจ) is a spaced-repetition flashcard web app. Study with FSRS, as in Anki, and let an AI Assistant turn a topic, a PDF or a photo into cards. Built with Next.js, Supabase and Claude.",
+    "ogAlt": "The KhuenJai Assistant: a lecture PDF in the Chat, the cards it made, and Undo.",
+    "top": "KhuenJai",
+    "language": "Language",
+    "signIn": "Sign in",
+    "name": "KhuenJai",
+    "meaning": "From the Thai <th>จำขึ้นใจ</th>, “to know by heart”",
+    "pitch": "Anki-style flashcards, with an Assistant that writes the cards.",
+    "lead": "Study with FSRS, the scheduler Anki uses. Give the Assistant a topic, pasted text, a PDF or a photo: it writes the Notes, lists every change, and one Undo takes back the whole request.",
+    "tryDemo": "Try the demo",
+    "demoNote": "No account needed",
+    "inviteOnly": "Accounts are invite-only.",
+    "sourceCode": "Source code",
+    "heroStrip": "Assistant",
+    "heroAlt": "The Assistant on a laptop: a request with a 24-page lecture PDF attached, the reply saying it added 5 Notes with See cards and Undo, a delete Suggestion with Keep and Delete, and the new Cards in the right half.",
+    "featuresTitle": "What it does",
+    "features": {
+      "assistant": {
+        "title": "The Assistant writes the cards",
+        "body": "Give it a topic, pasted text, a PDF or a photo. It creates the Notes and Decks itself, using Claude with tool use, and lists every change under its reply.",
+        "p1": "One Undo takes back everything a request changed.",
+        "p2": "It never deletes on its own: deletes come as Suggestions you accept or reject.",
+        "p3": "Each User has a daily Usage Limit for it; studying never counts.",
+        "strip": "Chat",
+        "alt": "A Chat, close up: a request for cards from a 24-page lecture PDF, the Assistant's reply, “Added 5 Notes” with See cards and Undo, and a Suggestion to delete the old UDP Note with Keep and Delete buttons."
+      },
+      "study": {
+        "title": "Study Sessions scheduled by FSRS",
+        "body": "Rate each Card Again, Hard, Good or Easy. ts-fsrs decides when it is Due next, and every button shows the interval it would set.",
+        "p1": "Space shows the answer, 1–4 rate, Z undoes the last Rating.",
+        "p2": "Cards you keep failing are tagged as Leeches.",
+        "p3": "Each Deck has Anki's daily limits for New Cards and reviews.",
+        "strip": "Study Session",
+        "alt": "A Study Session: the Card for “mitigate” with its example sentence, Thai meaning, English meaning and pronunciation, above the Again, Hard, Good and Easy buttons showing 1m, 6m, 29d and 1.5mo."
+      },
+      "browse": {
+        "title": "Browse, Decks and Share Links",
+        "body": "Find any Note with Anki's search syntax, such as deck:, tag: and is:due. Decks nest into Subdecks like Japanese::N5::Verbs, and Tags group Notes across Decks.",
+        "p1": "Tick Notes to move, tag, suspend or delete them together.",
+        "p2": "A Share Link lets another User add their own copy of a Deck.",
+        "strip": "Browse",
+        "alt": "Browse on a laptop: the Decks drawn as lines with their Subdecks, three Tags, a search box with New, Due, Suspended and Leech filters, and a list of Notes with their Deck and status."
+      },
+      "script": {
+        "title": "Thai, Japanese and Chinese on the Card",
+        "body": "Each Card checks the script of its text: Thai gets room for its tall vowels and tone marks, and Japanese and Chinese get a CJK typeface. The menus switch between Thai and English.",
+        "samples": "Example Cards in Thai, Japanese and Chinese",
+        "th": "Thai",
+        "ja": "Japanese",
+        "zh": "Chinese",
+        "cat": "cat",
+        "toStudy": "to study"
+      },
+      "devices": {
+        "title": "Made for a phone and a laptop",
+        "body": "On a phone: one-handed Study Sessions, a tab bar, and the Study button within thumb reach. On a laptop: a side rail, keyboard shortcuts, and the Assistant's Chat beside the Cards it made.",
+        "strip": "Phone",
+        "alt": "Home on a phone with Thai menus: the platform board with 15 cards to study today, the Decks below it, the floating Study button and the tab bar.",
+        "laptopAlt": "KhuenJai's Home on a laptop: a dark platform board showing 15 cards to study today in amber dot-matrix digits, and each Deck drawn as a transit line with its Subdecks as stations.",
+        "laptopStrip": "Laptop"
+      }
+    },
+    "builtTitle": "How it's built",
+    "builtLead": "One Next.js app on Vercel with Supabase behind it. The README and the design decisions (ADRs) are in the repository.",
+    "built": {
+      "next": "Server Components and Server Actions; the same pages fit a phone and a laptop.",
+      "ts": "Strict mode throughout; Zod checks every form and every Assistant tool input.",
+      "supabase": "Postgres, Auth (Google or an email magic link, invite-only), Storage for pictures and PDFs, and Row Level Security.",
+      "drizzle": "Typed queries and versioned SQL migrations.",
+      "fsrs": "The FSRS scheduler behind every Rating.",
+      "claude": "The Assistant works through 10 tools; every change a request makes is recorded, so one Undo can reverse it.",
+      "tests": "Unit and database tests; the database ones run on an in-memory Postgres, so they need no account.",
+      "vercel": "Hosting in the Singapore region."
+    },
+    "readme": "Read the README on GitHub",
+    "screenshotsNote": "Screenshots show a demo account with made-up cards."
   }
 }

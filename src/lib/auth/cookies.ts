@@ -17,3 +17,13 @@ export const RETURN_COOKIE_MAX_AGE = 60 * 60;
 export function safeReturnPath(value: string | undefined): string {
   return value && /^\/share\/[A-Za-z0-9_-]{16,64}$/.test(value) ? value : "/";
 }
+
+/**
+ * Whether a cookie holds a Supabase Auth session: sb-<project>-auth-token, or
+ * one chunk of it (.0, .1, …) when it is too big for one cookie. It only says a
+ * session may exist, for cheap UI choices such as a loading skeleton;
+ * getCurrentUser() is what verifies it.
+ */
+export function isSessionCookie(name: string): boolean {
+  return /^sb-[^.]+-auth-token(\.\d+)?$/.test(name);
+}
