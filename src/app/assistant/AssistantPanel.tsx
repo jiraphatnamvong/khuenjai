@@ -14,8 +14,8 @@ import { useAppEnv } from "@/components/AppEnv";
 import { chatFromPath } from "@/lib/paths";
 import { prepareSource, sourceKind } from "./attach";
 import { CardsPane } from "./CardsPane";
-import { ChangesLine, SuggestionRow } from "./ChangesLine";
-import { turnNoteIds } from "./turn-notes";
+import { ChangesLine, Suggestions } from "./ChangesLine";
+import { paneCardCount, paneGroups, turnNoteIds, undoableDeletes } from "./turn-notes";
 import s from "./assistant.module.css";
 
 type SignLabel = { primary: string; secondary: string; otherLocale: string };
@@ -332,6 +332,15 @@ export function AssistantPanel({
       setBusyTurn(null);
     });
 
+  const decideAll = (turnId: string) => (accept: boolean) =>
+    startTransition(async () => {
+      if (!chat) return;
+      setBusyTurn(turnId);
+      await assistant.decideAllSuggestions(turnId, accept).catch(() => null);
+      await reload(chat.id);
+      setBusyTurn(null);
+    });
+
   const newChat = () => {
     if (sending || busyTurn) return;
     setShowChats(false);
@@ -357,7 +366,9 @@ export function AssistantPanel({
   const empty = !chat?.turns.length && !live;
   const blocked = error === "usage_limit" || left === 0;
 
-  const cardCount = chat ? new Set(chat.turns.flatMap(turnNoteIds).filter((id) => cards.has(id))).size : 0;
+  const groups = chat ? paneGroups(chat.turns) : [];
+  const cardCount = paneCardCount(groups, cards);
+  const paneTurns = new Set(groups.map((g) => g.turn.id));
 
   return (
     <div className={s.workspace} data-view={view}>
@@ -420,7 +431,11 @@ export function AssistantPanel({
               <Icon name="trash" size={18} className={s.askMark} />
               <div className={s.askText}>
                 <span className={s.askTitle}>{t("deleteChatConfirm")}</span>
-                <span className={s.askReason}>{t("deleteChatNote")}</span>
+                <span className={s.askReason}>
+                  {undoableDeletes(chat.turns) > 0
+                    ? t("deleteChatLosesDeletes", { count: undoableDeletes(chat.turns) })
+                    : t("deleteChatNote")}
+                </span>
               </div>
               <div className={s.askButtons}>
                 <button type="button" className={s.keep} disabled={deleting} onClick={() => setConfirmDelete(false)}>
@@ -477,11 +492,15 @@ export function AssistantPanel({
             ) : (
               <>
                 {chat?.turns
-                  .filter((turn) => !(live && turn.id === liveTurnId))
-                  .map((turn) => (
+                  .map((turn, index) => ({ turn, index }))
+                  .filter(({ turn }) => !(live && turn.id === liveTurnId))
+                  .map(({ turn, index }) => (
                     <Fragment key={turn.id}>
                       <article className={s.msgUser}>
-                        <div className={s.who}>{t("you")}</div>
+                        <div className={s.who}>
+                          {t("you")}
+                          <span className={s.whoRequest}>{t("request", { n: index + 1 })}</span>
+                        </div>
                         <div className={s.userBody}>
                           <p>{turn.userText}</p>
                           {turn.source && <SourceChip {...turn.source} />}
@@ -501,15 +520,15 @@ export function AssistantPanel({
                             busy={busyTurn === turn.id}
                             onUndo={undo}
                             onShowCards={showCards}
+                            hasCards={paneTurns.has(turn.id)}
+                            noteExists={(id) => cards.has(id)}
                           />
-                          {turn.suggestions.map((suggestion) => (
-                            <SuggestionRow
-                              key={suggestion.id}
-                              suggestion={suggestion}
-                              busy={busyTurn === turn.id}
-                              onDecide={decide(turn.id)}
-                            />
-                          ))}
+                          <Suggestions
+                            turn={turn}
+                            busy={busyTurn === turn.id}
+                            onDecide={decide(turn.id)}
+                            onDecideAll={decideAll(turn.id)}
+                          />
                         </div>
                       </article>
                     </Fragment>
@@ -517,7 +536,12 @@ export function AssistantPanel({
                 {live && (
                   <>
                     <article className={s.msgUser}>
-                      <div className={s.who}>{t("you")}</div>
+                      <div className={s.who}>
+                        {t("you")}
+                        <span className={s.whoRequest}>
+                          {t("request", { n: (chat?.turns.filter((x) => x.id !== liveTurnId).length ?? 0) + 1 })}
+                        </span>
+                      </div>
                       <div className={s.userBody}>
                         <p>{live.text}</p>
                         {live.source && <SourceChip {...live.source} />}

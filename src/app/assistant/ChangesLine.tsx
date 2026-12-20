@@ -6,13 +6,14 @@ import { useState } from "react";
 import { useAppEnv } from "@/components/AppEnv";
 import { Icon } from "@/components/Icon";
 import type { SkipReason, SuggestionView, TurnView } from "@/lib/data/assistant";
-import { NOTE_KINDS } from "./turn-notes";
+import { newDeckPaths, opensNote } from "./turn-notes";
 import s from "./assistant.module.css";
 
 /**
  * What one request changed, as one quiet line under the reply (DESIGN.md
  * "Changes line"): "✓ 6 Notes added · 1 Deck created", See cards, Undo, and
- * the full list folded under it. Deletes wait below as Suggestions.
+ * the full list folded under it. Deletes are changes like the rest; a delete
+ * the User must OK first waits below in Suggestions.
  */
 export function ChangesLine({
   turn,
@@ -20,19 +21,31 @@ export function ChangesLine({
   busy,
   onUndo,
   onShowCards,
+  hasCards,
+  noteExists,
 }: {
   turn: TurnView;
   from: string;
   busy: boolean;
   onUndo: (turnId: string) => void;
   onShowCards: (turnId: string) => void;
+  /** The request has a group in the Cards pane (a newer request may have claimed all its Notes). */
+  hasCards: boolean;
+  /** Whether a Note still exists, so its name can link to the editor. */
+  noteExists: (id: string) => boolean;
 }) {
   const t = useTranslations("assistant");
   const { paths } = useAppEnv();
   const [open, setOpen] = useState(false);
   if (turn.changes.length === 0) return null;
   const undone = turn.undoneAt !== null;
-  const hasCards = turn.changes.some((g) => NOTE_KINDS.has(g.kind));
+  const summary = (g: TurnView["changes"][number]) => {
+    const paths = g.kind === "create_deck" ? newDeckPaths(g.items.map((i) => i.label)) : [];
+    // "Created Test::Animals, Test::Spare" says more than "Created 3 Decks" (the 3rd being "Test").
+    return paths.length > 0 && paths.length <= 2
+      ? t("kinds.create_deck_named", { name: paths.join(", ") })
+      : t(`kinds.${g.kind}`, { count: g.items.length });
+  };
 
   return (
     <div className={s.changes} data-undone={undone ? "" : undefined}>
@@ -43,7 +56,7 @@ export function ChangesLine({
           {turn.changes.map((g, i) => (
             <span key={g.kind}>
               {i > 0 && " · "}
-              {t(`kinds.${g.kind}`, { count: g.items.length })}
+              {summary(g)}
             </span>
           ))}
           <Icon name="chev" size={16} className={s.changesChev} />
@@ -72,7 +85,7 @@ export function ChangesLine({
                 {g.items.map((item, i) => (
                   <span key={`${item.targetId}-${i}`} data-undone={item.undone ? "" : undefined}>
                     {i > 0 && " · "}
-                    {NOTE_KINDS.has(g.kind) && !item.undone ? (
+                    {opensNote(g.kind, item.undone) && noteExists(item.targetId) ? (
                       <Link href={paths.note(item.targetId, from)}>{item.label}</Link>
                     ) : (
                       item.label
@@ -89,20 +102,67 @@ export function ChangesLine({
   );
 }
 
+/**
+ * The deletes of one request that wait for the User's OK (a whole Deck, or a
+ * Chat that has had a Source, Notes past 200): each with Keep or Delete, and with two or
+ * more pending, Keep all and Delete all, so nobody clicks through a list.
+ */
+export function Suggestions({
+  turn,
+  busy,
+  onDecide,
+  onDecideAll,
+}: {
+  turn: TurnView;
+  busy: boolean;
+  onDecide: (id: string, accept: boolean) => void;
+  onDecideAll: (accept: boolean) => void;
+}) {
+  const t = useTranslations("assistant");
+  const { suggestions } = turn;
+  if (suggestions.length === 0) return null;
+  // Accepted, and its delete undone since (not skipped): what was deleted is back.
+  const restored = (x: SuggestionView) =>
+    x.status === "accepted" && turn.changes.some((g) => g.items.some((i) => i.targetId === x.targetId && i.undone));
+  const pending = suggestions.filter((x) => x.status === "pending").length;
+  return (
+    <div className={s.asks}>
+      {pending > 1 && (
+        <div className={s.asksHead}>
+          <span>{t("waiting", { count: pending })}</span>
+          <div className={s.askButtons}>
+            <button type="button" className={s.keep} disabled={busy} onClick={() => onDecideAll(false)}>
+              {t("keepAll")}
+            </button>
+            <button type="button" className={s.delete} disabled={busy} onClick={() => onDecideAll(true)}>
+              {t("deleteAll", { count: pending })}
+            </button>
+          </div>
+        </div>
+      )}
+      {suggestions.map((suggestion) => (
+        <SuggestionRow key={suggestion.id} suggestion={suggestion} restored={restored(suggestion)} busy={busy} onDecide={onDecide} />
+      ))}
+    </div>
+  );
+}
+
 /** A delete the Assistant asks about: what and why, then Keep or Delete; afterwards, what was decided. */
-export function SuggestionRow({
+function SuggestionRow({
   suggestion,
+  restored,
   busy,
   onDecide,
 }: {
   suggestion: SuggestionView;
+  restored: boolean;
   busy: boolean;
   onDecide: (id: string, accept: boolean) => void;
 }) {
   const t = useTranslations("assistant");
   const pending = suggestion.status === "pending";
   return (
-    <div className={s.ask} data-status={suggestion.status}>
+    <div className={s.ask} data-status={restored ? "undone" : suggestion.status}>
       <Icon name="trash" size={18} className={s.askMark} />
       <div className={s.askText}>
         <span className={s.askTitle}>
@@ -121,7 +181,7 @@ export function SuggestionRow({
         </div>
       ) : (
         <span className={s.askOutcome}>
-          {suggestion.status === "accepted" ? t("deleted") : suggestion.status === "rejected" ? t("kept") : t("outOfDate")}
+          {restored ? t("deletedUndone") : suggestion.status === "accepted" ? t("deleted") : suggestion.status === "rejected" ? t("kept") : t("outOfDate")}
         </span>
       )}
     </div>

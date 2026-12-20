@@ -60,6 +60,8 @@ const PATHS = {
     </>
   ),
   undo: <path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />,
+  // Turn a Card over: two arrows chasing each other round (not Undo's single hook).
+  flip: <path d="M20 11a8 8 0 0 0-14.3-4.9M4 13a8 8 0 0 0 14.3 4.9M5 3v3.5h3.5M19 21v-3.5h-3.5" />,
   history: <path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v3.3h3.3M12 8v4.2l2.8 1.8" />,
   search: (
     <>

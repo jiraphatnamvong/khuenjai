@@ -171,6 +171,14 @@
   font-weight: 700;
   color: var(--ink-3);
 }
+/* "You · Request 2": the same number the request's group carries in the Cards pane. */
+.whoRequest {
+  font-weight: 600;
+}
+.whoRequest::before {
+  content: "·";
+  margin-right: 6px;
+}
 .userBody {
   padding: var(--s3) var(--s4);
   background: var(--panel-sunk);
@@ -420,6 +428,21 @@
   padding-left: 1.1em;
 }
 
+/* The deletes of one request that wait for an OK, with Keep all / Delete all over two or more. */
+.asks {
+  display: grid;
+  gap: var(--s2);
+}
+.asksHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2) var(--s3);
+  font-size: var(--t-sm);
+  font-weight: 700;
+  color: var(--again);
+}
 /* A delete Suggestion: it needs an answer, so it is the one boxed thing in the reply. */
 .ask {
   display: grid;
@@ -875,16 +898,17 @@
 
 .tiles {
   display: grid;
-  align-items: start;
+  align-items: stretch;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
   gap: var(--s4);
   margin: 0;
   padding: 0;
   list-style: none;
 }
+/* Marks, door, actions: the door takes the spare height, so a row of tiles lines up. */
 .tile {
   display: grid;
-  align-content: start;
+  grid-template-rows: auto 1fr auto;
   gap: var(--s2);
   min-width: 0;
 }
@@ -892,6 +916,10 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
+}
+/* When any tile in the row has a mark, all keep room for one, so the doors start level. */
+.tiles:has(.tileMark) .tileMarks {
+  min-height: 22px;
 }
 .tileMark {
   display: inline-flex;
@@ -922,8 +950,9 @@
   gap: var(--s1);
   margin-left: calc(var(--s2) * -1);
 }
-.flipIcon {
-  transform: scaleX(-1);
+.tileMark[data-kind="delete_note"] {
+  border-color: var(--again);
+  color: var(--again);
 }
 .tileGone {
   display: grid;

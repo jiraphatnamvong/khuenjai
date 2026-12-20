@@ -1,7 +1,7 @@
 /**
  * The Assistant's tools (docs/stack.md "How the Assistant works", ADR 0006):
- * read tools, write tools that change data directly and record each change
- * for Undo, and suggest_delete. The User ID always comes from the session,
+ * read tools, and write tools that change data directly and record each change
+ * for Undo, delete included (ADR 0007). The User ID always comes from the session,
  * never from the model. Every input is checked with zod before it runs: tool
  * input streams eagerly, so the API doesn't validate it for us.
  */
@@ -12,6 +12,7 @@ import { NOTE_TYPES } from "@/lib/core";
 import {
   assistantCreateNotes,
   assistantDeckTree,
+  assistantDelete,
   assistantEditNotes,
   assistantGetNotes,
   assistantMoveNotes,
@@ -19,7 +20,6 @@ import {
   assistantRenameTag,
   assistantSearchNotes,
   assistantTagNotes,
-  suggestDeletes,
 } from "@/lib/data/assistant";
 
 const FIELD_NAMES = [
@@ -171,8 +171,8 @@ export const TOOLS: Tool[] = [
     additionalProperties: false,
   }),
   tool(
-    "suggest_delete",
-    "Ask the User to delete Notes, Decks or Tags. You cannot delete directly: each item becomes a Suggestion the User accepts or rejects. Deleting a Deck also deletes its Subdecks and Notes, so say why.",
+    "delete",
+    "Delete Notes (with all their Cards) or Tags. They go at once, and the User's Undo for this request brings them back with their study history. A whole Deck (its Subdecks and Notes go with it), anything in a Chat that has had a PDF or photo attached, and Notes past the first 200 in one request are not deleted but wait for the User's OK under your reply: those items come back with asked: true.",
     {
       type: "object",
       properties: {
@@ -183,7 +183,7 @@ export const TOOLS: Tool[] = [
             properties: {
               kind: { type: "string", enum: ["note", "deck", "tag"] },
               target: { type: "string", description: "Note ID, full Deck name, or Tag name." },
-              reason: { type: "string", description: "One short line the User will see." },
+              reason: { type: "string", description: "For a Deck, one short line the User sees when asked." },
             },
             required: ["kind", "target"],
             additionalProperties: false,
@@ -236,7 +236,7 @@ const INPUTS = {
   }),
   rename_deck: z.strictObject({ deck: name, to: name }),
   rename_tag: z.strictObject({ from: name, to: name }),
-  suggest_delete: z.strictObject({
+  delete: z.strictObject({
     items: z
       .array(z.strictObject({ kind: z.enum(["note", "deck", "tag"]), target: name, reason: z.string().max(300).optional() }))
       .min(1)
@@ -255,7 +255,7 @@ export const WRITE_TOOLS = new Set<ToolName>([
   "tag_notes",
   "rename_deck",
   "rename_tag",
-  "suggest_delete",
+  "delete",
 ]);
 
 export type ToolContext = { db: Db; userId: string; timeZone: string; turnId: string; now: Date };
@@ -270,6 +270,8 @@ const error = (message: string): ToolOutcome => ({ content: JSON.stringify({ err
  * correct; a near-miss name in another letter case is accepted.
  */
 export async function runTool(rawName: string, input: unknown, ctx: ToolContext): Promise<ToolOutcome> {
+  // Chats from before ADR 0007 called it suggest_delete.
+  if (rawName === "suggest_delete") rawName = "delete";
   const name = isToolName(rawName) ? rawName : (Object.keys(INPUTS) as ToolName[]).find((n) => n === rawName.toLowerCase());
   if (!name) return error(`Unknown tool "${rawName}". Use one of: ${Object.keys(INPUTS).join(", ")}.`);
 
@@ -340,8 +342,14 @@ export async function runTool(rawName: string, input: unknown, ctx: ToolContext)
       const p = INPUTS.rename_tag.parse(input);
       return json(await assistantRenameTag(db, { userId, turnId, now, from: p.from, to: p.to }));
     }
-    case "suggest_delete":
-      return json(await suggestDeletes(db, { userId, turnId, items: INPUTS.suggest_delete.parse(input).items }));
+    case "delete": {
+      const result = await assistantDelete(db, { userId, turnId, now, items: INPUTS.delete.parse(input).items });
+      return json(
+        result.ok.some((x) => x.asked)
+          ? { ...result, note: "Items with asked: true are not deleted yet: they wait for the User's OK under your reply." }
+          : result
+      );
+    }
   }
 }
 

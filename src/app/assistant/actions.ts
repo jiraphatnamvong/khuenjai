@@ -24,6 +24,10 @@ export async function decideSuggestionAction(suggestionId: string, accept: boole
   return handlers().decideSuggestion(suggestionId, accept);
 }
 
+export async function decideAllSuggestionsAction(turnId: string, accept: boolean) {
+  return handlers().decideAllSuggestions(turnId, accept);
+}
+
 /** A one-time upload URL for a PDF too big to send with the request. Server only: the demo offers no Sources. */
 export async function createSourceUploadAction(): Promise<{ bucket: string; path: string; token: string } | null> {
   const user = await getCurrentUser();

@@ -1,5 +1,7 @@
 # The Assistant changes things directly, with Undo; only deletes are Suggestions
 
+> **Changed 2026-12-20 by [ADR 0007](0007-assistant-deletes-with-undo.md):** deletes are direct too, and **Undo** brings deleted **Notes** back with their **Review Log**. Only a whole **Deck**, deletes in a **Chat** that has had a **Source** attached, and **Notes** past 200 in one request are still **Suggestions**.
+
 Decided on 2026-10-02. This replaces the earlier rule (2026-09-30) that the **Assistant** never changes anything directly and every change is a **Suggestion** accepted one by one.
 
 The **User** wants the **Assistant** to work like an agent: "organize my Japanese deck by level" should simply happen, even when it means hundreds of moves and edits. Accepting 300 rows one at a time defeats that. So the **Assistant**'s write tools now create, edit, move and tag **Notes**, and create, rename and move **Decks**, **Subdecks** and **Tags**, directly. Each change is recorded with what it looked like before, and each reply has one **Undo** that reverses everything that request changed. Deleting a **Note**, **Deck** or **Tag** is the exception: it stays a **Suggestion** the **User** accepts or rejects, because a delete also loses **Cards**' **Review Log**, and because a PDF with hidden instructions should never be able to wipe a **Deck**. The **Assistant** has no tools for a **Card**'s schedule (suspend, forget, set due date).

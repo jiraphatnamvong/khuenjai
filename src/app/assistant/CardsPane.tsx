@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useAppEnv } from "@/components/AppEnv";
 import { CardDoor } from "@/components/card/CardDoor";
 import { Icon } from "@/components/Icon";
@@ -10,7 +10,7 @@ import { DECK_NAME_SEPARATOR, NOTE_TYPE_FIELDS, renderCard, type FieldName } fro
 import type { ChangeKind, TurnView } from "@/lib/data/assistant";
 import type { NoteCard } from "@/lib/data/notes";
 import { deckLine } from "@/lib/deck-lines";
-import { NOTE_KINDS, turnNoteIds } from "./turn-notes";
+import { NOTE_KINDS, paneCardCount, paneGroups } from "./turn-notes";
 import s from "./assistant.module.css";
 
 /** One Card preview: the door showing the question; Flip shows the answer under it. */
@@ -61,7 +61,7 @@ function CardTile({
       />
       <div className={s.tileActions}>
         <button type="button" className={s.textButton} aria-pressed={flipped} onClick={() => setFlipped((f) => !f)}>
-          <Icon name="undo" size={16} className={s.flipIcon} />
+          <Icon name="flip" size={16} />
           {flipped ? t("showFront") : t("showBack")}
         </button>
         <Link className={s.textButton} href={paths.note(card.id, from)}>
@@ -75,8 +75,9 @@ function CardTile({
 
 /**
  * The right half of the Assistant (DESIGN.md "Cards pane"): every Note this
- * Chat made or changed, as Card previews grouped by request, newest request
- * first. Undone or deleted ones stay as a struck label so the record is whole.
+ * Chat made, changed or deleted, as Card previews grouped by request, oldest
+ * first like the Chat, each Note once. Undone or deleted ones stay as a struck
+ * label so the record is whole.
  */
 export function CardsPane({
   turns,
@@ -94,18 +95,25 @@ export function CardsPane({
   working: boolean;
 }) {
   const t = useTranslations("assistant");
-  const groups = turns
-    .map((turn, index) => ({ turn, index, ids: turnNoteIds(turn) }))
-    .filter((g) => g.ids.length > 0)
-    .reverse();
-  const total = new Set(groups.flatMap((g) => g.ids.filter((id) => cards.has(id)))).size;
+  const groups = paneGroups(turns);
+  const total = paneCardCount(groups, cards);
   const scroller = useRef<HTMLDivElement>(null);
+  const scrollTo = (turnId: string) =>
+    scroller.current?.querySelector(`[data-turn="${turnId}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" });
 
   useEffect(() => {
-    if (!focusTurn) return;
-    const el = scroller.current?.querySelector(`[data-turn="${focusTurn.id}"]`);
-    el?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (focusTurn) scrollTo(focusTurn.id);
   }, [focusTurn]);
+
+  // While the Assistant works, follow its request as its group appears at the bottom
+  // (only on a new group: starting to work must not jump to the previous request).
+  const newest = groups.at(-1)?.turn.id;
+  const follow = useEffectEvent((turnId: string) => {
+    if (working) scrollTo(turnId);
+  });
+  useEffect(() => {
+    if (newest) follow(newest);
+  }, [newest]);
 
   return (
     <section className={s.pane} aria-labelledby="cards-h">
@@ -131,7 +139,12 @@ export function CardsPane({
         ) : (
           groups.map(({ turn, index, ids }) => {
             const kindsOf = (id: string) =>
-              turn.changes.filter((g) => NOTE_KINDS.has(g.kind) && g.items.some((i) => i.targetId === id)).map((g) => g.kind);
+              turn.changes
+                .filter((g) => NOTE_KINDS.has(g.kind) && g.items.some((i) => i.targetId === id && !i.undone))
+                .map((g) => g.kind);
+            // A mark every Card of the request shares ("New" on all 10) says nothing: leave it out.
+            const shown = ids.filter((id) => cards.has(id));
+            const shared = shown.length > 1 ? kindsOf(shown[0]).filter((k) => shown.every((id) => kindsOf(id).includes(k))) : [];
             const asked = (id: string) =>
               turn.suggestions.some((x) => x.kind === "delete_note" && x.targetId === id && x.status === "pending");
             const labelOf = (id: string) =>
@@ -162,7 +175,15 @@ export function CardsPane({
                         </li>
                       );
                     }
-                    return <CardTile key={id} card={card} kinds={kindsOf(id)} askedToDelete={asked(id)} from={from} />;
+                    return (
+                      <CardTile
+                        key={id}
+                        card={card}
+                        kinds={kindsOf(id).filter((k) => !shared.includes(k))}
+                        askedToDelete={asked(id)}
+                        from={from}
+                      />
+                    );
                   })}
                 </ul>
               </section>
