@@ -10,7 +10,7 @@ import { Sign } from "@/components/Sign";
 import type { AssistantEvent } from "@/lib/assistant/run-turn";
 import type { ChatView } from "@/lib/data/assistant";
 import type { NoteCard } from "@/lib/data/notes";
-import { chatViewAction, decideSuggestionAction, deleteChatAction, noteCardsAction, undoTurnAction } from "./actions";
+import { useAppEnv } from "@/components/AppEnv";
 import { prepareSource, sourceKind } from "./attach";
 import { CardsPane } from "./CardsPane";
 import { ChangesLine, SuggestionRow } from "./ChangesLine";
@@ -88,6 +88,7 @@ function ReplyText({ text }: { text: string }) {
 function ChatList({ chats, openId, onClose }: { chats: ChatSummary[]; openId: string | null; onClose: () => void }) {
   const t = useTranslations("assistant");
   const format = useFormatter();
+  const { paths } = useAppEnv();
   // "Today" is judged in the same time zone the date is shown in.
   const day = (date: Date) => format.dateTime(date, { dateStyle: "short" });
   const when = (date: Date) => {
@@ -103,7 +104,7 @@ function ChatList({ chats, openId, onClose }: { chats: ChatSummary[]; openId: st
         {chats.map((c) => (
           <li key={c.id}>
             <Link
-              href={`/assistant?chat=${c.id}`}
+              href={paths.assistant(c.id)}
               className={s.chatRow}
               aria-current={c.id === openId ? "page" : undefined}
               onClick={c.id === openId ? onClose : undefined}
@@ -150,6 +151,7 @@ export function AssistantPanel({
 }) {
   const t = useTranslations("assistant");
   const router = useRouter();
+  const { paths, assistant, features } = useAppEnv();
   const [chat, setChat] = useState<ChatView | null>(initialChat);
   const [usedToday, setUsedToday] = useState(used);
   const [draft, setDraft] = useState("");
@@ -188,7 +190,7 @@ export function AssistantPanel({
 
   const left = Math.max(0, limit - usedToday);
   const sending = live !== null;
-  const from = chat ? `/assistant?chat=${chat.id}` : "/assistant";
+  const from = paths.assistant(chat?.id);
 
   // Keep the newest message in view as the reply streams in.
   useEffect(() => {
@@ -204,15 +206,15 @@ export function AssistantPanel({
   /** The Chat and its Cards from the server; the rest of the page refreshes too. */
   const reload = useCallback(
     async (chatId: string, refreshPage = true) => {
-      const fresh = await chatViewAction(chatId).catch(() => null);
+      const fresh = await assistant.chatView(chatId).catch(() => null);
       if (!fresh) return;
       setChat(fresh);
       const ids = fresh.turns.flatMap(turnNoteIds);
-      const found = await noteCardsAction(ids).catch(() => null);
+      const found = await assistant.noteCards(ids).catch(() => null);
       if (found) setCards(new Map(found.map((c) => [c.id, c])));
       if (refreshPage) router.refresh();
     },
-    [router]
+    [router, assistant]
   );
 
   const showCards = (turnId: string) => {
@@ -249,52 +251,32 @@ export function AssistantPanel({
     const controller = new AbortController();
     stream.current = controller;
     try {
-      const response = await fetch("/api/assistant", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ chatId, text: message, source }),
-        signal: controller.signal,
-      });
-      if (response.status === 401) throw new Error("signed_out");
-      if (!response.ok || !response.body) throw new Error("failed");
-
-      const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
-      let buffer = "";
-      for (;;) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        buffer += value;
-        const lines = buffer.split("\n");
-        buffer = lines.pop() ?? "";
-        for (const line of lines) {
-          if (!line.trim()) continue;
-          const event = JSON.parse(line) as AssistantEvent;
-          if (event.type === "turn") {
-            chatId = event.chatId;
-            setLiveTurnId(event.turnId);
-            // The URL follows the Chat without a navigation, so this state is kept.
-            window.history.replaceState(null, "", `/assistant?chat=${event.chatId}`);
-          } else if (event.type === "text") {
-            setLive((l) => (l ? { ...l, reply: l.reply + event.text, activity: null } : l));
-          } else if (event.type === "activity") {
-            setLive((l) => (l ? { ...l, activity: event } : l));
-          } else if (event.type === "changed" && chatId) {
-            // Cards fill in while the Assistant works, at most about once a second.
-            const id = chatId;
-            liveRefresh.current ??= setTimeout(() => {
-              liveRefresh.current = null;
-              void reload(id, false);
-            }, 900);
-          } else if (event.type === "error") {
-            setError(event.code);
-            if (event.code === "usage_limit") setUsedToday(limit);
-            // These stop before the Usage Limit is counted.
-            if (event.code === "not_configured" || event.code === "chat_full" || event.code.startsWith("source_")) {
-              setUsedToday((n) => Math.max(0, n - 1));
-            }
+      await assistant.send({ chatId, text: message, source }, (event) => {
+        if (event.type === "turn") {
+          chatId = event.chatId;
+          setLiveTurnId(event.turnId);
+          // The URL follows the Chat without a navigation, so this state is kept.
+          window.history.replaceState(null, "", paths.assistant(event.chatId));
+        } else if (event.type === "text") {
+          setLive((l) => (l ? { ...l, reply: l.reply + event.text, activity: null } : l));
+        } else if (event.type === "activity") {
+          setLive((l) => (l ? { ...l, activity: event } : l));
+        } else if (event.type === "changed" && chatId) {
+          // Cards fill in while the Assistant works, at most about once a second.
+          const id = chatId;
+          liveRefresh.current ??= setTimeout(() => {
+            liveRefresh.current = null;
+            void reload(id, false);
+          }, 900);
+        } else if (event.type === "error") {
+          setError(event.code);
+          if (event.code === "usage_limit") setUsedToday(limit);
+          // These stop before the Usage Limit is counted.
+          if (event.code === "not_configured" || event.code === "chat_full" || event.code.startsWith("source_")) {
+            setUsedToday((n) => Math.max(0, n - 1));
           }
         }
-      }
+      }, controller.signal);
     } catch (err) {
       if (controller.signal.aborted) return;
       setError(err instanceof Error && err.message === "signed_out" ? "signed_out" : "offline");
@@ -312,7 +294,7 @@ export function AssistantPanel({
     startTransition(async () => {
       if (!chat) return;
       setBusyTurn(turnId);
-      await undoTurnAction(turnId).catch(() => null);
+      await assistant.undoTurn(turnId).catch(() => null);
       await reload(chat.id);
       setBusyTurn(null);
     });
@@ -321,7 +303,7 @@ export function AssistantPanel({
     startTransition(async () => {
       if (!chat) return;
       setBusyTurn(turnId);
-      await decideSuggestionAction(suggestionId, accept).catch(() => null);
+      await assistant.decideSuggestion(suggestionId, accept).catch(() => null);
       await reload(chat.id);
       setBusyTurn(null);
     });
@@ -334,7 +316,7 @@ export function AssistantPanel({
     setCards(new Map());
     setChat(null);
     setError(configured ? null : "not_configured");
-    window.history.replaceState(null, "", "/assistant?chat=new");
+    window.history.replaceState(null, "", paths.assistant("new"));
     input.current?.focus();
   };
 
@@ -342,10 +324,10 @@ export function AssistantPanel({
   const deleteOpenChat = async () => {
     if (!chat || deleting || sending || busyTurn) return;
     setDeleting(true);
-    const done = await deleteChatAction(chat.id).catch(() => false);
+    const done = await assistant.deleteChat(chat.id).catch(() => false);
     setDeleting(false);
     setConfirmDelete(false);
-    if (done) router.replace("/assistant");
+    if (done) router.replace(paths.assistant());
   };
 
   const empty = !chat?.turns.length && !live;
@@ -595,32 +577,36 @@ export function AssistantPanel({
               </div>
             )}
             <div className={s.composerRow}>
-              <button
-                type="button"
-                className={s.attach}
-                aria-label={t("attach")}
-                title={t("attach")}
-                disabled={sending || !configured}
-                onClick={() => fileInput.current?.click()}
-              >
-                <Icon name="clip" size={22} />
-              </button>
-              <input
-                ref={fileInput}
-                type="file"
-                accept="application/pdf,image/*"
-                hidden
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  e.target.value = "";
-                  if (!file) return;
-                  if (!sourceKind(file)) return setError("source_unreadable");
-                  setError(null);
-                  setAttached(file);
-                  setReuse(false);
-                  input.current?.focus();
-                }}
-              />
+              {features.sources && (
+                <>
+                  <button
+                    type="button"
+                    className={s.attach}
+                    aria-label={t("attach")}
+                    title={t("attach")}
+                    disabled={sending || !configured}
+                    onClick={() => fileInput.current?.click()}
+                  >
+                    <Icon name="clip" size={22} />
+                  </button>
+                  <input
+                    ref={fileInput}
+                    type="file"
+                    accept="application/pdf,image/*"
+                    hidden
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = "";
+                      if (!file) return;
+                      if (!sourceKind(file)) return setError("source_unreadable");
+                      setError(null);
+                      setAttached(file);
+                      setReuse(false);
+                      input.current?.focus();
+                    }}
+                  />
+                </>
+              )}
               <textarea
                 ref={input}
                 rows={1}

@@ -11,18 +11,21 @@ import s from "./home.module.css";
  */
 export function StudyButton({
   deck,
+  href,
   label,
   floating,
   inDeckColour,
 }: {
   deck: { id: string; fullName: string; count: number };
+  /** The Study Session's address (src/lib/paths.ts), so the demo can point at its own. */
+  href: string;
   label: { primary: string; secondary: string; otherLocale: string };
   floating?: boolean;
   inDeckColour?: boolean;
 }) {
   return (
     <Link
-      href={`/study/${deck.id}`}
+      href={href}
       className={s.study}
       data-floating={floating ? "" : undefined}
       style={inDeckColour ? ({ "--study-line": `var(${deckLine(deck.fullName)})` } as React.CSSProperties) : undefined}

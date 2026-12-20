@@ -2,22 +2,13 @@
 
 import { useTranslations } from "next-intl";
 import { useId, useState, useTransition } from "react";
+import { useAppEnv } from "@/components/AppEnv";
 import { Icon } from "@/components/Icon";
 import { LineBadge } from "@/components/LineBadge";
 import { DECK_NAME_SEPARATOR, formatTerm } from "@/lib/core";
 import type { BrowseDeck, BrowseTag } from "@/lib/data/browse";
 import { deckLine } from "@/lib/deck-lines";
-import {
-  createDeckAction,
-  deleteDeckAction,
-  deleteTagAction,
-  renameDeckAction,
-  renameTagAction,
-  setDeckOptionsAction,
-  shareDeckAction,
-  stopSharingAction,
-  type BrowseError,
-} from "./actions";
+import type { BrowseError } from "./actions";
 import { Dialog } from "./Dialog";
 import { OptionsMenu } from "./OptionsMenu";
 import s from "./browse.module.css";
@@ -58,6 +49,7 @@ export function DeckPanel({
 }) {
   const t = useTranslations("browse");
   const id = useId();
+  const { browse, features } = useAppEnv();
   const [creating, setCreating] = useState(false);
   const [draft, setDraft] = useState("");
   // The Options editor's Reviews per day and Production (draft holds New per day),
@@ -133,7 +125,7 @@ export function DeckPanel({
             const name = draft.trim();
             change(
               "new",
-              () => createDeckAction({ fullName: name }),
+              () => browse.createDeck({ fullName: name }),
               () => t("done.deckCreated", { deck: name }),
               () => setDraft("")
             );
@@ -226,14 +218,18 @@ export function DeckPanel({
                       icon: "move",
                       onSelect: () => open({ kind: "deck", id: deck.id, mode: "move" }, parentPath(deck.fullName)),
                     },
-                    {
-                      label: t("share"),
-                      icon: "share",
-                      onSelect: () => {
-                        setCopied(false);
-                        open({ kind: "deck", id: deck.id, mode: "share" });
-                      },
-                    },
+                    ...(features.sharing
+                      ? [
+                          {
+                            label: t("share"),
+                            icon: "share" as const,
+                            onSelect: () => {
+                              setCopied(false);
+                              open({ kind: "deck", id: deck.id, mode: "share" });
+                            },
+                          },
+                        ]
+                      : []),
                     {
                       label: t("deckOptions"),
                       icon: "settings",
@@ -262,7 +258,7 @@ export function DeckPanel({
                     const fullName = parent ? `${parent}${DECK_NAME_SEPARATOR}${draft.trim()}` : draft.trim();
                     change(
                       rowKey,
-                      () => renameDeckAction({ deckId: deck.id, fullName }),
+                      () => browse.renameDeck({ deckId: deck.id, fullName }),
                       () => t("done.deckRenamed", { deck: fullName }),
                       () => q.deck === lower(deck.fullName) && onPick(formatTerm("deck", fullName))
                     );
@@ -299,7 +295,7 @@ export function DeckPanel({
                     const fullName = draft ? `${draft}${DECK_NAME_SEPARATOR}${deck.name}` : deck.name;
                     change(
                       rowKey,
-                      () => renameDeckAction({ deckId: deck.id, fullName }),
+                      () => browse.renameDeck({ deckId: deck.id, fullName }),
                       () => t("done.deckRenamed", { deck: fullName }),
                       () => q.deck === lower(deck.fullName) && onPick(formatTerm("deck", fullName))
                     );
@@ -355,7 +351,7 @@ export function DeckPanel({
                           disabled={pending}
                           onClick={() =>
                             startTransition(async () => {
-                              const result = await stopSharingAction({ deckId: deck.id }).catch(failed);
+                              const result = await browse.stopSharing({ deckId: deck.id }).catch(failed);
                               if (!result.ok) return setError({ at: rowKey, error: result.error });
                               setTokens((m) => ({ ...m, [deck.id]: null }));
                               onNotice({ kind: "done", text: t("done.shareOff", { deck: deck.fullName }) });
@@ -405,7 +401,7 @@ export function DeckPanel({
                           autoFocus
                           onClick={() =>
                             startTransition(async () => {
-                              const result = await shareDeckAction({ deckId: deck.id }).catch(failed);
+                              const result = await browse.shareDeck({ deckId: deck.id }).catch(failed);
                               if (!result.ok) return setError({ at: rowKey, error: result.error });
                               setTokens((m) => ({ ...m, [deck.id]: result.token }));
                             })
@@ -433,7 +429,7 @@ export function DeckPanel({
                   change(
                     rowKey,
                     async () => {
-                      const result = await setDeckOptionsAction({
+                      const result = await browse.setDeckOptions({
                         deckId: deck.id,
                         newPerDay: Number(draft),
                         reviewsPerDay: Number(draft2),
@@ -587,7 +583,7 @@ export function DeckPanel({
                       onClick={() =>
                         change(
                           rowKey,
-                          () => deleteDeckAction({ deckId: deck.id }),
+                          () => browse.deleteDeck({ deckId: deck.id }),
                           () => t("done.deckDeleted", { deck: deck.fullName }),
                           () => q.deck !== null && inside(q.deck, deck.fullName) && onPick("")
                         )
@@ -647,7 +643,7 @@ export function DeckPanel({
                     const name = draft.trim();
                     change(
                       rowKey,
-                      () => renameTagAction({ tagId: tag.id, name }),
+                      () => browse.renameTag({ tagId: tag.id, name }),
                       () => t("done.tagRenamed", { tag: name }),
                       () => q.tag === lower(tag.name) && onPick(formatTerm("tag", name))
                     );
@@ -690,7 +686,7 @@ export function DeckPanel({
                       onClick={() =>
                         change(
                           rowKey,
-                          () => deleteTagAction({ tagId: tag.id }),
+                          () => browse.deleteTag({ tagId: tag.id }),
                           () => t("done.tagDeleted", { tag: tag.name }),
                           () => q.tag === lower(tag.name) && onPick("")
                         )

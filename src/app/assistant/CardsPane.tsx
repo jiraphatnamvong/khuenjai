@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
+import { useAppEnv } from "@/components/AppEnv";
 import { CardDoor } from "@/components/card/CardDoor";
 import { Icon } from "@/components/Icon";
 import { DECK_NAME_SEPARATOR, NOTE_TYPE_FIELDS, renderCard, type FieldName } from "@/lib/core";
@@ -26,6 +27,7 @@ function CardTile({
 }) {
   const t = useTranslations("assistant");
   const tn = useTranslations("note");
+  const { paths } = useAppEnv();
   const [flipped, setFlipped] = useState(false);
   const rendered = renderCard(card.noteType, card.fields, 0);
   const labels = Object.fromEntries(
@@ -62,7 +64,7 @@ function CardTile({
           <Icon name="undo" size={16} className={s.flipIcon} />
           {flipped ? t("showFront") : t("showBack")}
         </button>
-        <Link className={s.textButton} href={`/notes/${card.id}?from=${encodeURIComponent(from)}`}>
+        <Link className={s.textButton} href={paths.note(card.id, from)}>
           <Icon name="edit" size={16} />
           {t("editCard")}
         </Link>

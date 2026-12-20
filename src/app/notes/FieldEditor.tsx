@@ -6,6 +6,7 @@ import { Placeholder } from "@tiptap/extensions";
 import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useAppEnv } from "@/components/AppEnv";
 import { Icon } from "@/components/Icon";
 import { MEDIA_ROUTE, fieldText, mediaToDisplay, mediaToStored } from "@/lib/core";
 import { imageFrom, uploadImage, type ImageError } from "./upload-image";
@@ -76,11 +77,18 @@ export function FieldEditor({
   });
   const [focused, setFocused] = useState(false);
   const [uploading, setUploading] = useState(0);
+  const { notes, features } = useAppEnv();
+  // The paste and drop handlers are built once with the editor, so they read this through a ref.
+  const picturesRef = useRef(features.pictures);
+  useEffect(() => {
+    picturesRef.current = features.pictures;
+  });
   const fileInput = useRef<HTMLInputElement>(null);
   // Set once the editor exists; paste and drop handlers reach it through this.
   const insertRef = useRef<(file: File) => void>(() => {});
   /** Paste or drop: a picture is uploaded and inserted; anything else is left to the editor. */
   const pasteOrDrop = (data: DataTransfer | null): boolean => {
+    if (!picturesRef.current) return false;
     const file = imageFrom(data);
     if (!file) return false;
     insertRef.current(file);
@@ -163,7 +171,7 @@ export function FieldEditor({
   useEffect(() => {
     insertRef.current = async (file: File) => {
       setUploading((n) => n + 1);
-      const result = await uploadImage(file);
+      const result = await uploadImage(file, notes.uploadMedia);
       setUploading((n) => n - 1);
       if (!result.ok) return imageErrorRef.current(result.error);
       // The field may have been reset (the Note was added) while the picture uploaded.
@@ -174,7 +182,7 @@ export function FieldEditor({
         .setImage({ src: `${MEDIA_ROUTE}${result.fileName}` })
         .run();
     };
-  }, [editor]);
+  }, [editor, notes]);
 
   const marks = useEditorState({
     editor,
@@ -232,17 +240,19 @@ export function FieldEditor({
         >
           <Icon name="italic" size={18} />
         </button>
-        <button
-          type="button"
-          className={s.mark}
-          aria-label={imageLabel}
-          title={imageLabel}
-          tabIndex={-1}
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={() => fileInput.current?.click()}
-        >
-          <Icon name="image" size={18} />
-        </button>
+        {features.pictures && (
+          <button
+            type="button"
+            className={s.mark}
+            aria-label={imageLabel}
+            title={imageLabel}
+            tabIndex={-1}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => fileInput.current?.click()}
+          >
+            <Icon name="image" size={18} />
+          </button>
+        )}
       </div>
     </div>
   );
