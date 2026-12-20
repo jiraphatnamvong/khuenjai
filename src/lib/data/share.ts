@@ -1,4 +1,3 @@
-import { randomBytes, randomUUID } from "node:crypto";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { cards, decks, media, notes, noteTags, shareLinks, tags, users } from "@/db/schema";
@@ -16,6 +15,12 @@ import {
 import type { MediaStore } from "@/lib/media/storage";
 import { ensureDeckPath } from "./decks";
 import { NotFoundError, prepareFields } from "./notes";
+
+/** 18 random bytes as base64url (24 characters). Web Crypto, so this module also runs in the demo's browser database. */
+function randomToken(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(18));
+  return btoa(String.fromCharCode(...bytes)).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
+}
 
 /** A Share Link that is off, gone, or not a link at all. */
 export class ShareLinkError extends Error {}
@@ -44,7 +49,7 @@ export async function shareDeck(db: Db, { userId, deckId }: { userId: string; de
   if (!deck) throw new NotFoundError("Deck not found.");
   const [link] = await db
     .insert(shareLinks)
-    .values({ userId, deckId, token: randomBytes(18).toString("base64url") })
+    .values({ userId, deckId, token: randomToken() })
     .onConflictDoUpdate({ target: shareLinks.deckId, set: { enabled: true } })
     .returning({ token: shareLinks.token });
   return link.token;
@@ -249,7 +254,7 @@ export async function copySharedDeck(
       const prepared = prepareFields(noteType, n.fields);
       return {
         note: {
-          id: randomUUID(),
+          id: crypto.randomUUID(),
           userId,
           deckId: deckFor.get(n.deckId)!,
           noteType,
