@@ -339,7 +339,8 @@
       "source_unreadable": "That file can't be read. Attach a PDF or a photo (JPEG, PNG).",
       "demo_visitor_limit": "You've used your demo requests for today. Try again tomorrow, or sign up with an invite.",
       "demo_daily_limit": "The demo Assistant has hit today's limit. Try again tomorrow.",
-      "demo_unavailable": "The demo Assistant is turned off right now."
+      "demo_unavailable": "The demo Assistant is turned off right now.",
+      "demo_too_long": "In the demo a request can be up to 2,000 characters. Make it shorter and send it again."
     },
     "limitTitle": "Daily limit reached",
     "turnError": "Stopped before finishing",

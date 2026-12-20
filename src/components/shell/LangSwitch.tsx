@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useLocale } from "next-intl";
 import { useTransition } from "react";
 import { setLanguageAction } from "@/app/actions/language";
+import { useAppEnv } from "@/components/AppEnv";
 import type { Locale } from "@/i18n/request";
 import s from "./AppShell.module.css";
 
@@ -12,10 +13,13 @@ export function LangSwitch({ label, className }: { label: string; className?: st
   const locale = useLocale();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const { demo } = useAppEnv();
   const choose = (next: Locale) => {
     if (next === locale || pending) return;
     startTransition(async () => {
-      await setLanguageAction(next);
+      // The demo only sets the cookie (LOCALE_COOKIE in src/i18n/request.ts): a signed-in visitor's saved language stays as it is.
+      if (demo) document.cookie = `kj-lang=${next}; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax`;
+      else await setLanguageAction(next);
       router.refresh();
     });
   };

@@ -59,7 +59,9 @@ export type AssistantEvent =
         | "source_unreadable"
         | "demo_visitor_limit"
         | "demo_daily_limit"
-        | "demo_unavailable";
+        | "demo_unavailable"
+        /** The demo checks this before anything is counted or written. */
+        | "demo_too_long";
       used?: number;
       limit?: number;
     };
@@ -248,6 +250,8 @@ export async function runTurn({
   } catch (err) {
     await finishTurn(db, { userId: user.id, turnId, status: "error" }).catch(() => undefined);
     await titling;
+    // The demo's daily budget can run out between steps; say so instead of "failed".
+    if (err instanceof ModelLimitError) return emit({ type: "error", code: `demo_${err.code}`, used: err.used, limit: err.limit });
     if (!signal?.aborted) console.error("Assistant turn failed", err);
     emit({ type: "error", code: "failed" });
   }

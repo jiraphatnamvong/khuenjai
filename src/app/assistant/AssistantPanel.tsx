@@ -271,8 +271,15 @@ export function AssistantPanel({
         } else if (event.type === "error") {
           setError(event.code);
           if (event.code === "usage_limit") setUsedToday(limit);
+          // Give the text back to shorten.
+          if (event.code === "demo_too_long") setDraft(message);
           // These stop before the Usage Limit is counted.
-          if (event.code === "not_configured" || event.code === "chat_full" || event.code.startsWith("source_")) {
+          if (
+            event.code === "not_configured" ||
+            event.code === "chat_full" ||
+            event.code === "demo_too_long" ||
+            event.code.startsWith("source_")
+          ) {
             setUsedToday((n) => Math.max(0, n - 1));
           }
         }

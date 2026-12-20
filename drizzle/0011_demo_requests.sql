@@ -4,6 +4,8 @@ CREATE TABLE "demo_requests" (
 	"day" text NOT NULL,
 	"steps" integer DEFAULT 0 NOT NULL,
 	"titled" boolean DEFAULT false NOT NULL,
+	"input_tokens" integer DEFAULT 0 NOT NULL,
+	"output_tokens" integer DEFAULT 0 NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint

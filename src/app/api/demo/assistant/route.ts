@@ -1,7 +1,7 @@
 import { getDb } from "@/db";
 import { usageDay } from "@/lib/core";
 import { anthropicModel } from "@/lib/assistant/anthropic-model";
-import { assistantConfigured, DEMO_MAX_BODY_BYTES, demoLimits, MAX_STEPS } from "@/lib/assistant/config";
+import { assistantConfigured, DEMO_MAX_BODY_BYTES, DEMO_MAX_TOKENS_PER_STEP, demoLimits, MAX_STEPS } from "@/lib/assistant/config";
 import {
   clientAddress,
   memoryLimiterStore,
@@ -55,7 +55,7 @@ export async function POST(request: Request) {
   const body = parsed.data;
 
   const limits = demoLimits();
-  if (!assistantConfigured() || limits.visitor === 0 || limits.daily === 0) return unavailable();
+  if (!assistantConfigured() || Object.values(limits).includes(0)) return unavailable();
   const store = limiter();
   const now = new Date();
 
@@ -74,15 +74,23 @@ export async function POST(request: Request) {
   }
 
   if (body.kind === "title") {
-    if (!(await store.claimCall({ requestId: body.requestId, kind: "title", maxSteps: MAX_STEPS, now }))) {
+    const budget = { requests: limits.daily, inputTokens: limits.inputTokens, outputTokens: limits.outputTokens };
+    if (!(await store.claimCall({ requestId: body.requestId, kind: "title", maxSteps: MAX_STEPS, budget, now })).ok) {
       return reply({ type: "error", code: "request_spent" }, 429);
     }
     return reply({ type: "title", title: await anthropicModel().title(body.text) });
   }
 
   if (demoMessagesProblem(body.messages)) return invalid();
-  if (!(await store.claimCall({ requestId: body.requestId, kind: "step", maxSteps: MAX_STEPS, now }))) {
-    return reply({ type: "error", code: "request_spent" }, 429);
+  const claim = await store.claimCall({
+    requestId: body.requestId,
+    kind: "step",
+    maxSteps: MAX_STEPS,
+    budget: { requests: limits.daily, inputTokens: limits.inputTokens, outputTokens: limits.outputTokens },
+    now,
+  });
+  if (!claim.ok) {
+    return reply({ type: "error", code: claim.code === "daily_limit" ? "demo_daily_limit" : "request_spent" }, 429);
   }
 
   const encoder = new TextEncoder();
@@ -97,10 +105,19 @@ export async function POST(request: Request) {
       };
       try {
         // Unlike the app's route, leaving the page stops the step: nothing is saved here, so finishing would only cost money.
-        const message = await anthropicModel().step({
+        const message = await anthropicModel({ maxTokens: DEMO_MAX_TOKENS_PER_STEP }).step({
           messages: asMessageParams(body),
           onText: (text) => send({ type: "text", text }),
           signal: request.signal,
+        });
+        // Billed input relative to plain input (Sonnet 5.5): cache writes 1.25×, cache reads 0.05×.
+        const { usage } = message;
+        await store.recordUsage({
+          requestId: body.requestId,
+          inputTokens: Math.ceil(
+            usage.input_tokens + (usage.cache_creation_input_tokens ?? 0) * 1.25 + (usage.cache_read_input_tokens ?? 0) * 0.05
+          ),
+          outputTokens: usage.output_tokens,
         });
         send({ type: "message", message });
       } catch (err) {

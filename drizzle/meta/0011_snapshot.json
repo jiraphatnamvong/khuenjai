@@ -1,5 +1,5 @@
 {
-  "id": "b0430ccb-401d-4c84-93d2-2e19cad898e5",
+  "id": "7e84ec3c-cebc-4fa4-9441-58f1939bdcf5",
   "prevId": "5e8c6c62-8662-491b-ba60-05bbaf8a4d1c",
   "version": "7",
   "dialect": "postgresql",
@@ -871,6 +871,20 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
+        },
+        "input_tokens": {
+          "name": "input_tokens",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "output_tokens": {
+          "name": "output_tokens",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
         },
         "created_at": {
           "name": "created_at",

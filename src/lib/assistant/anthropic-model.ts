@@ -22,10 +22,13 @@ let client: Anthropic | undefined;
 const anthropic = () => (client ??= new Anthropic());
 
 /** Every parameter of one Assistant step except the messages: the only source of truth. */
-export function stepParams(messages: Anthropic.Beta.BetaMessageParam[]): BetaMessageStreamParams {
+export function stepParams(
+  messages: Anthropic.Beta.BetaMessageParam[],
+  { maxTokens = MAX_TOKENS_PER_STEP }: { maxTokens?: number } = {}
+): BetaMessageStreamParams {
   return {
     model: ASSISTANT_MODEL,
-    max_tokens: MAX_TOKENS_PER_STEP,
+    max_tokens: maxTokens,
     system: SYSTEM_PROMPT,
     tools: TOOLS,
     messages,
@@ -52,14 +55,15 @@ export function titleParams(text: string): Anthropic.MessageCreateParamsNonStrea
   };
 }
 
-export function anthropicModel(): AssistantModel {
+/** `maxTokens` lowers the output cap per step (the demo's); the app uses MAX_TOKENS_PER_STEP. */
+export function anthropicModel({ maxTokens }: { maxTokens?: number } = {}): AssistantModel {
   return {
     async begin() {
       // The app's own Usage Limit (claimed by runTurn) is the only limit here.
     },
 
     async step({ messages, onText, signal }) {
-      const stream = anthropic().beta.messages.stream(stepParams(messages), { signal });
+      const stream = anthropic().beta.messages.stream(stepParams(messages, { maxTokens }), { signal });
       stream.on("text", (delta) => onText(delta));
       try {
         return await stream.finalMessage();
