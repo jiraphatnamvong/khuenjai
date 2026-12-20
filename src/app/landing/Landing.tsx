@@ -43,7 +43,6 @@ export async function landingMetadata(): Promise<Metadata> {
   const locale = await getLocale();
   const title = t("metaTitle");
   const description = t("metaDescription");
-  const image = { url: SHOTS.assistant.src, width: SHOTS.assistant.width, height: SHOTS.assistant.height, alt: t("ogAlt") };
   return {
     title,
     description,
@@ -56,9 +55,9 @@ export async function landingMetadata(): Promise<Metadata> {
       title,
       description,
       locale: locale === "th" ? "th_TH" : "en_US",
-      images: [image],
+      // The picture comes from src/app/opengraph-image.tsx.
     },
-    twitter: { card: "summary_large_image", title, description, images: [image] },
+    twitter: { card: "summary_large_image", title, description },
   };
 }
 

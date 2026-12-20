@@ -537,7 +537,6 @@
     "skip": "Skip to content",
     "metaTitle": "KhuenJai: Anki-style flashcards with an AI Assistant",
     "metaDescription": "KhuenJai (ขึ้นใจ) is a spaced-repetition flashcard web app. Study with FSRS, as in Anki, and let an AI Assistant turn a topic, a PDF or a photo into cards. Built with Next.js, Supabase and Claude.",
-    "ogAlt": "The KhuenJai Assistant: a lecture PDF in the Chat, the cards it made, and Undo.",
     "top": "KhuenJai",
     "language": "Language",
     "signIn": "Sign in",

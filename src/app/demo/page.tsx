@@ -7,11 +7,16 @@ import { demoShell } from "./_components/shell";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("demo");
+  const title = `${t("label")} · ขึ้นใจ KhuenJai`;
+  const description = "Try KhuenJai without signing up: study, browse and add Cards, and ask the Assistant, on sample data in your browser.";
   return {
-    title: `${t("label")} · ขึ้นใจ KhuenJai`,
-    description: "Try KhuenJai without signing up: study, browse and add Cards, and ask the Assistant, on sample data in your browser.",
+    title,
+    description,
     robots: { index: true, follow: true },
     alternates: { canonical: "/demo" },
+    // So a shared /demo link gets a title and text, not just the picture (src/app/opengraph-image.tsx).
+    openGraph: { type: "website", url: "/demo", siteName: "KhuenJai", title, description },
+    twitter: { card: "summary_large_image", title, description },
   };
 }
 
