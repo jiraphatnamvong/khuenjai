@@ -11,8 +11,13 @@
  * The one exception is a Source: it is sent with its own request only and
  * stored as a short note, so later requests ask the API to drop the
  * reasoning tied to the old history (THINKING_BINDING_BETA).
+ *
+ * The model comes in as an AssistantModel: the app passes anthropicModel()
+ * (server), the public demo runs this same function in the browser against
+ * an in-browser database with demoModel(). So this file and everything it
+ * imports must stay browser-safe: no node:*, no next/*, no server secrets.
  */
-import Anthropic from "@anthropic-ai/sdk";
+import type Anthropic from "@anthropic-ai/sdk";
 import type { Db } from "@/db";
 import type { CurrentUser } from "@/lib/auth/session";
 import { usageDay } from "@/lib/core";
@@ -29,20 +34,10 @@ import {
   TurnUndoneError,
 } from "@/lib/data/assistant";
 import { NotFoundError } from "@/lib/data/notes";
-import {
-  ASSISTANT_EFFORT,
-  ASSISTANT_MODEL,
-  FALLBACK_BETA,
-  MAX_STEPS,
-  MAX_TOKENS_PER_STEP,
-  MAX_TURNS_PER_CHAT,
-  THINKING_BINDING_BETA,
-  TITLE_MODEL,
-  assistantConfigured,
-} from "./config";
-import { sourceBlock, sourcePlaceholder, type ReadySource } from "./sources";
-import { SYSTEM_PROMPT } from "./prompt";
-import { TOOLS, WRITE_TOOLS, isToolName, runTool, toolActivity, type ToolName } from "./tools";
+import { MAX_STEPS, MAX_TURNS_PER_CHAT } from "./config";
+import { MalformedOutputError, ModelLimitError, type AssistantModel } from "./model";
+import { sourceBlock, sourcePlaceholder, type ReadySource } from "./source-blocks";
+import { WRITE_TOOLS, isToolName, runTool, toolActivity, type ToolName } from "./tools";
 
 export type AssistantEvent =
   | { type: "turn"; chatId: string; turnId: string }
@@ -61,7 +56,10 @@ export type AssistantEvent =
         | "failed"
         | "source_too_long"
         | "source_too_large"
-        | "source_unreadable";
+        | "source_unreadable"
+        | "demo_visitor_limit"
+        | "demo_daily_limit"
+        | "demo_unavailable";
       used?: number;
       limit?: number;
     };
@@ -85,9 +83,6 @@ function toolError(name: string, err: unknown) {
 /** Unparseable tool JSON is retried this many times in a row before giving up. */
 const MAX_JSON_RETRIES = 2;
 
-let client: Anthropic | undefined;
-const anthropic = () => (client ??= new Anthropic());
-
 /** What the model should know about today; it goes into the turn, so the cached prefix never changes. */
 function turnContext(user: CurrentUser, now: Date): string {
   const date = new Intl.DateTimeFormat("en-GB", {
@@ -100,24 +95,9 @@ function turnContext(user: CurrentUser, now: Date): string {
   return `(App context, not from the User: today is ${date}. The User's menus are in ${user.uiLanguage === "th" ? "Thai" : "English"}.)`;
 }
 
-async function writeTitle(db: Db, user: CurrentUser, chatId: string, text: string, emit: Emit) {
+async function writeTitle(model: AssistantModel, db: Db, user: CurrentUser, chatId: string, text: string, emit: Emit) {
   try {
-    const response = await anthropic().messages.create({
-      model: TITLE_MODEL,
-      max_tokens: 40,
-      messages: [
-        {
-          role: "user",
-          content: `Write a title of 2 to 5 words, in the same language as the request, for a flashcard chat that starts with this request. Reply with the title only.\n\nRequest: """${text.slice(0, 2000)}"""`,
-        },
-      ],
-    });
-    const title = response.content
-      .filter((b): b is Anthropic.TextBlock => b.type === "text")
-      .map((b) => b.text)
-      .join("")
-      .replace(/^["'“”]+|["'“”.]+$/g, "")
-      .trim();
+    const title = await model.title(text);
     if (title) {
       await setChatTitle(db, { userId: user.id, chatId, title });
       emit({ type: "title", chatId, title });
@@ -129,6 +109,7 @@ async function writeTitle(db: Db, user: CurrentUser, chatId: string, text: strin
 }
 
 export async function runTurn({
+  model,
   db,
   user,
   chatId: existingChatId,
@@ -137,6 +118,8 @@ export async function runTurn({
   emit,
   signal,
 }: {
+  /** anthropicModel() on the server; demoModel() in the browser demo. */
+  model: AssistantModel;
   db: Db;
   user: CurrentUser;
   chatId?: string;
@@ -146,8 +129,6 @@ export async function runTurn({
   emit: Emit;
   signal?: AbortSignal;
 }): Promise<void> {
-  if (!assistantConfigured()) return emit({ type: "error", code: "not_configured" });
-
   const now = new Date();
   if (existingChatId) {
     const view = await getChatView(db, { userId: user.id, chatId: existingChatId });
@@ -158,6 +139,15 @@ export async function runTurn({
   const day = usageDay(now, user.timeZone).key;
   const claim = await claimUsage(db, { userId: user.id, day, limit: user.usageLimit });
   if (!claim.ok) return emit({ type: "error", code: "usage_limit", used: claim.used, limit: user.usageLimit });
+
+  // The model's own limits (the demo's), checked before anything is written.
+  try {
+    await model.begin();
+  } catch (err) {
+    if (err instanceof ModelLimitError) return emit({ type: "error", code: `demo_${err.code}`, used: err.used, limit: err.limit });
+    if (!signal?.aborted) console.error("Assistant model could not start", err);
+    return emit({ type: "error", code: "failed" });
+  }
 
   const chatId = existingChatId ?? (await createChat(db, { userId: user.id, now })).id;
   const label = source ? { kind: source.kind, name: source.name, pages: source.kind === "pdf" ? source.pages : null } : null;
@@ -171,7 +161,7 @@ export async function runTurn({
   await appendMessage(db, { userId: user.id, chatId, turnId, role: "user", content: [{ type: "text", text: turnContext(user, now) }] });
   emit({ type: "turn", chatId, turnId });
 
-  const titling = existingChatId ? null : writeTitle(db, user, chatId, text, emit);
+  const titling = existingChatId ? null : writeTitle(model, db, user, chatId, text, emit);
   const ctx = { db, userId: user.id, timeZone: user.timeZone, turnId, now };
 
   try {
@@ -185,33 +175,13 @@ export async function runTurn({
         if (at >= 0) messages[at] = { role: "user", content: [sourceBlock(source)] };
       }
 
-      const stream = anthropic().beta.messages.stream(
-        {
-          model: ASSISTANT_MODEL,
-          max_tokens: MAX_TOKENS_PER_STEP,
-          system: SYSTEM_PROMPT,
-          tools: TOOLS,
-          messages,
-          output_config: { effort: ASSISTANT_EFFORT },
-          thinking: { type: "adaptive", block_binding: { prefix_mismatch_behavior: "drop_block" } },
-          // Caches the system prompt, tools and the Chat so far; each step re-reads them at a tenth of the price.
-          cache_control: { type: "ephemeral" },
-          betas: [FALLBACK_BETA, THINKING_BINDING_BETA],
-          fallbacks: "default",
-        },
-        { signal }
-      );
-      stream.on("text", (delta) => emit({ type: "text", text: delta }));
-
       let message: Anthropic.Beta.BetaMessage;
       try {
-        message = await stream.finalMessage();
+        message = await model.step({ messages, onText: (delta) => emit({ type: "text", text: delta }), signal });
         jsonRetries = 0;
       } catch (err) {
-        // Only tool input the SDK couldn't parse at all is retried; API errors and aborts are real failures.
-        if (err instanceof Anthropic.APIError || err instanceof Anthropic.APIUserAbortError || jsonRetries++ >= MAX_JSON_RETRIES) {
-          throw err;
-        }
+        // Only output the model couldn't produce as valid JSON is retried; API errors and aborts are real failures.
+        if (!(err instanceof MalformedOutputError) || jsonRetries++ >= MAX_JSON_RETRIES) throw err;
         step--;
         continue;
       }
@@ -278,7 +248,7 @@ export async function runTurn({
   } catch (err) {
     await finishTurn(db, { userId: user.id, turnId, status: "error" }).catch(() => undefined);
     await titling;
-    if (!(err instanceof Anthropic.APIUserAbortError)) console.error("Assistant turn failed", err);
+    if (!signal?.aborted) console.error("Assistant turn failed", err);
     emit({ type: "error", code: "failed" });
   }
 }
