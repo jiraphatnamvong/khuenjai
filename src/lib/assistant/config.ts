@@ -36,3 +36,38 @@ export const THINKING_BINDING_BETA = "thinking-binding-controls-2026-08-01";
 export function assistantConfigured(): boolean {
   return Boolean(process.env.ANTHROPIC_API_KEY?.trim());
 }
+
+// ── The public demo's Assistant (POST /api/demo/assistant) ────────────────
+// The demo runs runTurn in the visitor's browser; only model calls reach the
+// server, through a proxy that caps the owner's spend. A request is one
+// User message: at most MAX_STEPS model steps plus one title.
+
+/** Demo requests per visitor (hashed IP) per Asia/Bangkok day. */
+export const DEMO_VISITOR_LIMIT = 3;
+/** Demo requests per day across all visitors: the owner's money cap. */
+export const DEMO_DAILY_LIMIT = 20;
+/** A demo request's id stops working this long after it was claimed. */
+export const DEMO_REQUEST_TTL_MS = 60 * 60 * 1000;
+/** Largest proxy request body (the whole demo Chat so far, as JSON). */
+export const DEMO_MAX_BODY_BYTES = 200_000;
+/** Most messages in one demo step (a Chat a few requests long has far fewer). */
+export const DEMO_MAX_MESSAGES = 300;
+/** Longest text the visitor may type into one demo request. */
+export const DEMO_MAX_REQUEST_CHARS = 2000;
+
+/** A non-negative whole number from the environment, or the default. */
+function envLimit(value: string | undefined, fallback: number): number {
+  const n = Number(value?.trim());
+  return value?.trim() && Number.isInteger(n) && n >= 0 ? n : fallback;
+}
+
+/**
+ * The demo's limits, overridable on the server by DEMO_ASSISTANT_VISITOR_LIMIT
+ * and DEMO_ASSISTANT_DAILY_LIMIT; either set to 0 turns the demo Assistant off.
+ */
+export function demoLimits(): { visitor: number; daily: number } {
+  return {
+    visitor: envLimit(process.env.DEMO_ASSISTANT_VISITOR_LIMIT, DEMO_VISITOR_LIMIT),
+    daily: envLimit(process.env.DEMO_ASSISTANT_DAILY_LIMIT, DEMO_DAILY_LIMIT),
+  };
+}
