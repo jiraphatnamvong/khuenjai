@@ -1,6 +1,6 @@
 # Routing plan: URL paths for KhuenJai
 
-Status: **proposal, not built**. Written 2026-12-20 for the owner to approve. No code, routes or config were changed.
+Status: **decided, not built**. Written 2026-12-20; the owner answered the open questions the same day (section 7). No code, routes or config were changed yet.
 
 ## 1. Summary
 
@@ -113,7 +113,7 @@ Do this after the homepage and demo PRs are merged. Each step is one PR and is t
 1. **Turn on `typedRoutes: true`** in `next.config.ts` (`.../05-config/01-next-config-js/typedRoutes.md`) and fix any errors on today's paths. The build then catches every stale `href` and `router.push` in the next steps. `redirect()` and `revalidatePath()` still need a grep.
 2. **One return-path helper.** Merge `safeReturnPath` (`src/lib/auth/cookies.ts`) and `safeReturnTo` (`src/app/notes/[id]/page.tsx`) into one function, with unit tests in `cookies.test.ts`. The sign-in page reads `?next=`, and the sign-in actions store it in `kj-return`. The callback already reads it. Point `StudySession.tsx:438` at `/sign-in?next=…`.
 3. **Move Home to `/decks`.** Move `(home)/page.tsx` and `loading.tsx` to `(app)/decks/`, and `home/*` to `(app)/decks/_components/` (a private folder: `01-getting-started/02-project-structure.md`). Change every `"/"` that means Home: `AppShell.tsx` (nav and brand), `StudySession.tsx` (3 places), `SharedDeckView.tsx`, `notes/new/page.tsx`, the helper's fallback, `auth/callback` and `sign-in/page.tsx`. Change every `revalidatePath("/")` to `"/decks"` in the 5 action files. Update `scripts/screenshots.ts`.
-4. **Proxy rules** in `src/proxy.ts`: signed in at `/` → 307 to `/decks`; signed out on a private prefix → 307 to `/sign-in?next=`. Keep one list of public paths (`/`, `/demo`, `/sign-in`, `/auth`, `/invite`, `/share`) so the sign-in page can never redirect to itself in a loop. The page checks stay the real guard.
+4. **Proxy rules** in `src/proxy.ts`: signed in at `/` → 307 to `/decks`, unless the query has `home` (the "About KhuenJai" link, section 7); signed out on a private prefix → 307 to `/sign-in?next=`. Keep one list of public paths (`/`, `/demo`, `/sign-in`, `/auth`, `/invite`, `/share`) so the sign-in page can never redirect to itself in a loop. The page checks stay the real guard.
 5. **Study under Decks:** add `(app)/decks/[deckId]/study/` and the 308 in `next.config.ts`. Update `RouteMap.tsx`, `StudyButton.tsx`, `AddCopy.tsx` and `StudySession.tsx:282` (its `from=`).
 6. **Chats in the path:** add `/assistant/[chatId]` and `/assistant/new`, and add `permanentRedirect` for `?chat=`. Update `AssistantPanel.tsx` (lines 106 and 348) and `ChatRail.tsx:33`.
 7. **Sign-out** goes to `/`. Remove `share/[token]/sign-in/route.ts` and add its 307.
@@ -129,12 +129,28 @@ Do this after the homepage and demo PRs are merged. Each step is one PR and is t
 - **PWA:** none exists yet. When one is added, set `start_url: "/decks"` (`.../01-metadata/manifest.md`). An old phone shortcut to `/` still works through the proxy's 307.
 - **A magic link opened in another browser** loses the `kj-return` cookie and lands on `/decks`. This is acceptable and works the same way today.
 
-## 7. Open questions for the owner
+## 7. Decisions (owner, 2026-12-20)
 
-1. **Path for the signed-in home: `/decks` or `/home`?** Recommended: **`/decks`** (Anki's and AnkiWeb's name for this screen). The nav label can stay "Home", or change to "Decks" to match Anki.
-2. **What does a signed-in person see at `/`?** Recommended: **a redirect to `/decks`** ("studying comes first", PRODUCT.md principle 1). The other choice is to show the homepage with an "Open app" button.
-3. **Move Chats to `/assistant/[chatId]` now?** Recommended: **yes, in step 6**. It costs about half a day. Keeping `?chat=` also works if time is short.
-4. **Should the demo copy the app's paths (`/demo/decks/…/study`, `/demo/browse`, `/demo/assistant`)?** Recommended: **yes**, so the README can link recruiters straight to each screen.
+1. **The signed-in home is `/decks`.** Anki's and AnkiWeb's name for this screen. The nav label can stay "Home".
+2. **A signed-in person who opens `/` goes to `/decks`** (307 from the proxy), **with a way back to the homepage.** A common complaint about this pattern is that signed-in users can never see the homepage again ([Moz Q&A][moz-home], [Ahmad Awais][awais-home]), and the owner is always signed in. So the menu gets an **"About KhuenJai"** link to `/?home`: the proxy skips the redirect when `home` is in the query. `/` keeps `<link rel=canonical href="/">`, so search engines see one page. The check stays on the server, so the homepage never flashes first.
+3. **Chats move to `/assistant/[chatId]` and `/assistant/new` now** (step 6). Claude uses `/chat/<id>` and `/new`, and ChatGPT uses `/c/<id>` ([path spec][llm-paths], [Claude support][claude-links]), and it matches `/notes/[id]` and `/notes/new`.
+4. **The demo copies the app's paths under `/demo`.** Both are built from one shared paths module, so when step 3 and step 5 move the app's paths, the demo's move with them (`/demo/study/<deck>` today, `/demo/decks/<deck>/study` after). Reloading a demo page restarts the sample data, and the demo banner says so.
+
+**Resulting map**
+
+```
+Signed out                       Signed in
+/              homepage          /                 -> /decks (307)
+/demo          demo Home         /?home            homepage ("About KhuenJai")
+/demo/browse                     /decks            Board
+/demo/assistant                  /decks/<id>/study Study Session
+/sign-in?next=<page>             /browse, /settings, /admin
+                                 /assistant/<id>, /assistant/new
+                                 /notes/<id>, /notes/new
+
+Never move: /share/<token>, /invite/<token>, /auth/callback, /media/<name>
+Old links:  /study/<id> -> /decks/<id>/study (308), /assistant?chat=<id> -> /assistant/<id> (308)
+```
 
 [anki-forum]: https://forums.ankiweb.net/t/questions-about-https-ankiweb-net-decks-and-https-ankiuser-net-study/33292
 [linear]: https://linear.app/changelog/2020-02-03-automated-google-sheets-export
@@ -148,3 +164,7 @@ Do this after the homepage and demo PRs are merged. Each step is one PR and is t
 [sb-google]: https://supabase.com/docs/guides/auth/social-login/auth-google
 [sb-redirect]: https://supabase.com/docs/guides/auth/redirect-urls
 [owasp]: https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html
+[moz-home]: https://mozdev.nodebb.com/community/q/post/290063
+[awais-home]: https://ahmadawais.com/home-shortcut
+[llm-paths]: https://tomzxcode.github.io/llm-conversations-viewer/docs/spec/platform-integration
+[claude-links]: https://support.claude.com/en/articles/14729294-open-claude-desktop-with-a-link
