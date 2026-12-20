@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { appPaths } from "@/lib/paths";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { Icon } from "@/components/Icon";
@@ -21,7 +22,7 @@ export function AddCopy({ token }: { token: string }) {
           {t("added", { deck: result.deckName, count: result.noteCount })}
         </p>
         <div className={s.actions}>
-          <Link href={`/study/${result.deckId}`} className={s.primary}>
+          <Link href={appPaths().study(result.deckId)} className={s.primary}>
             <Icon name="play" size={18} />
             {t("studyNow")}
           </Link>

@@ -24,7 +24,7 @@ export function DemoBar() {
       >
         {t("reset")}
       </button>
-      <Link href="/" className={s.action}>
+      <Link href="/?home" className={s.action}>
         {t("about")}
       </Link>
     </div>

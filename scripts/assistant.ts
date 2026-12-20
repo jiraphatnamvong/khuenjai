@@ -102,7 +102,7 @@ async function main(argv: string[]): Promise<unknown> {
       text: recap,
       status: error ? "error" : "done",
     });
-    return { ok: true, chatPath: `/assistant?chat=${chatId}` };
+    return { ok: true, chatPath: `/assistant/${chatId}` };
   }
 
   if (command === "forget") {

@@ -79,7 +79,7 @@ export function noteHandlers({ db, getUser, revalidate, saveMedia }: ActionConte
           const deck = await createDeckPath(tx, user.id, name.data);
           return createNote(tx, { userId: user.id, deckId: deck.id, noteType, fields: noteFields, tags: tagNames });
         });
-        revalidate("/");
+        revalidate("/decks");
         return { ok: true, noteId: note.id, label: fieldText(note.fields[firstField(noteType)]), cardCount: cards.length };
       } catch (error) {
         return failure(error);
@@ -106,7 +106,7 @@ export function noteHandlers({ db, getUser, revalidate, saveMedia }: ActionConte
             tags: parsed.data.tags,
           });
         });
-        revalidate("/");
+        revalidate("/decks");
         return {
           ok: true,
           noteId: note.id,
@@ -126,7 +126,7 @@ export function noteHandlers({ db, getUser, revalidate, saveMedia }: ActionConte
       if (!parsed.success) return { ok: false };
       try {
         await deleteNote(db, { userId: user.id, noteId: parsed.data });
-        revalidate("/");
+        revalidate("/decks");
         return { ok: true };
       } catch (error) {
         if (!(error instanceof NotFoundError)) console.error(error);

@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useAppEnv } from "@/components/AppEnv";
+import { chatFromPath } from "@/lib/paths";
 import s from "./assistant.module.css";
 
 /**
@@ -19,9 +20,9 @@ export function ChatRail({
 }) {
   const t = useTranslations("assistant");
   const { paths } = useAppEnv();
-  // The panel changes ?chat= without a navigation (New Chat, a first message): follow the URL.
-  const param = useSearchParams().get("chat");
-  const current = param === "new" ? null : (param ?? openId);
+  // The panel changes the path without a navigation (New Chat, a first message): follow the URL.
+  const inPath = chatFromPath(usePathname(), paths.base);
+  const current = inPath === "new" ? null : (inPath ?? openId);
   return (
     <nav className={s.rail} aria-label={t("recentChats")}>
       <h2 className={s.railHeading}>{t("recentChats")}</h2>

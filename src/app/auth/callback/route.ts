@@ -42,6 +42,6 @@ export async function GET(request: NextRequest) {
     return finish(`/sign-in?error=${result.reason}`);
   }
 
-  // Back to the Share Link that sent them to sign in, if any.
+  // Back to the page that sent them to sign in (?next=), else the Board.
   return finish(safeReturnPath(request.cookies.get(RETURN_COOKIE)?.value));
 }

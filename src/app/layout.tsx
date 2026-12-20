@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Anuphan } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale } from "next-intl/server";
+import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const anuphan = Anuphan({
@@ -11,6 +12,8 @@ const anuphan = Anuphan({
 });
 
 export const metadata: Metadata = {
+  // Resolves relative canonical and Open Graph URLs (src/lib/site.ts).
+  metadataBase: new URL(SITE_URL),
   title: "ขึ้นใจ KhuenJai",
   description: "Spaced-repetition flashcards with an Assistant that writes the cards.",
   robots: { index: false, follow: false },

@@ -6,8 +6,8 @@ import { getDb } from "@/db";
 import { requireUser } from "@/lib/auth/session";
 import { NotFoundError, listDeckNames } from "@/lib/data/notes";
 import { getStudyQueue } from "@/lib/data/study";
-import { StudySession } from "../StudySession";
-import { getStudySigns } from "../signs";
+import { StudySession } from "@/app/study/StudySession";
+import { getStudySigns } from "@/app/study/signs";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("home");
@@ -15,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** A Study Session for one Deck and all its Subdecks. */
-export default async function StudyPage({ params }: PageProps<"/study/[deckId]">) {
+export default async function StudyPage({ params }: PageProps<"/decks/[deckId]/study">) {
   const user = await requireUser();
   const { deckId } = await params;
   if (!z.uuid().safeParse(deckId).success) notFound();

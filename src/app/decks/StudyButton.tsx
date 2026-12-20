@@ -1,3 +1,4 @@
+import type { Route } from "next";
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
 import { Sign } from "@/components/Sign";
@@ -18,7 +19,7 @@ export function StudyButton({
 }: {
   deck: { id: string; fullName: string; count: number };
   /** The Study Session's address (src/lib/paths.ts), so the demo can point at its own. */
-  href: string;
+  href: Route;
   label: { primary: string; secondary: string; otherLocale: string };
   floating?: boolean;
   inDeckColour?: boolean;

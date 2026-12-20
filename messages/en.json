@@ -216,7 +216,9 @@
     "languageHelp": "Menus switch at once; the Assistant answers in the language you write in.",
     "signOut": "Sign out",
     "admin": "Admin",
-    "adminHelp": "Invite Links and Usage Limits"
+    "adminHelp": "Invite Links and Usage Limits",
+    "about": "About KhuenJai",
+    "aboutHelp": "The public homepage: what the app does and how it is built."
   },
   "admin": {
     "title": "Admin",
@@ -524,6 +526,7 @@
     "top": "KhuenJai",
     "language": "Language",
     "signIn": "Sign in",
+    "openApp": "Open my Decks",
     "name": "KhuenJai",
     "meaning": "From the Thai <th>จำขึ้นใจ</th>, “to know by heart”",
     "pitch": "Anki-style flashcards, with an Assistant that writes the cards.",

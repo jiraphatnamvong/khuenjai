@@ -1,5 +1,6 @@
 "use client";
 
+import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -36,7 +37,7 @@ export type CardStatus = { ord: number; status: string };
 
 type Mode =
   | { kind: "add" }
-  | { kind: "edit"; noteId: string; cards: CardStatus[]; returnTo: string; hadProduction: boolean };
+  | { kind: "edit"; noteId: string; cards: CardStatus[]; returnTo: Route; hadProduction: boolean };
 
 type Props = {
   mode: Mode;

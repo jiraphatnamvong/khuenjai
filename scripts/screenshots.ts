@@ -277,14 +277,14 @@ async function main() {
     const text = (value: string) => (page: Page) => page.getByText(value).first().waitFor();
 
     await shoot("assistant", desktop, "en", "/assistant", text("Lecture 7"));
-    await shoot("home", desktop, "en", "/", text("IELTS Vocabulary"));
-    await shoot("study", desktop, "en", `/study/${vocabDeckId}`, async (page) => {
+    await shoot("home", desktop, "en", "/decks", text("IELTS Vocabulary"));
+    await shoot("study", desktop, "en", `/decks/${vocabDeckId}/study`, async (page) => {
       await page.getByRole("button", { name: "Show answer" }).click();
       await page.getByText(/[\u0E00-\u0E7F]/).first().waitFor(); // the Thai meaning
     });
     await shoot("browse", desktop, "en", "/browse", text("Merge sort"));
     const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
-    await shoot("mobile-th", phone, "th", "/", text("IELTS Vocabulary"));
+    await shoot("mobile-th", phone, "th", "/decks", text("IELTS Vocabulary"));
 
     await browser.close();
   } finally {

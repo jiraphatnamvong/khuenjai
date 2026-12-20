@@ -1,3 +1,4 @@
+import type { Route } from "next";
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
 import { Sign } from "@/components/Sign";
@@ -10,7 +11,7 @@ export function NoteTopBar({
   closeLabel,
 }: {
   title: { primary: string; secondary: string; otherLocale: string };
-  closeHref: string;
+  closeHref: Route;
   closeLabel: string;
 }) {
   return (

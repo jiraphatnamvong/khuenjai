@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
-import { Fragment, useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { Fragment, useCallback, useEffect, useEffectEvent, useRef, useState, useTransition } from "react";
 import { Emblem } from "@/components/Emblem";
 import { Icon } from "@/components/Icon";
 import { Sign } from "@/components/Sign";
@@ -11,6 +11,7 @@ import type { AssistantEvent } from "@/lib/assistant/run-turn";
 import type { ChatView } from "@/lib/data/assistant";
 import type { NoteCard } from "@/lib/data/notes";
 import { useAppEnv } from "@/components/AppEnv";
+import { chatFromPath } from "@/lib/paths";
 import { prepareSource, sourceKind } from "./attach";
 import { CardsPane } from "./CardsPane";
 import { ChangesLine, SuggestionRow } from "./ChangesLine";
@@ -205,9 +206,9 @@ export function AssistantPanel({
 
   /** The Chat and its Cards from the server; the rest of the page refreshes too. */
   const reload = useCallback(
-    async (chatId: string, refreshPage = true) => {
+    async (chatId: string, refreshPage = true, stillWanted: () => boolean = () => true) => {
       const fresh = await assistant.chatView(chatId).catch(() => null);
-      if (!fresh) return;
+      if (!fresh || !stillWanted()) return;
       setChat(fresh);
       const ids = fresh.turns.flatMap(turnNoteIds);
       const found = await assistant.noteCards(ids).catch(() => null);
@@ -216,6 +217,22 @@ export function AssistantPanel({
     },
     [router, assistant]
   );
+
+  // New Chat and a first message change the URL without a navigation, so the
+  // router still holds the page it last rendered. A link back to that page's
+  // Chat is then no navigation at all: open the Chat the URL names here. Only
+  // a change of URL does this (New Chat empties the panel before its URL
+  // catches up), and a Chat that loads after the URL moved on is dropped.
+  const inPath = chatFromPath(usePathname(), paths.base);
+  const urlChat = useRef(inPath);
+  const openFromUrl = useEffectEvent((chatId: string) => {
+    if (chatId === chat?.id || stream.current) return;
+    void reload(chatId, false, () => urlChat.current === chatId);
+  });
+  useEffect(() => {
+    urlChat.current = inPath;
+    if (typeof inPath === "string" && inPath !== "new") openFromUrl(inPath);
+  }, [inPath]);
 
   const showCards = (turnId: string) => {
     setFocusTurn({ id: turnId, at: Date.now() });

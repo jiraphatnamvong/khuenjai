@@ -1,5 +1,6 @@
 "use client";
 
+import type { Route } from "next";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
@@ -48,7 +49,7 @@ export function EditPanel({
   onSaved,
 }: {
   noteId: string;
-  fullEditorHref: string;
+  fullEditorHref: Route;
   onClose: () => void;
   onSaved: (note: EditableNote) => void;
 }) {

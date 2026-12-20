@@ -5,6 +5,7 @@ import { AppShell } from "@/components/shell/AppShell";
 import { getDb } from "@/db";
 import { getCurrentUser } from "@/lib/auth/session";
 import { ShareLinkError, getSharedDeck, type SharedDeck } from "@/lib/data/share";
+import { appPaths } from "@/lib/paths";
 import { SharedDeckView } from "./SharedDeckView";
 
 /** Copying a big Deck (about 2,000 Notes, with pictures) can take longer than the default. */
@@ -23,7 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function SharePage({ params }: PageProps<"/share/[token]">) {
   const { token } = await params;
   const user = await getCurrentUser();
-  if (!user) redirect(`/share/${encodeURIComponent(token)}/sign-in`);
+  if (!user) redirect(appPaths().signIn(`/share/${encodeURIComponent(token)}`));
   let deck: SharedDeck | null = null;
   try {
     deck = await getSharedDeck(getDb(), token);

@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Emblem } from "@/components/Emblem";
 import { Icon } from "@/components/Icon";
 import { Sign } from "@/components/Sign";
 import { LangSwitch } from "@/components/shell/LangSwitch";
+import { isSessionCookie } from "@/lib/auth/cookies";
 import { getSignTranslations } from "@/lib/i18n/sign";
 import s from "./landing.module.css";
 
-/** The live site, for the canonical URL and Open Graph (a preview deploy still points here). */
-const SITE_URL = "https://khuenjai.vercel.app";
 const OWNER_URL = "https://github.com/jiraphatnamvong";
 const REPO_URL = "https://github.com/jiraphatnamvong/khuenjai";
 
@@ -45,7 +45,6 @@ export async function landingMetadata(): Promise<Metadata> {
   const description = t("metaDescription");
   const image = { url: SHOTS.assistant.src, width: SHOTS.assistant.width, height: SHOTS.assistant.height, alt: t("ogAlt") };
   return {
-    metadataBase: new URL(SITE_URL),
     title,
     description,
     alternates: { canonical: "/" },
@@ -100,6 +99,9 @@ function Door({
 /** What a signed-out visitor sees at /: what KhuenJai is, a way in, and how it's built. */
 export async function Landing() {
   const t = await getTranslations("landing");
+  // Only reached signed in through /?home ("About KhuenJai"). A cookie check is
+  // enough here: it only picks which link the top bar shows.
+  const signedIn = (await cookies()).getAll().some((c) => isSessionCookie(c.name));
   const sign = await getSignTranslations("landing");
   const name = sign("name");
   const laptopSizes = "(min-width: 1180px) 620px, (min-width: 960px) 55vw, calc(100vw - 32px)";
@@ -121,9 +123,15 @@ export async function Landing() {
         </span>
         <nav className={s.topNav} aria-label={t("top")}>
           <LangSwitch label={t("language")} />
-          <Link href="/sign-in" className={s.topSignIn}>
-            {t("signIn")}
-          </Link>
+          {signedIn ? (
+            <Link href="/decks" className={s.topSignIn}>
+              {t("openApp")}
+            </Link>
+          ) : (
+            <Link href="/sign-in" className={s.topSignIn}>
+              {t("signIn")}
+            </Link>
+          )}
         </nav>
       </header>
 
