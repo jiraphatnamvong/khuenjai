@@ -204,17 +204,19 @@ export function FieldEditor({
           {uploadingLabel}
         </span>
       )}
-      <input
-        ref={fileInput}
-        type="file"
-        accept="image/*"
-        hidden
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          e.target.value = "";
-          if (file) insertRef.current(file);
-        }}
-      />
+      {features.pictures && (
+        <input
+          ref={fileInput}
+          type="file"
+          accept="image/*"
+          hidden
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = "";
+            if (file) insertRef.current(file);
+          }}
+        />
+      )}
       <div className={s.marks} data-visible={focused ? "" : undefined}>
         <button
           type="button"

@@ -4,9 +4,10 @@ import { Sign } from "@/components/Sign";
 import { AppShell } from "@/components/shell/AppShell";
 import { getDb } from "@/db";
 import { requireUser } from "@/lib/auth/session";
-import { BROWSE_PAGE_SIZE, BROWSE_SORTS, MAX_BULK_NOTES, browseNotes, browseSidebar, type BrowseSort } from "@/lib/data/browse";
+import { browseNotes, browseSidebar } from "@/lib/data/browse";
 import { getSignTranslations } from "@/lib/i18n/sign";
 import { BrowseView } from "./BrowseView";
+import { browseParams } from "./params";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("browse");
@@ -17,13 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function BrowsePage({ searchParams }: PageProps<"/browse">) {
   const user = await requireUser();
   const params = await searchParams;
-  const q = typeof params.q === "string" ? params.q.slice(0, 500) : "";
-  const sort: BrowseSort = (BROWSE_SORTS as readonly string[]).includes(String(params.sort))
-    ? (params.sort as BrowseSort)
-    : "added";
-  // How many rows are shown: whole pages only, so "Show more" survives a reload.
-  const pages = Math.max(1, Math.trunc(Number(params.n) / BROWSE_PAGE_SIZE) || 1);
-  const n = Math.min(pages * BROWSE_PAGE_SIZE, MAX_BULK_NOTES);
+  const { q, sort, n } = browseParams(params);
 
   const db = getDb();
   const [{ total, rows }, sidebar] = await Promise.all([

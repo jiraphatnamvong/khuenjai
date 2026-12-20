@@ -57,7 +57,7 @@ export async function AppShell({
   /** Path prefix: "" in the app, "/demo" in the demo (src/lib/paths.ts). */
   base?: string;
   /** Menu entries left out (the demo has no Settings). */
-  hidden?: Section[];
+  hidden?: readonly Section[];
   children: React.ReactNode;
 }) {
   const t = await getTranslations("shell");
