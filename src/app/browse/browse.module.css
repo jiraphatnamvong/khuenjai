@@ -158,8 +158,8 @@
 @container main (min-width: 760px) {
   .sideWrap {
     position: sticky;
-    top: var(--s4);
-    max-height: calc(100dvh - var(--s6));
+    top: calc(var(--kj-top, 0px) + var(--s4));
+    max-height: calc(100dvh - var(--kj-top, 0px) - var(--s6));
     overflow-y: auto;
     overscroll-behavior: contain;
   }

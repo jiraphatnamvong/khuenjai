@@ -1,13 +1,13 @@
 /* App shell (DESIGN.md Layout, Navigation): phone first, rail from 1024px. */
 .app {
-  min-height: 100dvh;
+  min-height: calc(100dvh - var(--kj-top, 0px));
   display: grid;
   grid-template-rows: auto 1fr auto;
 }
 
 .topbar {
   position: sticky;
-  top: 0;
+  top: var(--kj-top, 0px);
   z-index: 20;
   display: flex;
   align-items: center;
@@ -182,8 +182,8 @@
   }
   .rail {
     position: sticky;
-    top: 0;
-    height: 100dvh;
+    top: var(--kj-top, 0px);
+    height: calc(100dvh - var(--kj-top, 0px));
     display: flex;
     flex-direction: column;
     gap: var(--s5);
@@ -263,7 +263,7 @@
 
 /* With the Assistant: on phones it replaces the top bar and content above the tab bar. */
 .app[data-panel] {
-  height: 100dvh;
+  height: calc(100dvh - var(--kj-top, 0px));
   grid-template-rows: minmax(0, 1fr) auto;
 }
 .app[data-panel] > .topbar,

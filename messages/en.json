@@ -503,5 +503,16 @@
       "off": "This link was just turned off.",
       "failed": "The copy couldn’t be made. Try again."
     }
+  },
+  "demo": {
+    "label": "Demo",
+    "notice": "Sample data in your browser. Nothing is saved.",
+    "reset": "Start over",
+    "about": "About KhuenJai",
+    "loading": "Starting the demo…",
+    "failed": "The demo couldn't start in this browser.",
+    "retry": "Try again",
+    "missing": "This isn't in the demo's sample data.",
+    "backHome": "Back to Home"
   }
 }
