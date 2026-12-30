@@ -71,7 +71,7 @@ Everything below is free for a small group. Choose Singapore wherever a region i
    - Authentication → URL Configuration: set Site URL to your site, and add `http://localhost:3000/auth/callback` and `https://YOUR-SITE/auth/callback` to Redirect URLs.
 2. **Google sign-in**: in Google Cloud Console, create an OAuth client (Web application) with the redirect URI shown in Supabase → Authentication → Sign In / Providers → Google, then paste the client ID and secret there.
 3. **Email magic links**: Supabase's built-in email is for testing only. Before inviting friends, create a free **Resend** account and enter its SMTP details in Supabase → Authentication → Emails → SMTP.
-4. **Vercel** (hosting): import the Git repository, add the same environment variables, and set `NEXT_PUBLIC_SITE_URL` to the Vercel address. `vercel.json` already pins functions to Singapore.
+4. **Vercel** (hosting): import the Git repository, add the same environment variables, and set `NEXT_PUBLIC_SITE_URL` to the Vercel address. `vercel.json` already pins functions to Singapore. Also set `CRON_SECRET` to a random string (16+ characters) for Production, then redeploy: three times a day Vercel Cron calls `/api/keep-alive`, which queries the database so that Supabase's free plan doesn't pause the project after a week without use.
 
 ## Signing up
 
